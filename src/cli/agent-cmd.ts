@@ -856,6 +856,8 @@ const status: Cmd = async (a, o) => {
     ...(stopped ? { code: 'server-stopped', message, nodeStopped: stopped, alsoNext: stoppedAlso } : {}),
     ...(otherW ? { code: 'wallet-switch-needed', serviceWallet: otherW, message: switchMessage(otherW, owner!), alsoNext: switchAlsoNext(otherW) } : {}),
     ...(deposits?.length && depositRows(deposits).length ? { deposits: depositRows(deposits) } : {}),
+    // A read that missed the budget (slow public RPC) looked like "no deposits": say it was not read.
+    ...(owner && deposits === null ? { depositsUnread: true, depositsNote: `not read: the network did not answer in time, so open deposits may be missing here; ${CLI} settle list --json reads them` } : {}),
     ...(reconnecting && live ? { reconnecting: true, session: live.id, node: live.node, protocol: live.service, alsoNext: RECONNECT_BLOCKED_ALSO } : {}),
     ...(blocked ? { blocked: true } : {}), next,
     // rc9-e H: on in an SSH / RDP session: a lost connection locks this computer out, a reboot included.

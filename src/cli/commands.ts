@@ -1,6 +1,7 @@
 // ─── CLI commands — every one calls the same services the desktop app uses ───
 // Spend commands print what they will do and stop unless --yes is given (exit 2).
 import { cliErr, CLI_NAME, deviceNext, noDeviceKeyNext } from './cli-fail';
+import { otherWallet, readOtherWallet, switchNeeded } from './wallet-mismatch';
 import fs from 'node:fs';
 import os from 'node:os';
 import QRCode from 'qrcode';
@@ -218,7 +219,10 @@ const device: Cmd = async (a, o) => {
     o.print(`Recorded device ${pk}`, { device: pk });
   } else if (sub === 'plan' || sub === 'setup') {
     // The service's message names the Welcome screen; a CLI user has none (the Linux app, Linux 92fce1ef).
-    if (ownerAddress() && !daemonInfo().device) throw cliErr('no-device-key', noDeviceKeyNext(daemonInfo().reachable), `${isAndroid() ? 'This phone' : 'This computer'} has no device key yet. ${daemonInfo().reachable ? `${CLI_NAME} agent up --yes creates it and sets this device up in one step.` : `The service is not installed; ${CLI_NAME} daemon init --yes creates the key (no administrator needed), then device setup --yes, then daemon install --yes.`} Nothing was signed.`); // E-85 + P-N (rc.8): code + ONE command for agents
+    const setupFor = ownerAddress();
+    const otherW = setupFor && !daemonInfo().device ? readOtherWallet(setupFor) : null;
+    if (otherW && setupFor) throw switchNeeded(otherW, setupFor);
+    if (setupFor && !daemonInfo().device) throw cliErr('no-device-key', noDeviceKeyNext(daemonInfo().reachable), `${isAndroid() ? 'This phone' : 'This computer'} has no device key yet. ${daemonInfo().reachable ? `${CLI_NAME} agent up --yes creates it and sets this device up in one step.` : `The service is not installed; ${CLI_NAME} daemon init --yes creates the key (no administrator needed), then device setup --yes, then daemon install --yes.`} Nothing was signed.`); // E-85 + P-N (rc.8): code + ONE command for agents
     // LIM-2 (the agent tools rc.9, T-A 5): without --allowance, plan/setup keep this computer's current limit. The Settings amount
     // was the default, so `device setup --yes` (to fix permissions, SOL or the service) changed the limit as a side
     // effect. The Settings amount stays the default for a first setup (no grant yet).
@@ -292,7 +296,9 @@ const device: Cmd = async (a, o) => {
     // E-55: set this computer up for the loaded wallet (the one in device.json keeps its deposits, refundable).
     const owner = ownerAddress();
     if (!owner) throw walletMissingError();
-    const recorded = deviceRecord()?.owner;
+    // No record in this data folder, while the installed service runs for another wallet: `agent status` names that
+    // wallet and this command, so switch from the service's wallet (it answered no-device: a loop with device setup).
+    const recorded = deviceRecord()?.owner ?? otherWallet(owner, null, serviceOwner()) ?? undefined;
     if (!recorded) throw cliErr('no-device', `${CLI_NAME} device setup --yes`, `${here('This')} is not set up for any wallet yet: run "device setup --yes" instead.`);
     if (recorded === owner) {
       // rc9-c OWNER-SYNC (the testing team w11): the record names this wallet, but the installed service still runs for another

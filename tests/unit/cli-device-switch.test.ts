@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const st = vi.hoisted(() => ({
   owner: 'BBBBloaded' as string | null, rec: { owner: 'AAAArecorded', device: 'Dev1' } as null | { owner: string; device: string },
-  switchCalls: [] as unknown[][], switchResult: null as null | { error: string; action: string | null; code?: string }, removed: [] as string[],
+  switchCalls: [] as unknown[][], switchResult: null as null | { error: string; action: string | null; code?: string }, removed: [] as string[], svc: null as string | null, device: 'Dev1' as string | null,
 }));
 vi.mock('../../src/main/wallet/vault', async (orig) => ({ ...(await orig<object>()), ownerAddress: () => st.owner, noWallet: () => ({ error: 'Set up a wallet first.', code: 'no-wallet' }) }));
 vi.mock('../../src/main/services/wallet', async (orig) => ({
@@ -16,6 +16,8 @@ vi.mock('../../src/main/services/wallet', async (orig) => ({
 vi.mock('../../src/main/daemon/manager', async (orig) => ({
   ...(await orig<object>()),
   deviceRecord: () => st.rec,
+  serviceOwner: () => st.svc,
+  daemonInfo: () => ({ reachable: true, device: st.device }),
   discardHalfFinishedSetup: () => ({ removed: st.removed }),
 }));
 
@@ -33,7 +35,7 @@ async function run(line: string): Promise<{ text: string; data: unknown; error?:
   } catch (err) { return { text, data, error: err as Error & { code?: string; action?: string } }; }
 }
 
-beforeEach(() => { st.owner = 'BBBBloaded'; st.rec = { owner: 'AAAArecorded', device: 'Dev1' }; st.switchCalls = []; st.switchResult = null; st.removed = []; });
+beforeEach(() => { st.owner = 'BBBBloaded'; st.rec = { owner: 'AAAArecorded', device: 'Dev1' }; st.switchCalls = []; st.switchResult = null; st.removed = []; st.svc = null; st.device = 'Dev1'; });
 
 describe('E-55: device switch', () => {
   it('without --yes nothing is switched', async () => {
@@ -66,6 +68,23 @@ describe('E-55: device switch', () => {
   it('no device record: points at device setup, no call', async () => {
     st.rec = null;
     expect((await run('device switch --yes')).error?.message).toMatch(/device setup --yes/);
+    expect(st.switchCalls).toEqual([]);
+  });
+  it('no device record, the service runs for another wallet (a new data folder): switches from that wallet', async () => {
+    st.rec = null; st.svc = 'CCCCservice';
+    const r = await run('device switch --yes');
+    expect(st.switchCalls).toEqual([['BBBBloaded', 'CCCCservice', '0', true]]);
+    expect(r.text).toBe('This computer is now set up for BBBBloaded.');
+  });
+  it('device setup in that state names device switch, not a missing key', async () => {
+    st.rec = null; st.svc = 'CCCCservice'; st.device = null;
+    const e = (await run('device setup --yes')).error;
+    expect(e?.code).toBe('wallet-switch-needed');
+    expect(e?.action).toMatch(/device switch --yes/);
+  });
+  it('no device record and the service runs for this wallet: device setup, no switch', async () => {
+    st.rec = null; st.svc = 'BBBBloaded';
+    expect((await run('device switch --yes')).error?.code).toBe('no-device');
     expect(st.switchCalls).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { clockCheck } from '../../src/cli/clock-gate';
 
-const ck = vi.hoisted(() => ({ skew: 600 as number | null, reads: 0, hang: false }));
+const ck = vi.hoisted(() => ({ skew: 600 as number | null, reads: 0, hang: false, depositsFail: false }));
 vi.mock('../../src/core/chain/clock', async (orig) => ({
   ...(await orig<object>()),
   chainClockSkew: async () => { ck.reads++; if (ck.hang) await new Promise(() => undefined); return ck.skew; },
@@ -23,7 +23,7 @@ vi.mock('../../src/main/daemon/manager', () => ({
   initDevice: async () => { dm.init++; return { ok: true, device: 'DevNew' }; },
   deviceRecord: () => null,
 }));
-vi.mock('../../src/main/services/settlement', () => ({ readSettlements: async () => [], runSettlement: async () => ({ ok: true }) }));
+vi.mock('../../src/main/services/settlement', () => ({ readSettlements: async () => { if (ck.depositsFail) throw new Error('429'); return []; }, runSettlement: async () => ({ ok: true }) }));
 vi.mock('../../src/cli/status-cmd', async (orig) => ({ ...(await orig<object>()), internetProbe: async () => true }));
 
 const agent = await import('../../src/cli/agent-cmd');
@@ -36,7 +36,7 @@ async function status(): Promise<Out> {
   } catch (e) { out.error = e as Error; }
   return out;
 }
-beforeEach(() => { ck.skew = 600; ck.reads = 0; ck.hang = false; });
+beforeEach(() => { ck.skew = 600; ck.reads = 0; ck.hang = false; ck.depositsFail = false; });
 
 describe('CLOCK-UNKNOWN: agent status never drops the clock silently', () => {
   it('the chain clock misses the status budget (public RPC 429): clock "unknown", no skew claim, still ok', async () => {
@@ -58,6 +58,14 @@ describe('CLOCK-UNKNOWN: agent status never drops the clock silently', () => {
     ck.skew = 3;
     const fine = await status();
     expect(fine.data?.clock).toBeUndefined();
+  });
+  it('deposits the network did not return are named as not read, never shown as none', async () => {
+    ck.depositsFail = true;
+    const r = await status();
+    expect(r.data?.depositsUnread).toBe(true);
+    expect(String(r.data?.depositsNote)).toMatch(/not read.*settle list --json/);
+    ck.depositsFail = false;
+    expect((await status()).data?.depositsUnread).toBeUndefined();
   });
   it('clockCheck keeps the outcome', async () => {
     expect(await clockCheck(async () => 3)).toEqual({ kind: 'ok' });
