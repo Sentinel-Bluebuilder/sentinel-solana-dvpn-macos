@@ -16,6 +16,8 @@ import type { Result, PendingSettlement } from '../shared/types';
 import { snapshot } from '../main/app-state';
 import { refreshWallet, deviceSetup, deviceSetupPlan, send, recipientTokenRent, revokeDeviceAccess, revokeOtherDevice, switchWallet, SERVICE_NOT_STARTED } from '../main/services/wallet';
 import { refreshNodes, nodeViews, findNode, toggleFavourite } from '../main/services/nodes';
+import { checkFresh } from '../core/nodes/census';
+import type { NodeView } from '../shared/types';
 import { connect, disconnect, adoptRunningSession, stopOtherConnect } from '../main/services/connection';
 import { clearSystemProxy } from '../main/system/proxy';
 import { readSettlements, runSettlement, withdraw } from '../main/services/settlement';
@@ -338,12 +340,18 @@ export const NO_SERVICE_NOTE = 'The VPN service is not installed yet: next, run 
 
 export const PRICE_UNIT = 'pricePerGb and pricePerHour are tDVPN base units (1 tDVPN = 1000000), per GB and per hour; "0" = not offered';
 
+/** Up = listed now and answered a recent check. A lapsed listing is not checked again, so its last good check (weeks old)
+ *  still said ok and `nodes list --online` offered servers that are gone. */
+export function nodeUp(n: Pick<NodeView, 'probe' | 'listingFresh'>, now = Date.now()): boolean {
+  return n.listingFresh && !!n.probe?.ok && checkFresh(n.probe, now);
+}
+
 const nodes: Cmd = async (a, o) => {
   const sub = a._[1] ?? 'list';
   if (sub === 'list') {
     await refreshNodes({ probe: !flag(a, 'no-probe') });
     let list = nodeViews();
-    if (flag(a, 'online')) list = list.filter((n) => n.probe?.ok);
+    if (flag(a, 'online')) list = list.filter((n) => nodeUp(n));
     const c = str(a, 'country');
     if (c) list = list.filter((n) => n.countryCode === c.toUpperCase());
     const p = str(a, 'protocol');
@@ -356,7 +364,7 @@ const nodes: Cmd = async (a, o) => {
       if (!Number.isInteger(n) || n < 1) throw new UsageError('nodes list --limit N   (N = a whole number, 1 or more)');
       list = list.slice(0, n);
     }
-    o.print(list.map((n) => `${n.probe?.ok ? 'up  ' : n.listingFresh ? 'down' : 'gone'}  ${n.address}  ${n.countryCode.padEnd(2)} ${priceLabel(n.pricePerGb, 'per_gb').padEnd(18)} ${priceLabel(n.pricePerHour, 'per_hour').padEnd(18)} ${n.protocolNames.join(',')}${n.probe && !n.probe.ok ? `  (${n.probe.error})` : ''}`).join('\n') || 'No nodes.', list.map((n) => ({ ...n, priceUnit: PRICE_UNIT })));
+    o.print(list.map((n) => `${nodeUp(n) ? 'up  ' : n.listingFresh ? 'down' : 'gone'}  ${n.address}  ${n.countryCode.padEnd(2)} ${priceLabel(n.pricePerGb, 'per_gb').padEnd(18)} ${priceLabel(n.pricePerHour, 'per_hour').padEnd(18)} ${n.protocolNames.join(',')}${n.probe && !n.probe.ok ? `  (${n.probe.error})` : ''}`).join('\n') || 'No nodes.', list.map((n) => ({ ...n, priceUnit: PRICE_UNIT })));
   } else if (sub === 'show' || sub === 'probe') {
     const addr = a._[2];
     if (!addr) throw new UsageError(`nodes ${sub} <node>`);
