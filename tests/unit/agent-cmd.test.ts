@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const OWNER = 'Owner1111111111111111111111111111111111111';
-const rb = vi.hoisted(() => ({ next: null as string | null })); // E-87: the blocked-reconnect next, per test
+const rb = vi.hoisted(() => ({ next: null as string | null, conn: undefined as { phase: string } | undefined })); // E-87: the blocked-reconnect next, per test
 const ld = vi.hoisted(() => ({ now: { installed: null as boolean | null, loaded: false, running: false } })); // macOS W47
 const st = vi.hoisted(() => ({
   owner: 'Owner1111111111111111111111111111111111111' as string | null,
@@ -41,7 +41,7 @@ vi.mock('../../src/cli/commands', () => ({
   disconnectCmd: async (_a: unknown, o: { print: (h: string, d?: unknown) => void }) => { st.calls.disconnect++; if (st.disconnectThrows) throw st.disconnectThrows; st.session = null; o.print('Disconnected.', { ok: true }); },
 }));
 vi.mock('../../src/cli/status-cmd', () => ({ within: <T>(p: Promise<T>) => p, STATUS_NET_BUDGET_MS: 2500, internetProbe: async () => st.internet, reconnectBlockedNext: () => rb.next, RECONNECT_BLOCKED_ALSO: 'then devnet-dvpn agent up --yes to reconnect, or devnet-dvpn agent down --yes to close the deposit' }));
-vi.mock('../../src/main/app-state', () => ({ snapshot: () => ({ session: st.session, publicIp: st.publicIp, homeIp: st.homeIp }) }));
+vi.mock('../../src/main/app-state', () => ({ snapshot: () => ({ session: st.session, publicIp: st.publicIp, homeIp: st.homeIp, conn: rb.conn }) }));
 vi.mock('../../src/main/daemon/settings', () => ({ serviceUsesTun: () => st.tun }));
 vi.mock('../../src/main/home-ip', () => ({ loadHomeIp: () => undefined }));
 vi.mock('../../src/main/services/agent-marker', () => ({ writeAgentMarker: (m: unknown) => { st.marker.push(m); } }));
@@ -753,6 +753,18 @@ describe('agent: the server stopped serving (E-35 / E-36)', () => {
     const r = await run('agent status');
     expect(r.data[0]).toMatchObject({ connected: false, code: 'server-stopped', blocked: true, alsoNext: 'then devnet-dvpn agent up --yes to reconnect, or devnet-dvpn agent down --yes to close the deposit' });
     expect(r.data[0].next).toBe('devnet-dvpn daemon restore-network'); // E-86: one runnable command
+  });
+  it('a live session that reconnects with the kill switch off: never connected, traffic is said to go direct', async () => {
+    st.session = { ...live }; st.settlements = [dep]; rb.conn = { phase: 'reconnecting' };
+    try {
+      const r = await run('agent status');
+      expect(r.data[0]).toMatchObject({ ok: true, connected: false, reconnecting: true, trafficDirect: true, node: live.node, next: 'devnet-dvpn agent status' });
+      expect(r.data[0].message).toContain('own address');
+      expect(r.data[0].blocked).toBeUndefined();
+      expect(r.data[0].exitIp).toBeUndefined();
+    } finally { rb.conn = undefined; }
+    // negative control: connected again
+    expect((await run('agent status')).data[0]).toMatchObject({ connected: true, next: 'devnet-dvpn agent down --yes' });
   });
   it('E-87: a live session that reconnects with the internet held: connected false, reconnecting + blocked, next = one command (Linux rc.6 Q5)', async () => {
     st.session = { ...live }; st.settlements = [dep];

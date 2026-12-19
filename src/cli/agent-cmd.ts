@@ -713,6 +713,9 @@ async function noInternet(): Promise<boolean> {
 }
 
 // ─── agent status ───
+/** Reconnecting with the kill switch off: nothing is blocked, so programs use the internet without the VPN. */
+export const RECONNECT_DIRECT = 'The VPN is reconnecting. Until it is back, traffic goes out from this computer\'s own address (the kill switch is off).';
+const RECONNECT_DIRECT_ALSO = `if it stays like this: ${CLI} agent down --yes closes the deposit, then ${CLI} agent up --yes connects again`;
 /** What to do next from where the agent stands. Pure; unit-tested. */
 export function statusNext(p: { owner: string | null; wallet: WalletStatus | null | undefined; live: boolean; reachable: boolean; device: string | null; blocked?: boolean; noWalletNext?: string; reconnectNext?: string | null }): string {
   if (p.reconnectNext) return p.reconnectNext; // E-41 (C): reconnecting with the internet held
@@ -820,9 +823,11 @@ const status: Cmd = async (a, o) => {
   // E-87 (Linux rc.6 Q5, the testing team): a session that reconnects with the internet held passes no traffic: it read
   // connected:true with no blocked and a prose next. Now connected:false, reconnecting + blocked true, next = one command.
   const reconnectNext = !!live && !liveStopped ? reconnectBlockedNext(snapshot().conn) : null;
-  const reconnecting = !!reconnectNext;
+  // The other reconnect (kill switch off): traffic leaves from this computer's own address meanwhile. It read connected:true.
+  const direct = !!live && !liveStopped && !reconnectNext && snapshot().conn?.phase === 'reconnecting';
+  const reconnecting = !!reconnectNext || direct;
   const connected = !!live && !liveStopped && !reconnecting;
-  const blocked = reconnecting || noNet === true; // the same probe as before, read once (L-STALE)
+  const blocked = !!reconnectNext || noNet === true; // the same probe as before, read once (L-STALE)
   const missing = owner ? null : walletMissing();
   const dNext = !connected && !reconnecting && deposits ? depositNext(deposits) : null;
   // E-75 (blind round 3 T-C, Linux rc.4): with the service down, the blocker is the service, not the deposit wait;
@@ -838,7 +843,7 @@ const status: Cmd = async (a, o) => {
   const startNext = serviceDown ? launchdStartNext(await launchdState(), LAUNCHD_LABEL, LAUNCHD_PLIST) : null;
   // rc9-d: set up for another wallet: the switch comes before the service (installing it again loops).
   const otherW = !connected && !reconnecting && !stopped ? readOtherWallet(owner) : null;
-  const next0 = stopped ? stoppedNext : reconnectNext ? reconnectNext : otherW ? SWITCH_NEXT : serviceDown ? startNext ?? nextFor('daemon-missing', process.platform) : dNext ?? statusNext({ owner, wallet, live: connected, reachable: d.reachable, device: d.device, blocked, noWalletNext: missing?.next, reconnectNext: null });
+  const next0 = stopped ? stoppedNext : reconnectNext ? reconnectNext : direct ? `${CLI} agent status` : otherW ? SWITCH_NEXT : serviceDown ? startNext ?? nextFor('daemon-missing', process.platform) : dNext ?? statusNext({ owner, wallet, live: connected, reachable: d.reachable, device: d.device, blocked, noWalletNext: missing?.next, reconnectNext: null });
   // M-S: the chmod comes first, except where the way out of a block does (the internet back before anything else).
   // CLOCK-UNKNOWN (rc9-c, the testing team L3 w11): a read that missed the budget (public RPC 429) or found no chain time was
   // dropped silently, so status looked like a checked clock. Say it was not checked; never claim a skew.
@@ -858,14 +863,14 @@ const status: Cmd = async (a, o) => {
     ...(deposits?.length && depositRows(deposits).length ? { deposits: depositRows(deposits) } : {}),
     // A read that missed the budget (slow public RPC) looked like "no deposits": say it was not read.
     ...(owner && deposits === null ? { depositsUnread: true, depositsNote: `not read: the network did not answer in time, so open deposits may be missing here; ${CLI} settle list --json reads them` } : {}),
-    ...(reconnecting && live ? { reconnecting: true, session: live.id, node: live.node, protocol: live.service, alsoNext: RECONNECT_BLOCKED_ALSO } : {}),
+    ...(reconnecting && live ? { reconnecting: true, session: live.id, node: live.node, protocol: live.service, ...(direct ? { trafficDirect: true, message: RECONNECT_DIRECT, alsoNext: RECONNECT_DIRECT_ALSO } : { alsoNext: RECONNECT_BLOCKED_ALSO }) } : {}),
     ...(blocked ? { blocked: true } : {}), next,
     // rc9-e H: on in an SSH / RDP session: a lost connection locks this computer out, a reboot included.
     ...ksRemoteRiskFields(ksSetting()),
     ...(serviceDown && startNext ? { alsoNext: `then ${CLI} agent up --yes${dNext ? ` (or ${dNext})` : ''}` } : serviceDown && dNext ? { alsoNext: dNext } : {}),
     ...(!stopped && !reconnecting && !serviceDown && !dNext && statusAlso({ owner, live: connected, blocked, noWalletNext: missing?.next }) ? { alsoNext: statusAlso({ owner, live: connected, blocked, noWalletNext: missing?.next }) } : {}),
   };
-  o.print(`${connected && live ? `Connected to ${live.node} (${live.service})` : reconnecting ? 'Reconnecting, and the internet is blocked to protect you' : stopped ? `Not connected: ${message}` : blocked ? 'Not connected, and the internet is blocked' : 'Not connected'}. Wallet ${owner ?? 'none'}${wallet ? `  ${sol(wallet.ownerLamports)} SOL  ${tdvpn(wallet.ownerTdvpn)} tDVPN` : ''}\nNext: ${next}`, ans);
+  o.print(`${connected && live ? `Connected to ${live.node} (${live.service})` : direct ? `Not connected: ${RECONNECT_DIRECT}` : reconnecting ? 'Reconnecting, and the internet is blocked to protect you' : stopped ? `Not connected: ${message}` : blocked ? 'Not connected, and the internet is blocked' : 'Not connected'}. Wallet ${owner ?? 'none'}${wallet ? `  ${sol(wallet.ownerLamports)} SOL  ${tdvpn(wallet.ownerTdvpn)} tDVPN` : ''}\nNext: ${next}`, ans);
 };
 
 export const agentCmd: Cmd = async (a, o) => {
