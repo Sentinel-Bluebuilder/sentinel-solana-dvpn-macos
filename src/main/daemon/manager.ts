@@ -912,6 +912,16 @@ export function ownerPending(): string | null {
   return readJson<{ owner?: string } | null>(OWNER_PENDING_FILE, null)?.owner ?? null;
 }
 
+/** Whether the installed service still holds this device's key. A switch from another data folder puts a new key
+ *  there; pointing that service at this wallet only would leave it with a key this wallet gave no permission.
+ *  When the key cannot be read without an administrator, only an adopted key (ownerPending) is known to be the same. */
+export async function serviceHoldsDevice(device: string, detect: typeof detectDevice = detectDevice): Promise<boolean> {
+  const d = await detect(deviceRecord()?.home ?? DEFAULT_DAEMON_HOME);
+  if (d.ok && d.device) return d.device === device;
+  log.warn('device switch: the service key could not be read', { err: d.error });
+  return ownerPending() !== null;
+}
+
 /** Elevated: move the staged home into /var/db/dvpnd and run it as a LaunchDaemon. Call after device setup. */
 /**
  * Shared seam (Linux Q0431: the recorded service home is gone). macOS keeps a fixed home that uninstall

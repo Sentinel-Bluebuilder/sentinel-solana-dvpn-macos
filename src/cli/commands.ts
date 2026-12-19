@@ -21,7 +21,7 @@ import { clearSystemProxy } from '../main/system/proxy';
 import { readSettlements, runSettlement, withdraw } from '../main/services/settlement';
 import { refreshPlans, refreshSubscriptions, roster, subscribe, closeSub } from '../main/services/plans';
 import { recentNodes, fundChannel, withChainStatus } from '../main/services/activity';
-import { daemon, daemonInfo, registerDevice, detectDevice, deviceRecord, deviceHomeGone, startServiceIfStopped, discardHalfFinishedSetup, serviceOwner, installService } from '../main/daemon/manager';
+import { daemon, daemonInfo, registerDevice, detectDevice, deviceRecord, deviceHomeGone, startServiceIfStopped, discardHalfFinishedSetup, serviceOwner, installService, serviceHoldsDevice } from '../main/daemon/manager';
 import { DaemonError } from '../core/daemon/client';
 import { getDaemonSettings } from '../main/daemon/settings';
 import { getSettings } from '../main/system/settings';
@@ -298,7 +298,11 @@ const device: Cmd = async (a, o) => {
     if (!owner) throw walletMissingError();
     // No record in this data folder, while the installed service runs for another wallet: `agent status` names that
     // wallet and this command, so switch from the service's wallet (it answered no-device: a loop with device setup).
-    const recorded = deviceRecord()?.owner ?? otherWallet(owner, null, serviceOwner()) ?? undefined;
+    const rec = deviceRecord();
+    const runsFor = otherWallet(owner, null, serviceOwner());
+    // Another data folder switched the service since: it holds another device's key, so this is a full switch back.
+    const replaced = !!rec && rec.owner === owner && !!runsFor && !(await serviceHoldsDevice(rec.device));
+    const recorded = (replaced ? runsFor : rec?.owner ?? runsFor) ?? undefined;
     if (!recorded) throw cliErr('no-device', `${CLI_NAME} device setup --yes`, `${here('This')} is not set up for any wallet yet: run "device setup --yes" instead.`);
     if (recorded === owner) {
       // rc9-c OWNER-SYNC (the testing team w11): the record names this wallet, but the installed service still runs for another

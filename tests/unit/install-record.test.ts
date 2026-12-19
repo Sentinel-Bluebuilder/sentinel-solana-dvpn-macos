@@ -41,3 +41,14 @@ describe('installRecord', () => {
     expect(m.installRecord()).toMatchObject({ device: 'DevOld', owner: 'WalletOld' });
   });
 });
+
+describe('serviceHoldsDevice', () => {
+  const says = (device: string) => async () => ({ ok: true, device });
+  it('compares the key the service really has', async () => {
+    expect(await m.serviceHoldsDevice('Dev1', says('Dev1'))).toBe(true);
+    expect(await m.serviceHoldsDevice('Dev1', says('Dev2'))).toBe(false);
+  });
+  it('unreadable key and nothing adopted: not assumed to be ours', async () => {
+    expect(await m.serviceHoldsDevice('Dev1', async () => ({ ok: false, error: 'access denied' }))).toBe(false);
+  });
+});
