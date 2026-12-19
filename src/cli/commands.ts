@@ -222,7 +222,7 @@ const device: Cmd = async (a, o) => {
     const setupFor = ownerAddress();
     const otherW = setupFor && !daemonInfo().device ? readOtherWallet(setupFor) : null;
     if (otherW && setupFor) throw switchNeeded(otherW, setupFor);
-    if (setupFor && !daemonInfo().device) throw cliErr('no-device-key', noDeviceKeyNext(daemonInfo().reachable), `${isAndroid() ? 'This phone' : 'This computer'} has no device key yet. ${daemonInfo().reachable ? `${CLI_NAME} agent up --yes creates it and sets this device up in one step.` : `The service is not installed; ${CLI_NAME} daemon init --yes creates the key (no administrator needed), then device setup --yes, then daemon install --yes.`} Nothing was signed.`); // E-85 + P-N (rc.8): code + ONE command for agents
+    if (ownerAddress() && !daemonInfo().device) throw cliErr('no-device-key', noDeviceKeyNext(daemonInfo().reachable), `${isAndroid() ? 'This phone' : 'This computer'} has no device key yet. ${daemonInfo().reachable ? `${CLI_NAME} agent up --yes creates it and sets this device up in one step.` : `The service is not installed; ${CLI_NAME} daemon init --yes creates the key (no administrator needed), then device setup --yes, then daemon install --yes.`} Nothing was signed.`); // E-85 + P-N (rc.8): code + ONE command for agents
     // LIM-2 (the agent tools rc.9, T-A 5): without --allowance, plan/setup keep this computer's current limit. The Settings amount
     // was the default, so `device setup --yes` (to fix permissions, SOL or the service) changed the limit as a side
     // effect. The Settings amount stays the default for a first setup (no grant yet).
