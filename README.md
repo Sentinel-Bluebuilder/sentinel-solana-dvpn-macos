@@ -10,19 +10,19 @@ Latest release: <https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-ma
 
 | Platform | File |
 |---|---|
-| macOS, Apple silicon (arm64) | `Devnet-dVPN-0.3.1-arm64.dmg` (or `-arm64-mac.zip`) |
+| macOS, Apple silicon (arm64) | `Devnet-dVPN-0.3.2-arm64.dmg` (or `-arm64-mac.zip`) |
 | Checksums | `SHA256SUMS` |
 
 All files: <https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-macos/releases/latest>
 
 There is no Intel (x64) build of 0.3.x. The last one is [v0.1.3](https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-macos/releases/tag/v0.1.3).
 
-Source: this repository is the source of v0.3.1: the source of v0.3.0 plus the security fixes listed in [CHANGELOG.md](CHANGELOG.md). The app is built and tested from [devnet-dvpn-mac-build](https://github.com/Sentinel-Bluebuilder/devnet-dvpn-mac-build), which holds the same source and the build workflow.
+Source: this repository is the source of v0.3.2: the source of v0.3.0 plus the fixes listed in [CHANGELOG.md](CHANGELOG.md). The app is built and tested from [devnet-dvpn-mac-build](https://github.com/Sentinel-Bluebuilder/devnet-dvpn-mac-build), which holds the same source and the build workflow.
 
 ## Status: devnet, not notarized
 
 - Runs on the **Sentinel Solana devnet** only. Devnet tokens have no value; do not use a wallet that holds real funds.
-- The latest release, **0.3.1**, carries the Sentinel Solana fork cut `final6.16` (based on [sentinel-official/sentinel-solana](https://github.com/sentinel-official/sentinel-solana)).
+- The latest release, **0.3.2**, carries the Sentinel Solana fork cut `final6.16` (based on [sentinel-official/sentinel-solana](https://github.com/sentinel-official/sentinel-solana)).
 - Builds are **not code-signed by a publisher** (see the platform note below), so the OS will warn on first run. Verify the download against `SHA256SUMS` first.
 
 ## Requirements
@@ -36,7 +36,7 @@ Source: this repository is the source of v0.3.1: the source of v0.3.0 plus the s
 Download `SHA256SUMS` and the file(s) from the [release](https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-macos/releases/latest) into one folder, then check each file you downloaded (macOS ships `shasum`):
 
 ```bash
-grep ' Devnet-dVPN-0.3.1-arm64.dmg$' SHA256SUMS | shasum -a 256 -c -
+grep ' Devnet-dVPN-0.3.2-arm64.dmg$' SHA256SUMS | shasum -a 256 -c -
 ```
 
 ## Test results and known issues
