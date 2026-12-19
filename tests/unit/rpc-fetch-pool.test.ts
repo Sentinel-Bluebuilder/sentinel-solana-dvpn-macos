@@ -41,7 +41,7 @@ describe('resetRpcTransport drops the fetch pool (Q0390)', () => {
     expect(before.every((p) => open.get(p)?.closed)).toBe(true);
   }, 10_000);
 
-  // QA 10-30 (Mac app, switch AWG→WG): the old session's end reset the transport while the switch's
+  // TMC 10-30 (Mac app, switch AWG→WG): the old session's end reset the transport while the switch's
   // own chain call was in flight; destroying the pool aborted it. A call already on the wire finishes.
   it('a call in flight when the route changes still gets its answer', async () => {
     const inFlight = fetch(`${url}?delay=400`).then((r) => r.text());

@@ -14,6 +14,24 @@ import { runElevated } from './elevate';
 import { binPath, scriptPath } from '../daemon/manager';
 import { tunnelInterface } from '../../core/daemon/layout';
 
+/**
+ * Restore network also runs the elevated sweep when nothing is visible (shared connection seam): only
+ * root can read dvpnd's pf anchor, which a killed dvpnd can leave holding the network (Linux Q0239).
+ */
+export function restoreNetworkSweep(): boolean {
+  return true;
+}
+
+/**
+ * Shared seam (the Windows app d3559d8, CODE-AUDIT U-27b): Windows cannot see a SYSTEM openvpn.exe's command line, so any
+ * openvpn.exe running triggers its elevated clean-up. macOS needs no such guess: `ps` shows root processes' paths,
+ * so a leftover openvpn of dvpnd's is already in leftoverTunnels() (runningProtocolProcesses), and Restore network
+ * always sweeps (restoreNetworkSweep). Never true here.
+ */
+export async function openvpnRunning(): Promise<boolean> {
+  return false;
+}
+
 /** cb33 uses ONE interface per instance for every protocol: Tag.Interface() = dvpn-c0 (go-sdk instance). */
 const OUR_LINKS = [tunnelInterface()];
 const NAME_DIRS = ['/var/run/wireguard', '/var/run/amneziawg'];
@@ -72,7 +90,7 @@ export interface ProcInfo { pid: number; comm: string; exe: string; cmdline: str
 // /usr/local/lib so no uid-501 ancestor; no space, since Homebrew's wg-quick can't take one). The two
 // legacy roots stay here so an orphan from a process a pre-move build started is still recognised as
 // ours during/after an upgrade: /usr/local/lib/devnet-dvpn, and the short-lived "Application Support"
-// try (QA 11-08, never shipped past test).
+// try (TMC 11-08, never shipped past test).
 const OUR_DIRS = ['/Applications/Devnet dVPN.app/', '/Library/devnet-dvpn/', '/Library/Application Support/devnet-dvpn/', '/usr/local/lib/devnet-dvpn/'];
 const DVPND_HOME_RE = /\/(private\/)?(Library\/Application Support\/sentinel-dvpn|var\/db\/dvpnd)\//;
 

@@ -52,7 +52,7 @@ function handlers() {
 /** CLI command → test files that run it (scripts/e2e/*, tests/unit/*). */
 function cliTests() {
   const files = [
-    ...fs.readdirSync('scripts/e2e').sort().filter((f) => /\.(sh|ps1)$/.test(f)).map((f) => `scripts/e2e/${f}`),
+    ...(fs.existsSync('scripts/e2e') ? fs.readdirSync('scripts/e2e') : []).sort().filter((f) => /\.(sh|ps1)$/.test(f)).map((f) => `scripts/e2e/${f}`),
     ...fs.readdirSync('tests/unit').sort().filter((f) => f.endsWith('.ts')).map((f) => `tests/unit/${f}`),
   ];
   const texts = files.map((f) => [f, read(f)]);
@@ -63,6 +63,7 @@ function cliTests() {
   };
 }
 
+// Sorted: NTFS lists names in order, ext4 in hash order, so the doc must not depend on the filesystem (builder-kb 10-24).
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 }

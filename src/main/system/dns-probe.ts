@@ -6,6 +6,7 @@
 import dgram from 'node:dgram';
 import net from 'node:net';
 import crypto from 'node:crypto';
+import { log } from '../logger';
 
 export interface DnsProbe {
   server: string;
@@ -42,7 +43,15 @@ const udpIo: ProbeIo = {
   send(server, query, timeoutMs) {
     return new Promise((resolve) => {
       const sock = dgram.createSocket(net.isIPv6(server) ? 'udp6' : 'udp4');
-      const done = (v: Buffer | null): void => { clearTimeout(t); sock.close(); resolve(v); };
+      // CODE-AUDIT U-18 (the Windows app ac11293): a second datagram or an error after the reply must not close the socket twice.
+      let settled = false;
+      const done = (v: Buffer | null): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(t);
+        try { sock.close(); } catch (err) { log.warn('dns probe: socket close failed', { err: (err as Error).message }); }
+        resolve(v);
+      };
       const t = setTimeout(() => done(null), timeoutMs);
       sock.on('message', (msg) => done(msg));
       sock.on('error', () => done(null));

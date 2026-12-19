@@ -24,6 +24,8 @@
 //   split-apply                        press Apply there and wait until the service restarted
 //   check=<css checkbox>:on|off        set any checkbox by clicking it
 //   fill=<aria-label>:<text>           type text into the input with that aria-label (e.g. Other device address)
+//   select=<aria-label>:<option value> choose an option in the <select> with that aria-label (e.g. DNS while connected:custom)
+//   truth-start / truth-stop           1 s poll of what the screen claims (card, banners, kill switch state) → truth.json
 //   nav=<sidebar label>                go to a screen
 //   click=<css selector>|text:<label>  click an element on the screen (button audit)
 //   count=<css selector>:<min>         at least <min> elements match
@@ -83,7 +85,7 @@ const heldPorts = new Map<number, import('node:net').Server>();
 
 export async function runScenario(win: BrowserWindow, dir: string, steps: string, shot: (n: string) => Promise<void>): Promise<StepResult[]> {
   const js = (code: string): Promise<unknown> => win.webContents.executeJavaScript(code);
-  const nav = (label: string): Promise<unknown> => js(`[...document.querySelectorAll('nav[aria-label="Main"] button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)})?.click()`);
+  const nav = (label: string): Promise<unknown> => js(`[...document.querySelectorAll('nav[data-main-nav] button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)})?.click()`);
   const until = async (code: string, ms: number): Promise<boolean> => {
     for (let t = 0; t < ms / 500; t++) { if (await js(code)) return true; await wait(500); }
     return false;
@@ -183,7 +185,10 @@ export async function runScenario(win: BrowserWindow, dir: string, steps: string
         }
         case 'proxy': {
           await nav('Split tunnelling'); await wait(1200);
-          const box = `[...document.querySelectorAll('label')].find((l) => /system proxy|Windows proxy/i.test(l.textContent))?.querySelector('input')`;
+          // The live switch by its own label. DVPN-WIN KSM10: matching the first <label> with "Windows proxy" hit the
+          // "Whole computer" row (its help text says "with the Windows proxy"), so proxy=on flipped the whole-device
+          // draft and the next Apply in the same run saved it (ksm2/tr-apply/f1-before/ksm10 UI arms).
+          const box = `document.querySelector('input[role="switch"][aria-label^="Send apps through the VPN now"]')`;
           const now = Boolean(await js(`!!(${box})?.checked`));
           if ((arg === 'on') !== now) await js(`(${box})?.click()`);
           await wait(2500);
@@ -204,7 +209,7 @@ export async function runScenario(win: BrowserWindow, dir: string, steps: string
         }
         case 'nav': {
           await nav(arg); await wait(1200);
-          ok = Boolean(await js(`[...document.querySelectorAll('nav[aria-label="Main"] button')].some((x) => x.textContent.trim() === ${JSON.stringify(arg)} && x.getAttribute('aria-current') === 'page')`)) || Boolean(await js(`document.querySelector('main h1')?.textContent.trim() === ${JSON.stringify(arg)}`));
+          ok = Boolean(await js(`[...document.querySelectorAll('nav[data-main-nav] button')].some((x) => x.textContent.trim() === ${JSON.stringify(arg)} && x.getAttribute('aria-current') === 'page')`)) || Boolean(await js(`document.querySelector('main h1')?.textContent.trim() === ${JSON.stringify(arg)}`));
           detail = String(await js(`document.querySelector('main') ? (document.querySelector('main h1')?.textContent ?? '') : 'no main layout: the setup screen is showing (' + (document.body.textContent ?? '').slice(0, 120) + ')'`)); break;
         }
         case 'click': {
@@ -270,6 +275,19 @@ export async function runScenario(win: BrowserWindow, dir: string, steps: string
           const now = String(await js(`${q}?.value ?? ''`));
           ok = ok && now === text;
           detail = ok ? `${label} = ${text.slice(0, 12)}…` : `input "${label}" ${now ? `holds ${now.slice(0, 12)}…` : 'not found'}`; break;
+        }
+        case 'select': {
+          // select=<aria-label>:<option value> (Agent M KSM13: the DNS picker is a <select>). The LAST ':' splits,
+          // so a label may hold one. React owns the value: native setter, then 'change' (bubbles).
+          const at = arg.lastIndexOf(':');
+          const label = arg.slice(0, at);
+          const value = arg.slice(at + 1);
+          const q = `document.querySelector(${JSON.stringify(`select[aria-label="${label}"]`)})`;
+          ok = Boolean(await js(`(() => { const el = ${q}; if (!el || ![...el.options].some((o) => o.value === ${JSON.stringify(value)})) return false; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`));
+          await wait(400);
+          const now = String(await js(`${q}?.value ?? ''`));
+          ok = ok && now === value;
+          detail = ok ? `${label} = ${value}` : `select "${label}" ${now ? `holds ${now}` : 'not found or no such option'}`; break;
         }
         case 'split-route': {
           // split-route=<address or range>:on|off  types it into "Address or range" and presses Add,
@@ -353,6 +371,23 @@ export async function runScenario(win: BrowserWindow, dir: string, steps: string
           detail = ok ? `seen ${seen.length} polls over ${seen[seen.length - 1] - seen[0] + 100} ms` : 'never seen (100 ms poll)';
           break;
         }
+        // truth-start / truth-stop (Q0508 ★★ screen truth, Agent M): what the app CLAIMS, once a second, while the
+        // harness changes things (Apply, daemon set, service restart, dvpnd kill, network off/on). The harness samples
+        // the real state (pf, proxy, egress) on the same clock; truth.json + its TSV are joined per second.
+        case 'truth-start': {
+          await js(`(() => { const w = window; clearInterval(w.__ddvTruthT); w.__ddvTruth = [];
+            const txt = (e) => (e?.innerText ?? '').replace(/\\s+/g, ' ').trim().slice(0, 160);
+            w.__ddvTruthT = setInterval(() => { const card = document.querySelector('[data-coverage]');
+              w.__ddvTruth.push({ t: Date.now(), page: location.hash, card: card ? txt(card) : null, coverage: card?.getAttribute('data-coverage') ?? null,
+                banners: [...document.querySelectorAll('[role="alert"], [role="status"]')].map(txt).filter(Boolean),
+                ks: document.querySelector('[data-ks-state]')?.getAttribute('data-ks-state') ?? null }); }, 1000); })()`);
+          ok = true; detail = '1 s screen poll started'; break;
+        }
+        case 'truth-stop': {
+          const rows = (await js(`(() => { clearInterval(window.__ddvTruthT); return window.__ddvTruth ?? []; })()`)) as unknown[];
+          fs.writeFileSync(path.join(dir, 'truth.json'), JSON.stringify(rows, null, 1));
+          ok = rows.length > 0; detail = `${rows.length} screen samples → truth.json`; break;
+        }
         // phrase-read: on the phrase card, keep the words in this process (never written to scenario.json or logs).
         case 'phrase-read': {
           phrase = (await js(`Object.fromEntries([...document.querySelectorAll('[data-phrase-word]')].map((e) => [e.getAttribute('data-phrase-word'), e.textContent.trim().split(/\\s+/).pop()]))`)) as Record<string, string>;
@@ -427,8 +462,9 @@ export async function runScenario(win: BrowserWindow, dir: string, steps: string
     } catch (err) {
       detail = `step crashed: ${(err as Error).message}`;
     }
-    const v = await visible().catch(() => []);
-    await shot(`s${String(i).padStart(2, '0')}-${name}`).catch(() => undefined);
+    // K-M4-5: these failures were swallowed; a step's record now says when its screen could not be read.
+    const v = await visible().catch((err: Error) => { console.warn(`[ui-scenario] step ${i} ${name}: reading the screen failed: ${err.message}`); return [`(screen not read: ${err.message})`]; });
+    await shot(`s${String(i).padStart(2, '0')}-${name}`).catch((err: Error) => console.warn(`[ui-scenario] step ${i} ${name}: screenshot failed: ${err.message}`));
     out.push({ step: raw, ok, detail, visible: v });
     fs.writeFileSync(path.join(dir, 'scenario.json'), JSON.stringify(out, null, 2));
   }

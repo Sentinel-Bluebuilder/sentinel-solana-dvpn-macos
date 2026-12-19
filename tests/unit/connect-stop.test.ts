@@ -16,8 +16,7 @@ const st = vi.hoisted(() => ({
 vi.mock('../../src/main/app-state', () => ({
   snapshot: () => st.state,
   patch: (p: Record<string, unknown>) => { if ('lastConnectError' in p) st.writes.push(p.lastConnectError); Object.assign(st.state, p); },
-  setSplitInEffect: vi.fn(),
-  setWholeDeviceInEffect: vi.fn(),
+  setSplitInEffect: vi.fn(), setWholeDeviceInEffect: vi.fn(),
   toast: vi.fn(),
 }));
 vi.mock('../../src/main/daemon/manager', () => {
@@ -49,7 +48,9 @@ vi.mock('../../src/main/services/first-data', () => ({ firstData: async () => un
 vi.mock('../../src/main/services/net-settle', () => ({ waitForDirectPath: async () => true }));
 
 const { connect, cancelConnect } = await import('../../src/main/services/connection');
-const req = { node: 'NodeA', basis: 'per_gb' as const, units: 1, confirmed: true as const };
+// U-M4-1 (rc9-c2): every caller that opens a new deposit sends the amount it showed; a shown amount at or above
+// the fresh one never blocks (priceRaised), so the fixtures send one well above the mocked price.
+const req = { node: 'NodeA', basis: 'per_gb' as const, units: 1, confirmed: true as const, shownEscrow: '1000000000000000' };
 
 beforeEach(() => { st.state = { session: null, conn: { phase: 'idle' }, lastConnectError: null }; st.start = null; st.release = null; st.stops = []; st.settled = []; });
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 5));

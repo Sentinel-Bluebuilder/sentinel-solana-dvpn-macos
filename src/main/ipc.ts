@@ -14,9 +14,9 @@ import { dnsProbeProblem, probeDns } from './system/dns-probe';
 import { IPC, EVENTS, TIERS, type IpcChannel } from '../shared/ipc';
 import type { ConnectRequest, Result } from '../shared/types';
 import { snapshot, patch, broadcast } from './app-state';
-import { planNodeTest, runNodeTest, stopNodeTest, listRuns, getRun, nodeTestRunning } from './services/node-test';
+import { planNodeTest, runNodeTest, stopNodeTest, listRuns, getRun, nodeTestRunning, serverHistory } from './services/node-test';
 import { refreshNow } from './scheduler';
-import { refreshWallet, deviceSetup, deviceSetupPlan, send, revokeDeviceAccess, revokeOtherDevice } from './services/wallet';
+import { refreshWallet, deviceSetup, deviceSetupPlan, send, revokeDeviceAccess, revokeOtherDevice, discardSetup } from './services/wallet';
 import { nodeViews, refreshNodes, toggleFavourite, findNode } from './services/nodes';
 import { connect, disconnect, restoreNetwork, cancelConnect } from './services/connection';
 import { runSettlement, withdraw, readSettlements } from './services/settlement';
@@ -27,15 +27,17 @@ import { runCliLine, openPowerShell } from './services/cli-exec';
 import { getHost } from './host';
 import { dnsLabel } from '../core/daemon/dns-presets';
 import { driversStatus, repairDrivers } from './system/drivers';
-import { runDoctor, initDevice, installService, uninstallService, daemonInfo, detectDevice, registerDevice } from './daemon/manager';
-import { getDaemonSettings, applyDaemonSettings } from './daemon/settings';
+import { runDoctor, initDevice, installService, uninstallService, daemonInfo, detectDevice, registerDevice, fixService, serviceNow } from './daemon/manager';
+import { getDaemonSettings } from './daemon/settings';
+import { applyServiceSettings } from './services/daemon-apply';
 import { dnsDoctorRow } from './system/dns-probe';
 import { rivalVpnRow } from './system/tunnels';
+import { isAndroid } from '../shared/is-android';
 import { getSettings, resetSettings, updateSettings } from './system/settings';
 import { clearSystemProxy, setSystemProxy, systemProxyActive } from './system/proxy';
 import { launchBrowser } from './system/browser';
-import { listApps, macBundleExecutable } from './system/apps';
-import { unsplittableReason } from '../core/split/apps';
+import { listApps, APP_PICK_DIALOG, resolvePickedApp } from './system/apps';
+import { splitApps, splitGet, splitRoutesSet, splitSet } from './android/split-apps';
 import { createWallet, importWallet, logout, ownerAddress } from './wallet/vault';
 import { isWalletAddress } from '../core/wallet/keys';
 import { costPreview, type Basis } from '../core/pricing/cost';
@@ -43,6 +45,8 @@ import { getRpcState } from '../core/chain/rpc';
 import { publicIp, speedTest } from '../core/quality/quality';
 import type { DaemonSettings } from '../core/daemon/config';
 import { log, tailLog, redactUrls } from './logger';
+import { uiSmokeEnv } from './dev/hooks';
+import { ShownError, shownMessage, tr } from '../shared/i18n';
 
 type Handler = (payload: never) => Promise<unknown> | unknown;
 
@@ -54,14 +58,14 @@ function wrap(channel: IpcChannel, fn: Handler): void {
   ipcMain.handle(channel, async (_e, payload: unknown) => {
     const tier = TIERS[channel];
     if (tier === 'spend' && channel !== IPC.DISCONNECT && channel !== IPC.DEVICE_SETUP_PLAN && (payload as { confirmed?: unknown } | undefined)?.confirmed !== true) {
-      return { ok: false, error: 'Confirm first.', code: 'not-confirmed' } satisfies Result;
+      return { ok: false, error: tr('Confirm first.'), code: 'not-confirmed' } satisfies Result;
     }
     try {
       const out = await (fn as (p: unknown) => unknown)(payload);
       return out && typeof out === 'object' && 'ok' in (out as object) ? out : ok(out);
     } catch (err) {
       log.error(`ipc ${channel} failed`, err);
-      return { ok: false, error: (err as Error).message || 'Something went wrong.', code: 'internal' } satisfies Result;
+      return { ok: false, error: shownMessage(err, tr('Something went wrong.')), code: 'internal' } satisfies Result;
     }
   });
 }
@@ -99,16 +103,25 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
   [IPC.PLAN_ROSTER]: (p: { provider: string; plan: string }) => roster(str(p.provider, 64), str(p.plan, 64)),
   [IPC.COST_PREVIEW]: (p: { node: string; basis: Basis; units: number }) => {
     const n = findNode(str(p.node, 64));
-    if (!n) throw new Error('Unknown server.');
+    if (!n) throw new ShownError('Unknown server.');
     return costPreview(n, p.basis === 'per_hour' ? 'per_hour' : 'per_gb', Math.max(1, Math.min(1000, Number(p.units) || 1)));
   },
   [IPC.RPC_STATE]: () => getRpcState(),
   [IPC.DAEMON_DOCTOR]: async () => {
     const [rows, rival] = await Promise.all([runDoctor(), rivalVpnRow()]);
     const dnsRow = await dnsDoctorRow(getDaemonSettings().settings.dnsServers ?? []);
-    return dnsRow ? [...rows, dnsRow, rival] : [...rows, rival];
+    // Other VPN adapters are a desktop check; Android has none to compete with.
+    const extra = isAndroid() ? [] : [rival];
+    return dnsRow ? [...rows, dnsRow, ...extra] : [...rows, ...extra];
   },
   [IPC.DRIVERS_STATUS]: () => driversStatus(),
+  // Android split (src/main/android/split-apps.ts): refused with a plain message off Android.
+  [IPC.SPLIT_GET]: () => splitGet(),
+  [IPC.SPLIT_APPS]: () => splitApps(),
+  [IPC.SPLIT_SET]: (p: { mode?: unknown; packages?: unknown }) =>
+    splitSet(str(p?.mode, 16), Array.isArray(p?.packages) ? p.packages.map((x) => str(x, 256)) : []),
+  [IPC.SPLIT_ROUTES_SET]: (p: { mode?: unknown; routes?: unknown }) =>
+    splitRoutesSet(str(p?.mode, 16), Array.isArray(p?.routes) ? p.routes.slice(0, 500).map((x) => str(x, 64)) : []),
   // Split tunnelling picker: installed + running apps, each with its own icon (data URL, CSP img-src data:).
   [IPC.APPS_LIST]: async (p?: { chosen?: string[] }) => {
     const chosen = Array.isArray(p?.chosen) ? p.chosen.filter((x) => typeof x === 'string').slice(0, 64).map((x) => str(x, 1024)) : [];
@@ -124,11 +137,11 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
   // device that can still spend (settlement.ts otherDeviceReady); the app's own list is unchanged.
   [IPC.SETTLE_LIST]: (p: { device: string }) => {
     const device = str(p?.device, 64);
-    if (!isWalletAddress(device)) return { ok: false, error: 'That is not a device address.', code: 'bad-device' } satisfies Result;
+    if (!isWalletAddress(device)) return { ok: false, error: tr('That is not a device address.'), code: 'bad-device' } satisfies Result;
     return readSettlements(device).catch((err: unknown) => {
       // A lost device still holding its permission is the usual first look, not a failure.
       if ((err as { code?: unknown }).code === 'device-active') {
-        return { ok: false, error: 'This device can still pay for sessions. Remove its permission first; then its deposits can be settled here.', code: 'device-active' } satisfies Result;
+        return { ok: false, error: tr('That computer can still pay for sessions. Remove its spending limit first; then its deposits can be refunded here.'), code: 'device-active' } satisfies Result;
       }
       throw err;
     });
@@ -151,8 +164,8 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
     if (s.rpcWsUrl) s.rpcWsUrl = redactUrls(s.rpcWsUrl);
     return { ...r, settings: s };
   },
-  [IPC.QUALITY_IP]: () => (getSettings().thirdPartyChecks ? publicIp(6000, snapshot().session?.proxyEndpoint || undefined) : { error: 'Third-party checks are off in Settings.' }),
-  [IPC.QUALITY_SPEED]: () => (getSettings().thirdPartyChecks ? speedTest(20_000, snapshot().session?.proxyEndpoint || undefined) : { error: 'Third-party checks are off in Settings.' }),
+  [IPC.QUALITY_IP]: () => (getSettings().thirdPartyChecks ? publicIp(6000, snapshot().session?.proxyEndpoint || undefined) : { error: tr('Third-party checks are off in Settings.') }),
+  [IPC.QUALITY_SPEED]: () => (getSettings().thirdPartyChecks ? speedTest(20_000, snapshot().session?.proxyEndpoint || undefined) : { error: tr('Third-party checks are off in Settings.') }),
   [IPC.LOG_TAIL]: () => tailLog(300),
   // Wrapped so a failed command is terminal output, not an app error toast.
   [IPC.CLI_RUN]: async (line: string) => ({ ok: true, data: await runCliLine(str(line, 2000)) }),
@@ -160,8 +173,8 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
   [IPC.ACTIVITY_LISTS]: () => daemonLists(),
   [IPC.SPEND_SUMMARY]: () => spendSummary(),
   [IPC.RECENT_NODES]: () => recentNodes(),
-  [IPC.NODE_TEST_PLAN]: (p: { nodes: string[] }) => planNodeTest(nodeList(p?.nodes)),
-  [IPC.NODE_TEST_HISTORY]: (p: { id?: string } | undefined) => ({ runs: listRuns(), run: getRun(p?.id ? str(p.id, 64) : undefined), running: nodeTestRunning() }),
+  [IPC.NODE_TEST_PLAN]: (p: { nodes: string[]; protocols?: string[]; limit?: string }) => planNodeTest(nodeList(p?.nodes), { protocols: protoList(p?.protocols), limit: p?.limit === undefined ? undefined : amount(p.limit, 'invalid limit') }),
+  [IPC.NODE_TEST_HISTORY]: (p: { id?: string } | undefined) => ({ runs: listRuns(), run: getRun(p?.id ? str(p.id, 64) : undefined), running: nodeTestRunning(), history: serverHistory() }),
   // local
   [IPC.NODE_TEST_STOP]: () => { stopNodeTest(); return true; },
   [IPC.SETTINGS_GET]: () => getSettings(),
@@ -169,10 +182,12 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
   [IPC.SETTINGS_RESET]: () => resetSettings(),
   [IPC.FAVOURITE_TOGGLE]: (address: string) => toggleFavourite(str(address, 64)),
   [IPC.HISTORY_EXPORT]: async () => {
-    // Test rigs that answer the OS sheet (DVPN_UI_SMOKE_FOCUS=1): bring the window forward first.
-    if (process.env.DVPN_UI_SMOKE_FOCUS === '1') { BrowserWindow.getAllWindows()[0]?.focus(); app.focus({ steal: true }); }
     const win = BrowserWindow.getFocusedWindow();
-    const r = await (win ? dialog.showSaveDialog(win, { defaultPath: 'devnet-dvpn-history.csv' }) : dialog.showSaveDialog({ defaultPath: 'devnet-dvpn-history.csv' }));
+    // UI test runs only (uifire export-csv): the save dialog cannot be driven under Xvfb, so the
+    // test names the file. Never set outside DVPN_UI_SMOKE.
+    const testPath = uiSmokeEnv(app.isPackaged) ? process.env.DVPN_UI_SAVE_PATH : undefined; // K-M4-5: a release build ignores it
+    const r = testPath ? { canceled: false, filePath: testPath }
+      : await (win ? dialog.showSaveDialog(win, { defaultPath: 'devnet-dvpn-history.csv' }) : dialog.showSaveDialog({ defaultPath: 'devnet-dvpn-history.csv' }));
     if (r.canceled || !r.filePath) return { ok: false, code: 'cancelled', error: 'Cancelled.' };
     fs.writeFileSync(r.filePath, historyCsv(), 'utf8');
     return ok(r.filePath);
@@ -180,43 +195,39 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
   [IPC.PROXY_SET]: async (p: { on: boolean }) => {
     if (!p?.on) { await clearSystemProxy({ orphan: true }); return ok(false); }
     const ep = snapshot().session?.proxyEndpoint;
-    if (!ep) return { ok: false, error: 'This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.', code: 'no-socks' };
+    if (!ep) return { ok: false, error: tr('This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.'), code: 'no-socks' };
     await setSystemProxy(ep);
     return ok(systemProxyActive());
   },
-  [IPC.PROXY_BROWSER]: (p?: { browser?: string }) => {
+  [IPC.PROXY_BROWSER]: async (p?: { browser?: string }) => {
     const ep = snapshot().session?.proxyEndpoint;
-    if (!ep) return { ok: false, error: 'This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.', code: 'no-socks' };
+    if (!ep) return { ok: false, error: tr('This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.'), code: 'no-socks' };
     const b = p?.browser === 'edge' || p?.browser === 'chrome' ? p.browser : undefined;
-    try { return ok(launchBrowser(ep, b)); } catch (err) { return { ok: false, error: (err as Error).message, code: 'no-browser' }; }
+    try { return ok(await launchBrowser(ep, b)); } catch (err) { return { ok: false, error: shownMessage(err), code: 'no-browser' }; }
   },
   [IPC.APPS_PICK]: async () => {
     const win = BrowserWindow.getFocusedWindow();
-    const mac = process.platform === 'darwin';
-    const opts = mac
-      ? { title: 'Choose an app', defaultPath: '/Applications', properties: ['openFile' as const], filters: [{ name: 'Applications', extensions: ['app'] }] }
-      : { title: 'Choose an app', properties: ['openFile' as const], filters: [{ name: 'Programs', extensions: ['exe'] }] };
+    // Each OS's system/apps says what to pick (Windows .exe, macOS .app in /Applications) and turns the
+    // pick into the path dvpnd matches (case-sensitive; macOS: the bundle's executable).
+    const opts = { title: tr('Choose an app'), properties: ['openFile' as const], ...APP_PICK_DIALOG };
     const r = await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts));
     if (r.canceled || !r.filePaths[0]) return { ok: false, code: 'cancelled', error: 'Cancelled.' };
-    if (mac) {
-      // dvpnd matches the bundle's executable (case-sensitive), not the .app folder.
-      const exe = await macBundleExecutable(r.filePaths[0]);
-      if (!exe) return { ok: false, code: 'not-an-app', error: 'That is not an app this Mac can run. Choose an app from Applications.' };
-      const why = unsplittableReason(exe);
-      return why ? { ok: false, code: 'not-splittable', error: why } : ok(exe);
-    }
-    // Exact path as Windows returns it: dvpnd matches app paths case-sensitively.
-    return ok(r.filePaths[0]);
+    const picked = await resolvePickedApp(r.filePaths[0]);
+    return 'path' in picked ? ok(picked.path) : { ok: false, code: picked.code, error: picked.error };
   },
   [IPC.WALLET_CREATE]: () => { const r = createWallet(); refreshNow('wallet'); return r; },
   [IPC.WALLET_IMPORT]: (input: string) => { const r = importWallet(str(input, 4096)); refreshNow(); return r; },
   // F2.11: pick a solana-keygen file; main reads it, so the secret never reaches the renderer.
   [IPC.WALLET_IMPORT_FILE]: async () => {
     const win = BrowserWindow.getFocusedWindow();
-    const opts = { title: 'Import a key file', properties: ['openFile' as const], filters: [{ name: 'Key file', extensions: ['json'] }] };
-    const r = await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts));
+    const opts = { title: tr('Import a key file'), properties: ['openFile' as const], filters: [{ name: tr('Key file'), extensions: ['json'] }] };
+    // UI test runs only (uifire signout): the open dialog cannot be driven under Xvfb, and the key
+    // must not pass through the scenario text. Never set outside DVPN_UI_SMOKE.
+    const testPath = uiSmokeEnv(app.isPackaged) ? process.env.DVPN_UI_OPEN_PATH : undefined; // K-M4-5: a release build ignores it
+    const r = testPath ? { canceled: false, filePaths: [testPath] }
+      : await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts));
     if (r.canceled || !r.filePaths[0]) return { ok: false, code: 'cancelled', error: 'Cancelled.' };
-    if (fs.statSync(r.filePaths[0]).size > 4096) return { ok: false, code: 'invalid', error: 'That file is too large to be a key file.' };
+    if (fs.statSync(r.filePaths[0]).size > 4096) return { ok: false, code: 'invalid', error: tr('That file is too large to be a key file.') };
     const res = importWallet(fs.readFileSync(r.filePaths[0], 'utf8'));
     refreshNow();
     return ok(res);
@@ -229,20 +240,32 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
     // A redacted URL coming back unchanged means "keep the stored one".
     if (cur.rpcUrl && next.rpcUrl === redactUrls(cur.rpcUrl)) next.rpcUrl = cur.rpcUrl;
     if (cur.rpcWsUrl && next.rpcWsUrl === redactUrls(cur.rpcWsUrl)) next.rpcWsUrl = cur.rpcWsUrl;
-    if ([next.rpcUrl, next.rpcWsUrl].some((u) => String(u).includes('<redacted>'))) return { ok: false, error: 'Enter the full endpoint URL, including its API key, or leave it unchanged.', code: 'invalid-daemon-setting' };
-    const r = await applyDaemonSettings(next);
+    if ([next.rpcUrl, next.rpcWsUrl].some((u) => String(u).includes('<redacted>'))) return { ok: false, error: tr('Enter the full endpoint URL, including its API key, or leave it unchanged.'), code: 'invalid-daemon-setting' };
+    // Q0508: the same path as `daemon set` (lock, checks, words, session end, proxy back).
+    const r = await applyServiceSettings(next);
     if (r.ok) patch({ dns: dnsLabel(next.dnsServers) });
-    return r;
+    return r.ok ? { ok: true, data: { sessionEnded: r.sessionEnded } } : { ok: false, error: r.error, code: r.code };
   },
-  [IPC.DAEMON_INIT]: async (p: { step: 'init' | 'install' | 'adopt'; device?: string }) => {
+  [IPC.DAEMON_INIT]: async (p: { step: 'init' | 'install' | 'adopt' | 'fix'; device?: string }) => {
     const owner = ownerAddress();
-    if (!owner) return { ok: false, error: 'Set up a wallet first.' };
+    if (!owner) return { ok: false, error: tr('Set up a wallet first.') };
+    // The one service button (rows 119-142): do the action of the state the service is in now.
+    if (p?.step === 'fix') {
+      const action = serviceNow().action;
+      if (action === 'install' || action === 'reinstall') {
+        const w = await refreshWallet();
+        if (!w?.ready) return { ok: false, error: tr('Finish device setup first: the service will not start without it.'), code: 'device-not-ready' };
+      }
+      const r = await fixService();
+      refreshNow('wallet');
+      return r;
+    }
     // An already-installed service: read its device key, or take the address the user typed.
     if (p?.step === 'adopt') {
       let device = p.device ? str(p.device, 64).trim() : '';
       if (!device) {
         const d = await detectDevice();
-        if (!d.ok || !d.device) return { ok: false, error: d.error ?? 'Could not read the device key.', code: 'detect-failed' };
+        if (!d.ok || !d.device) return { ok: false, error: d.error ?? tr('Could not read the device key.'), code: 'detect-failed' };
         device = d.device;
       }
       registerDevice(device, owner);
@@ -251,7 +274,7 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
     }
     if (p?.step === 'install') {
       const w = await refreshWallet();
-      if (!w?.ready) return { ok: false, error: 'Finish device setup first: the service will not start without it.', code: 'device-not-ready' };
+      if (!w?.ready) return { ok: false, error: tr('Finish device setup first: the service will not start without it.'), code: 'device-not-ready' };
       return installService();
     }
     const r = await initDevice(owner);
@@ -260,22 +283,33 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
   },
   [IPC.RESTORE_NETWORK]: () => restoreNetwork(),
   // Q0313: the repair report has its own ok field, so it travels as data; returned bare, the IPC layer
-  // read it as the Result: call() gave Diagnostics undefined on success (r.view threw, Repair stayed)
-  // and threw on failure (no "Repair did not finish" / the Homebrew reason).
+  // read it as the Result: call() gave Diagnostics undefined on success (r.view threw, the message stayed
+  // "Waiting for the Windows permission prompt…", Repair stayed) and threw on failure (no "Repair did not finish").
+  // Progress lines (macOS Homebrew installs run for minutes) reach Diagnostics as EVENTS.DRIVERS.
   [IPC.DRIVERS_REPAIR]: async () => ok(await repairDrivers((line) => broadcast(EVENTS.DRIVERS, { line }))),
+  // In-app removal (the macOS app): each OS's manager (Windows answers that the app's uninstaller does it).
   [IPC.SERVICE_UNINSTALL]: () => uninstallService(),
+  // E-55: removes a waiting wallet switch or a staged install for another wallet. Nothing is paid or refunded.
+  // The snapshot's halfFinishedSetup is set on refreshWallet, so refresh before answering: the button goes away.
+  [IPC.DISCARD_SETUP]: async () => { const out = discardSetup(); await refreshWallet(); return ok(out); },
   // spend
-  [IPC.CONNECT]: (req: ConnectRequest) => connect({ ...req, node: str(req.node, 64), units: Math.max(1, Math.min(1000, Number(req.units) || 1)), switch: req.switch === true }),
+  [IPC.CONNECT]: (req: ConnectRequest) => connect({ ...req, node: str(req.node, 64), units: Math.max(1, Math.min(1000, Number(req.units) || 1)), switch: req.switch === true, confirmWalletSwitch: req.confirmWalletSwitch === true }),
   [IPC.DISCONNECT]: async (p: { cancel?: boolean } | undefined) => { if (p?.cancel) { await cancelConnect(); return ok(); } return disconnect(); },
   [IPC.DEVICE_SETUP_PLAN]: (p: { allowance: string; refresh?: boolean }) => deviceSetupPlan(str(p?.allowance ?? getSettings().allowanceTdvpn, 20), p?.refresh === true),
   [IPC.DEVICE_SETUP]: async (p: { allowance: string }) => { const r = await deviceSetup(str(p.allowance, 20)); refreshNow('wallet'); return r; },
   // `device` = ANOTHER device of this wallet (gap #95); without it, this computer's own device.
   [IPC.DEVICE_REVOKE]: (p: { device?: string } | undefined) => (p?.device ? revokeOtherDevice(str(p.device, 64)) : revokeDeviceAccess()),
-  [IPC.SUBSCRIBE]: (p: { plan: string; close?: string }) => (p.close ? closeSub(str(p.close, 64)) : subscribe({ plan: str(p.plan, 64), confirmed: true })),
+  // E11: the price the Plans dialog showed travels with the request; a higher price now is refused, nothing paid.
+  [IPC.SUBSCRIBE]: (p: { plan: string; close?: string; shownPrice?: string }) => (p.close ? closeSub(str(p.close, 64))
+    : subscribe({ plan: str(p.plan, 64), confirmed: true, ...(p.shownPrice === undefined ? {} : { shownPrice: amount(p.shownPrice, 'invalid price') }) })),
   [IPC.SETTLE_RUN]: async (p: { channels?: string[]; device?: string }) => {
     const device = p.device ? str(p.device, 64) : undefined;
-    if (device && !isWalletAddress(device)) return { ok: false, error: 'That is not a device address.', code: 'bad-device' } satisfies Result;
-    const r = await runSettlement(p.channels, device);
+    if (device && !isWalletAddress(device)) return { ok: false, error: tr('That is not a device address.'), code: 'bad-device' } satisfies Result;
+    // CODE-AUDIT (UI-LEAD, C): only an array of up to 64 address-like strings reaches the settle run.
+    const channels = p.channels === undefined ? undefined
+      : Array.isArray(p.channels) && p.channels.length <= 64 && p.channels.every((c) => typeof c === 'string' && c.length <= 64 && isWalletAddress(c)) ? p.channels : null;
+    if (channels === null) return { ok: false, error: tr('Those are not deposit addresses.'), code: 'bad-channels' } satisfies Result;
+    const r = await runSettlement(channels, device);
     refreshNow('wallet', 'settlements');
     return r;
   },
@@ -283,19 +317,32 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
   [IPC.CHANNEL_FUND]: (p: { channel: string; tdvpn: string }) => fundChannel(str(p.channel, 64), str(p.tdvpn, 24)),
   [IPC.SEND]: (p: { to: string; tdvpn?: string; sol?: string }) => send({ to: str(p.to, 64), tdvpn: p.tdvpn, sol: p.sol, confirmed: true }),
   // Returns at once; progress and the finished run arrive as EVENTS.NODE_TEST.
-  [IPC.NODE_TEST_RUN]: (p: { nodes: string[]; maxSpend: string }) => {
+  [IPC.NODE_TEST_RUN]: (p: { nodes: string[]; maxSpend: string; protocols?: string[]; resume?: boolean }) => {
+    const progress = (prog: unknown): void => broadcast(EVENTS.NODE_TEST, { progress: prog });
+    const finished = (r: unknown): void => broadcast(EVENTS.NODE_TEST, { finished: r });
+    // Continue the run that was stopped: its own file holds the servers and the limit (UI-SCREENS rows 149-156).
+    if (p?.resume === true) {
+      void runNodeTest({ nodes: [], maxSpend: '0', confirmed: true, resume: true }, progress).then(finished);
+      return ok(true);
+    }
     const nodes = nodeList(p?.nodes);
-    const maxSpend = str(p?.maxSpend, 24);
-    if (!/^\d+$/.test(maxSpend)) throw new Error('invalid spend limit'); // copy:internal
-    void runNodeTest({ nodes, maxSpend, confirmed: true }, (prog) => broadcast(EVENTS.NODE_TEST, { progress: prog }))
-      .then((r) => broadcast(EVENTS.NODE_TEST, { finished: r }));
+    const maxSpend = amount(p?.maxSpend, 'invalid spend limit');
+    void runNodeTest({ nodes, maxSpend, confirmed: true, protocols: protoList(p?.protocols) }, progress).then(finished);
     return ok(true);
   },
 };
 
+/** A server list from the page. No small cap (the test has none since 7eb52b9); 2000 only bounds a bad caller. */
 function nodeList(v: unknown): string[] {
-  if (!Array.isArray(v) || v.length > 25) throw new Error('invalid server list'); // copy:internal
+  if (!Array.isArray(v) || v.length > 2000) throw new Error('invalid server list'); // copy:internal
   return v.map((n) => str(n, 64));
+}
+const protoList = (v: unknown): string[] | undefined => (Array.isArray(v) && v.length <= 16 ? v.map((x) => str(x, 24)) : undefined);
+/** A whole number of base units as text. */
+function amount(v: unknown, what: string): string {
+  const s = str(v, 24);
+  if (!/^\d+$/.test(s)) throw new Error(what); // copy:internal
+  return s;
 }
 
 export function registerIpc(): void {

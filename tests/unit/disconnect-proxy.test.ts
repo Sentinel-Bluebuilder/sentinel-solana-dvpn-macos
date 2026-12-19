@@ -11,8 +11,7 @@ vi.mock('../../src/main/system/proxy', () => ({
 vi.mock('../../src/main/app-state', () => ({
   snapshot: () => ({ session: seen.session }),
   patch: (p: { session?: unknown; conn?: { phase: string } }) => { if ('session' in p) seen.session = p.session; if (p.conn) seen.phase = p.conn.phase; },
-  setSplitInEffect: vi.fn(),
-  setWholeDeviceInEffect: vi.fn(),
+  setSplitInEffect: vi.fn(), setWholeDeviceInEffect: vi.fn(),
   toast: vi.fn(),
 }));
 vi.mock('../../src/main/services/stop-session', () => ({ stopLiveOrCurrent: async () => ({ session: null, dnsRevertFailed: false }) }));
@@ -22,7 +21,7 @@ vi.mock('../../src/main/services/history', () => ({ recordStart: vi.fn(), record
 vi.mock('../../src/main/services/settlement', () => ({ settleChannelSoon: vi.fn(), settlesOnEnd: (r: string) => !/switching servers/i.test(r) }));
 vi.mock('../../src/main/system/dns-check', () => ({ dnsReallyLeftOver: async () => false, flushDnsCache: vi.fn() }));
 vi.mock('../../src/core/chain/rpc', () => ({ getRpcUrls: () => [], resetRpcTransport: vi.fn(), onRpcRetry: () => () => undefined }));
-vi.mock('../../src/main/daemon/settings', () => ({ getDaemonSettings: () => ({ settings: { dnsServers: [] } }), serviceUsesTun: () => false, splitForSession: vi.fn() }));
+vi.mock('../../src/main/daemon/settings', () => ({ serviceUsesTun: () => false, getDaemonSettings: () => ({ settings: { dnsServers: [] } }), splitForSession: vi.fn() }));
 
 const { disconnect } = await import('../../src/main/services/connection');
 
@@ -42,6 +41,7 @@ describe('disconnect', () => {
     expect(seen.restored).toBe(true);
   });
 });
+
 describe('disconnect view (W5d-b)', () => {
   it('keeps "Disconnecting" until the daemon list is checked, then shows Not connected', async () => {
     seen.session = { id: 's2', node: 'N', service: 'wireguard', channel: '' };

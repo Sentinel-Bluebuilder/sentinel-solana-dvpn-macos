@@ -46,7 +46,7 @@ if [ -f "$f" ]; then
   sed -i '' -E "s/^([[:space:]]*kill_switch[[:space:]]*=[[:space:]]*)(['\"])on(['\"])/\\1\\2persist\\3/" "$tmp"
   if ! cmp -s "$f" "$tmp"; then
     cp -p -- "$f" "$f.pre-migrate"
-    cat "$tmp" > "$f"
+    atomic_write "$tmp" "$f" || { echo "migrate-daemon-config: could not write $f" >&2; rm -f "$tmp"; exit 1; }   # Q0544: never a cut file
     changed=$((changed + 1))
     echo "migrated $f"
   fi

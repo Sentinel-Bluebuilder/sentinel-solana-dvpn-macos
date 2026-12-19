@@ -68,7 +68,7 @@ export function streamLeft(ch: StreamFields, now: number): bigint {
 /**
  * The deposit was closed by someone else (the node, or another app/CLI on this wallet) between
  * the list and our transaction: the account no longer exists. Settle skips it instead of
- * stopping (cli191 test-host 2026-10-22: one of 245 deposits aborted the whole run).
+ * stopping (cli191 ddv-win-2 2026-10-22: one of 245 deposits aborted the whole run).
  * Two settles racing on one wallet: the loser meets ChannelNotOpen on a deposit the winner moved on.
  */
 export function channelGone(msg: string): boolean {
@@ -85,10 +85,9 @@ export function balanceGone(msg: string): boolean {
 
 /**
  * The VPN service went away while settle read its live sessions (Q0280: Windows shutting down mid-settle,
- * "ListSessions: Connection dropped"; on macOS a stopped LaunchDaemon gives ENOENT/ECONNREFUSED on the
- * socket). Settle stops without closing anything (closing blind could cut a live session) and runs again
- * later: the next session end, Wallet, or dvpnd's own 10-min sweep. Expected, so it is a warning, not an
- * error in Diagnostics. Matches DaemonError ops on the daemon's read calls only.
+ * "ListSessions: Connection dropped"). Settle stops without closing anything (closing blind could cut a
+ * live session) and runs again later: the next session end, Wallet, or dvpnd's own 10-min sweep. Expected,
+ * so it is a warning, not an error in Diagnostics. Matches DaemonError ops on the daemon's read calls only.
  */
 export function daemonWentAway(err: unknown): boolean {
   const e = err as { name?: string; kind?: string; message?: string } | null;

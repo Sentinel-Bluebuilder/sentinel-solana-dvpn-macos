@@ -73,7 +73,19 @@ export async function dnsReallyLeftOver(vpnServers: string[] | undefined): Promi
  * DNS.) Fire and forget, logged.
  */
 export function flushDnsCache(): void {
-  execFile('/usr/bin/dscacheutil', ['-flushcache'], { timeout: 10_000 }, (err) => {
-    if (err) log.warn('flushing the DNS cache failed', { err: err.message });
+  execFile('/usr/bin/dscacheutil', ['-flushcache'], { timeout: 10_000 }, (err, stdout, stderr) => {
+    if (err) log.warn('flushing the DNS cache failed', flushFailure(err, stdout, stderr));
   });
 }
+
+/** the Windows app 1ec4cfc (row 134): a failed flush is logged with its exit code, signal, whether it timed out, and what the
+ *  program printed (both streams, cut short), never "Command failed" alone. */
+export function flushFailure(err: Error, stdout: unknown, stderr: unknown): Record<string, unknown> {
+  const e = err as Error & { code?: number | string | null; signal?: string | null; killed?: boolean };
+  const cut = (s: unknown): string => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  return { err: e.message.split('\n')[0], code: e.code ?? null, signal: e.signal ?? null, timedOut: e.killed === true, stdout: cut(stdout), stderr: cut(stderr) };
+}
+
+/** Shared name (the Windows app 0e425d8): the flush was refused for lack of admin rights. dscacheutil needs none on macOS, so
+ *  this only matches the Windows/other wording the shared test pins; a match here is still just logged. */
+export const flushNeedsAdmin = (f: Record<string, unknown>): boolean => /requires elevation|access is denied/i.test(`${String(f.stdout)} ${String(f.stderr)} ${String(f.err)}`);

@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { log } from '../logger';
 import { scriptPath } from '../daemon/manager';
-import { bundleExecutable, bundleName, isMacBundleExe, mergeApps, type AppEntry, type RawProcess, type RawShortcut } from '../../core/split/apps';
+import { bundleExecutable, bundleName, isMacBundleExe, mergeApps, unsplittableReason, type AppEntry, type RawProcess, type RawShortcut } from '../../core/split/apps';
 
 const MAC_APP_DIRS = ['/Applications', '/Applications/Utilities', '/System/Applications', '/System/Applications/Utilities', path.join(os.homedir(), 'Applications')];
 
@@ -32,6 +32,17 @@ export async function macBundleExecutable(appPath: string): Promise<string | nul
     log.debug('bundle executable', { appPath, err: (err as Error).message });
     return null;
   }
+}
+
+/** The split-tunnel file picker on macOS (shared ipc APPS_PICK): an .app from /Applications. */
+export const APP_PICK_DIALOG = { defaultPath: '/Applications', filters: [{ name: 'Applications', extensions: ['app'] }] };
+
+/** A picked .app → the bundle executable dvpnd matches (case-sensitive); Safari and non-apps refused. */
+export async function resolvePickedApp(p: string): Promise<{ path: string } | { code: string; error: string }> {
+  const exe = await macBundleExecutable(p);
+  if (!exe) return { code: 'not-an-app', error: 'That is not an app this Mac can run. Choose an app from Applications.' };
+  const why = unsplittableReason(exe);
+  return why ? { code: 'not-splittable', error: why } : { path: exe };
 }
 
 /** `ps -axo comm=` lines → running bundle executables. Exported for tests. */

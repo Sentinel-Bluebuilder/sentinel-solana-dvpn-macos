@@ -1,5 +1,5 @@
-// ─── Unknown flags are refused (rig 2: `daemon set --dns-preset quad9 --yes` said "Applied and
-// restarted" and changed nothing: the real flag is --dns) ───
+// ─── Unknown flags are refused (the macOS app rig 2: `daemon set --dns-preset quad9 --yes` said "Applied and
+// restarted" and changed nothing: the real flag is --dns; port of Mac 0790fc2) ───
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE, entryFor, unknownFlags } from '../../src/cli/catalogue';
 import { parseArgs } from '../../src/cli/args';
@@ -14,11 +14,11 @@ describe('unknown flags', () => {
   it('the flags a command documents, and the global ones, pass', () => {
     expect(unknown('daemon set --dns quad9 --kill-switch on --yes')).toEqual([]);
     expect(unknown('connect NodeA --units 2 --basis per_gb --yes --json')).toEqual([]);
-    expect(unknown('status --json --verbose --keyfile /x.json')).toEqual([]);
-    expect(unknown('device register --home /var/db/dvpnd/client')).toEqual([]);
+    expect(unknown('status --json --verbose --keyfile C:\\x.json')).toEqual([]);
+    expect(unknown('device register --home C:\\ProgramData\\dvpnd\\client')).toEqual([]);
     expect(unknown('test run --online --max-nodes 3 --max-spend 5 --yes')).toEqual([]);
-    // the flag lives on the variant entry 'connect --follow' (caught by the Windows app)
-    expect(unknown('connect NodeA --follow --yes')).toEqual([]);
+  });
+  it('a variant entry adds its flags to the command (connect --follow)', () => {
     expect(unknown('connect NodeA --switch --follow --yes')).toEqual([]);
   });
   it('the longest command phrase wins (daemon set, not daemon)', () => {
@@ -32,7 +32,6 @@ describe('unknown flags', () => {
     for (const e of CATALOGUE) {
       const flags = (e.usage.match(/--[a-z0-9-]+/g) ?? []).map((f) => f.slice(2));
       const fl: Record<string, true> = {}; for (const f of flags) fl[f] = true;
-      // as a user types it: positionals only (a variant's own '--x' word is a flag, not a positional)
       expect(unknownFlags(e.cmd.split(' ').filter((w) => !w.startsWith('--')), fl), e.cmd).toEqual([]);
     }
   });

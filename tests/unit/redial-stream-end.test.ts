@@ -1,5 +1,5 @@
 // ─── An end sent while dvpnd is still redialing is not the end (Q0366 pass 3) ───
-// QA (fedora, v2ray, kill switch off, 2026-10-30 06:34): dvpnd's redial tears the dead tunnel down
+// FLX2 (fedora, v2ray, kill switch off, 2026-10-30 06:34): dvpnd's redial tears the dead tunnel down
 // first and that teardown tells watchers the session ENDED ("the connection to this server stopped
 // working"), then redials the same session; the real end comes when it gives up. A CLI `status`
 // attached at that moment printed "Not connected" mid-redial.

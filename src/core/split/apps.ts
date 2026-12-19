@@ -1,15 +1,16 @@
 // ─── App list for split tunnelling (pure: merge, clean, sort, search) ───
-// Sources (src/main/system/apps.ts): on macOS the .app bundles in /Applications (+ Utilities,
-// /System/Applications, ~/Applications) resolved to their executable, and running bundle
-// executables; on Windows Start Menu shortcuts and running windowed programs. dvpnd [split] apps
-// need full executable paths and match by path AND by program name, case-sensitive on the path
-// (docs/SPLIT-TUNNEL-CONTRACT.md).
+// Sources (each OS's src/main/system/apps.ts): on Windows Start Menu shortcuts (all users + this user),
+// registered App Paths and running windowed programs; on macOS the .app bundles in /Applications (+
+// Utilities, /System/Applications, ~/Applications) resolved to their executable, and running bundle
+// executables. dvpnd [split] apps need full executable paths and match by path AND by program name,
+// case-sensitive on the path (docs/SPLIT-TUNNEL-CONTRACT.md).
 
+import { tr } from '../../shared/i18n';
 export interface AppEntry {
-  path: string;      // full executable path (macOS: …/X.app/Contents/MacOS/X; Windows: .exe), case-sensitive
+  path: string;      // full executable path as the OS reports it (Windows .exe; macOS …/X.app/Contents/MacOS/X), case-sensitive
   name: string;      // display name (shortcut name, or the window's product/file name)
   running: boolean;  // a process with this path is running now
-  source: 'start-menu' | 'running' | 'picked';
+  source: 'start-menu' | 'app-paths' | 'running' | 'picked';
 }
 
 export interface RawShortcut { name: string; target: string }
@@ -30,18 +31,16 @@ const key = (p: string): string => p.toLowerCase();
 export function isMacBundleExe(p: string): boolean {
   return /^\/.+\.app\/Contents\/MacOS\/[^/]+$/.test(p) && !SKIP_MAC.test(p) && !/\.app\/.+\.app\//.test(p);
 }
-
 // macOS apps whose pages load in shared system WebKit processes (not children of the app), so a
-// split by app cannot catch their traffic. Mullvad and Proton document the same limit.
+// split by app cannot catch their traffic (the macOS app rig; Mullvad and Proton document the same limit).
 const MAC_UNSPLITTABLE = /\/Safari( Technology Preview)?\.app\/Contents\/MacOS\/[^/]+$/;
-export const SAFARI_SPLIT_COPY = 'Safari can’t be chosen: its pages load in shared system processes. Use address ranges, or a browser like Chrome or Firefox.';
-
+export const SAFARI_SPLIT_COPY = (): string => tr('Safari can’t be chosen: its pages load in shared system processes. Use address ranges, or a browser like Chrome or Firefox.');
 /** Why this app cannot be split by app (null = it can). */
 export function unsplittableReason(p: string): string | null {
-  return MAC_UNSPLITTABLE.test(p) ? SAFARI_SPLIT_COPY : null;
+  return MAC_UNSPLITTABLE.test(p) ? SAFARI_SPLIT_COPY() : null;
 }
 
-/** True when `p` is something dvpnd will accept in [split] apps (Windows .exe, or a macOS bundle executable). */
+/** True when `p` is something dvpnd will accept in [split] apps (a Windows .exe, or a macOS bundle executable). */
 export function isChoosableExe(p: string): boolean {
   if (/['"\n\r]/.test(p)) return false;
   if (/^[A-Za-z]:[\\/]|^\\\\/.test(p)) return /\.exe$/i.test(p);
@@ -69,7 +68,8 @@ export function isStoreApp(p: string): boolean {
   return /\\WindowsApps\\/i.test(p);
 }
 
-export function mergeApps(shortcuts: RawShortcut[], procs: RawProcess[], picked: string[] = []): AppEntry[] {
+/** `appPaths` = registered App Paths: only adds programs that have no Start Menu shortcut and are not running (Edge on a VM without its shortcut). */
+export function mergeApps(shortcuts: RawShortcut[], procs: RawProcess[], picked: string[] = [], appPaths: RawShortcut[] = []): AppEntry[] {
   const out = new Map<string, AppEntry>();
   const running = new Set(procs.map((p) => key(p.path)));
   for (const s of shortcuts) {
@@ -83,6 +83,11 @@ export function mergeApps(shortcuts: RawShortcut[], procs: RawProcess[], picked:
     if (!isChoosableExe(p.path) || SKIP_PATH.test(p.path) || SKIP_EXE.test(fileName(p.path))) continue;
     const k = key(p.path);
     if (!out.has(k)) out.set(k, { path: p.path, name: p.name || displayName(p.path), running: true, source: 'running' });
+  }
+  for (const s of appPaths) {
+    if (!isChoosableExe(s.target) || !s.name.trim() || SKIP_NAME.test(s.name) || SKIP_PATH.test(s.target) || SKIP_EXE.test(fileName(s.target))) continue;
+    const k = key(s.target);
+    if (!out.has(k)) out.set(k, { path: s.target, name: s.name.trim(), running: running.has(k), source: 'app-paths' });
   }
   for (const p of picked) {
     if (!isChoosableExe(p)) continue;

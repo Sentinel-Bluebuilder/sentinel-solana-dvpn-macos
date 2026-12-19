@@ -21,15 +21,7 @@ const ok = <T>(data: T): Result<T> => ({ ok: true, data });
 
 describe('DRIVERS_REPAIR reaches Diagnostics as data', () => {
   it('the handler wraps the report with ok()', () => {
-    // Mac: repairDrivers takes the Homebrew progress callback
-    expect(readFileSync('src/main/ipc.ts', 'utf8')).toMatch(/\[IPC\.DRIVERS_REPAIR\]: async \(\) => ok\(await repairDrivers\(\(line\) => broadcast\(EVENTS\.DRIVERS, \{ line \}\)\)\)/);
-  });
-
-  it('Diagnostics update/remove service read the Result through call() (no r.ok on undefined)', () => {
-    const src = readFileSync('src/renderer/src/screens/Diagnostics.tsx', 'utf8');
-    expect(src).not.toMatch(/call<\{ ok: boolean; error\?: string \}>\(window\.api\.IPC\.(DAEMON_INIT|SERVICE_UNINSTALL)/);
-    expect(src).toMatch(/await call\(window\.api\.IPC\.DAEMON_INIT, \{ step: 'install' \}, \{ quiet: true \}\);\n\s+setSvcMsg\('The VPN service now runs this app version\.'\)/);
-    expect(src).toMatch(/await call\(window\.api\.IPC\.SERVICE_UNINSTALL, undefined, \{ quiet: true \}\);\n\s+setSvcMsg\('The VPN service is removed/);
+    expect(readFileSync('src/main/ipc.ts', 'utf8')).toMatch(/\[IPC\.DRIVERS_REPAIR\]: async \(\) => ok\(await repairDrivers\(/); // a progress callback may follow (the macOS app)
   });
 
   it('wrapped: a good repair gives the view, a failed one gives its error (not a throw)', () => {

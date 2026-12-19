@@ -1,4 +1,4 @@
-# Written by `dvpnd init --role client` (dfe36c7-dirty, Linux) on test-host, 2026-10-21; socket_group set by setup-daemon.sh
+# Written by `dvpnd init --role client` (dfe36c7-dirty, Linux) on ddv-linux-1, 2026-10-21; socket_group set by setup-daemon.sh
 [daemon]
 pipe = ''
 role = 'client'

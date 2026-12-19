@@ -24,6 +24,8 @@ extraResources:
     to: bin
   - from: build/THIRD-PARTY-NOTICES.txt
     to: THIRD-PARTY-NOTICES.txt
+  - from: build/licenses/dvpnd-THIRD-PARTY-NOTICES.txt
+    to: dvpnd-THIRD-PARTY-NOTICES.txt
   - from: LICENSE
     to: LICENSE.txt
 mac:

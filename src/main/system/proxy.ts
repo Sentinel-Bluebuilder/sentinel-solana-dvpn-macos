@@ -157,6 +157,17 @@ export function systemProxyActive(): boolean {
 }
 
 /**
+ * Q0351 (shared scheduler seam): whether our proxy is really still set. The user can turn it off in
+ * System Settings; Home then said apps use the VPN while they went direct. Reads the live setting.
+ */
+export async function systemProxyLive(): Promise<boolean> {
+  if (!systemProxyActive()) return false;
+  const saved = readJson<Saved | null>(BACKUP, null);
+  if (!saved?.ours) return false;
+  return isOurs(await runner.query('networksetup'), saved.ours);
+}
+
+/**
  * Put back exactly what the user had. No-op when we never set it. `orphan`: an explicit "proxy off" also
  * turns off a SOCKS proxy of ours left on with no backup (Q0281); app start and session end skip that query.
  */

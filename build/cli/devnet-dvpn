@@ -11,4 +11,9 @@ done
 CONTENTS="$(cd -P "$(dirname "$src")/../.." && pwd)"
 APP_BIN="$CONTENTS/MacOS/Devnet dVPN"
 [ -x "$APP_BIN" ] || { echo "devnet-dvpn: the app is not at $CONTENTS (moved or deleted?). Open Devnet dVPN and run Install service again." >&2; exit 127; }
+# `agent` answers name the next command with DVPN_CLI_NAME (the Windows app src/cli/agent-cmd.ts). Until `daemon install`
+# links /usr/local/bin/devnet-dvpn, a plain `devnet-dvpn` is not on PATH: name this file, quoted (the path has spaces).
+if [ -z "${DVPN_CLI_NAME:-}" ] && ! command -v devnet-dvpn >/dev/null 2>&1; then
+  export DVPN_CLI_NAME="\"$(cd -P "$(dirname "$0")" && pwd)/$(basename "$0")\""
+fi
 ELECTRON_RUN_AS_NODE=1 NODE_NO_WARNINGS=1 exec "$APP_BIN" "$CONTENTS/Resources/app.asar/out/cli/devnet-dvpn.cjs" "$@"

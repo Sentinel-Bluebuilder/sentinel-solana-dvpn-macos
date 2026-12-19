@@ -87,6 +87,20 @@ export async function driversStatus(): Promise<DriversView> {
   }
 }
 
+/**
+ * Why AmneziaWG cannot connect on this Mac, checked before paying (shared connect-checks seam).
+ * A failed check never blocks a connect. Pure part exported for tests.
+ */
+export function amneziawgBlockerFrom(live: DriverReport | null): string | null {
+  const row = live?.deps.find((d) => d.name === 'amneziawg');
+  if (!row || row.status === 'present' || row.status === 'installed' || row.status === 'upgraded') return null;
+  return `This server uses AmneziaWG, and its driver is not ready on this computer${row.detail ? ` (${row.detail})` : ''}. Repair drivers (one administrator prompt), then connect again. Nothing was paid.`;
+}
+
+export async function amneziawgBlocker(): Promise<string | null> {
+  return amneziawgBlockerFrom((await driversStatus()).live);
+}
+
 // ─── Repair: a long user phase, then one short administrator step ───
 // On an Intel Mac Homebrew has no ready-made packages for openvpn/bash/go and builds them from
 // source (over an hour on the test rig). That work runs as the user, outside the administrator

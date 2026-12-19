@@ -1,7 +1,7 @@
-# Written by `dvpnd init --role client` (dfe36c7-dirty, Linux) on test-host, 2026-10-21
+# Written by `dvpnd init --role client` (dfe36c7-dirty, Linux) on ddv-linux-1, 2026-10-21
 basis = 'per_gb'
 escrow = 1000000000
-owner = '11111111111111111111111111111111'
+owner = '9enW4xCJrmytnEC6VsJYPbcT2ng3QTUwUkAHSrKR9Xrj'
 prepay_bytes = 1000000000
 prepay_seconds = 3600
 services = ['wireguard', 'amneziawg', 'v2ray', 'xray', 'openvpn', 'hysteria2']

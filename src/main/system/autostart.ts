@@ -40,8 +40,11 @@ export function setStartWithOs(on: boolean, exec: string): void {
   const p = autostartPath();
   try {
     if (on) {
+      const want = autostartEntry(exec);
+      // Called on every service change too (the Windows app edc3751): skip the write when the LaunchAgent already matches.
+      if (fs.existsSync(p) && fs.readFileSync(p, 'utf8') === want) return;
       fs.mkdirSync(path.dirname(p), { recursive: true });
-      fs.writeFileSync(p, autostartEntry(exec), 'utf8');
+      fs.writeFileSync(p, want, 'utf8');
     } else if (fs.existsSync(p)) {
       fs.rmSync(p, { force: true });
     }
@@ -57,7 +60,8 @@ export function bundleExecutable(execPath = process.execPath): string | null {
 }
 
 /** CLI side of `settings set|reset startWithOs`: write or remove the same LaunchAgent the app does.
- *  Returns a note when it can't (not run from the app bundle); the app applies it when it opens. */
+ *  Returns a note when it can't (not run from the app bundle); the app applies it when it opens.
+ *  `on` is already the decision: the shared CLI (info-cmd.ts) applies the kill switch log-in rule. */
 export function applyStartWithOsFromCli(on: boolean, execPath = process.execPath): string | null {
   const exe = bundleExecutable(execPath);
   if (exe) {

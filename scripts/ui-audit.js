@@ -1,7 +1,7 @@
 // ─── UI audit: the design rubric, checked on the live window ───
 // Injected by the UI smoke after every screen (src/main/dev/ui-smoke.ts) and pasteable into
 // DevTools. Returns { screen, width, height, total, counts, edges, violations }; a screen
-// passes with 0 violations. Rules: docs/DESIGN.md "Type", "Layout", "Tables".
+// passes with 0 violations. Rules: docs/DESIGN.md "Type", "Layout", "Tables"; 8 = no clipped text, 9 = no text squeezed to a few letters, 10 = no amount behind an ellipsis (RELEASE-TEST-PLAN P7).
 /* global document, window, getComputedStyle */
 (() => {
   const v = [];
@@ -41,6 +41,8 @@
     const stack = [];
     for (let e = el; e; e = e.parentElement) {
       const c = parse(getComputedStyle(e).backgroundColor);
+      // A gradient fill has no single colour to measure; the caller skips text on one.
+      if (getComputedStyle(e).backgroundImage.includes('gradient')) return null;
       if (c && c.a > 0) stack.push(c);
       if (c && c.a === 1) break;
     }
@@ -77,6 +79,7 @@
     const fg = parse(s.color);
     if (fg && fg.a > 0) {
       const bg = bgOf(el);
+      if (!bg) continue;
       const r = ratio(over(fg, bg), bg);
       const large = px >= 18 || (px >= 14 && w >= 700);
       if (r < (large ? 3 : 4.5)) add('contrast', el, `${r.toFixed(2)} "${el.textContent.trim().slice(0, 24)}"`);
@@ -147,12 +150,32 @@
         for (const el of page.querySelectorAll('*')) if (visible(el)) bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
         const used = (bottom - m.top) / m.height;
         edges.used = Math.round(used * 100);
-        if (used < 0.7) add('empty-viewport', page, `${Math.round((1 - used) * 100)}% of the window empty`);
+        // A page showing an empty state (.empty-line / .empty-box, DESIGN.md: one line) is short by
+        // design when there is no data yet; only a page with data and a gap is a layout problem.
+        const emptyState = [...page.querySelectorAll('.empty-line, .empty-box')].some(visible);
+        if (emptyState) edges.emptyState = true;
+        if (used < 0.7 && !emptyState) add('empty-viewport', page, `${Math.round((1 - used) * 100)}% of the window empty`);
       }
       // unused band on the right: content narrower than the container allows
       // A centred column (equal margins, within 16 px) is the layout; only a one-sided band is ragged.
       if (edges.right > 64 + 48 && Math.abs(edges.right - edges.left) > 16) add('ragged-edge', page, `${edges.right}px empty on the right`);
     }
+  }
+
+  // ─── 8. text cut off without an ellipsis (P7: "no text clipped") ───
+  // An ellipsis (truncate) is a deliberate, visible cut; a hard clip hides words silently.
+  for (const el of document.querySelectorAll('body *')) {
+    if (!ownText(el) || !visible(el)) continue;
+    const s = getComputedStyle(el);
+    const hidesX = /hidden|clip/.test(s.overflowX);
+    const hidesY = /hidden|clip/.test(s.overflowY);
+    if (hidesX && el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== 'ellipsis') add('clipped', el, `${el.scrollWidth} > ${el.clientWidth}: "${el.textContent.trim().slice(0, 40)}"`);
+    else if (hidesY && el.scrollHeight > el.clientHeight + 2 && s.webkitLineClamp === 'none') add('clipped', el, `height ${el.scrollHeight} > ${el.clientHeight}: "${el.textContent.trim().slice(0, 40)}"`);
+    // 9. squeezed: an ellipsis is fine when most of the text shows; a column crushed to a few
+    // letters (a fixed-width table on a narrow window) is a layout failure, not a design choice.
+    if (hidesX && s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1 && el.clientWidth < 48) add('squeezed', el, `${el.clientWidth}px wide shows "${el.textContent.trim().slice(0, 30)}"`);
+    // 10. number-cut: an amount behind an ellipsis reads as a different amount.
+    else if (hidesX && s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1 && el.closest('.num')) add('number-cut', el, `"${el.textContent.trim().slice(0, 30)}" cut at ${el.clientWidth}px`);
   }
 
   const counts = {};

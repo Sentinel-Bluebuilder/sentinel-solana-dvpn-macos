@@ -1,4 +1,4 @@
-// QA-M6 (2026-11-08): the `daemon set` confirm echo must never print the RPC gate token.
+// FMC-M6 (2026-11-08): the `daemon set` confirm echo must never print the RPC gate token.
 // daemon-cmd.ts builds the confirm prompt from redactSettingsForDisplay(next), not the raw next,
 // so rpcUrl/rpcWsUrl with an API key never reach the terminal / scrollback / CI logs.
 import { describe, it, expect } from 'vitest';
@@ -23,7 +23,7 @@ describe('daemon set confirm echo never leaks the RPC gate token', () => {
     const shown = redactSettingsForDisplay(WITH_TOKEN);
     const echo = JSON.stringify(shown, null, 2);
     expect(echo).not.toContain(TOKEN);
-    expect(echo).toContain('<redacted>');
+    expect(echo).toContain('***'); // the Windows app redactRpcUrl masks with ***
     // Not percent-encoded (the confirm prompt is plain text, like Diagnostics).
     expect(echo).not.toMatch(/%3C|%3E/);
   });
@@ -45,6 +45,6 @@ describe('daemon set confirm echo never leaks the RPC gate token', () => {
   it('is a no-op when no RPC url is set', () => {
     const noRpc = { ...WITH_TOKEN, rpcUrl: undefined, rpcWsUrl: undefined } as unknown as DaemonSettings;
     const shown = redactSettingsForDisplay(noRpc);
-    expect(JSON.stringify(shown)).not.toContain('<redacted>');
+    expect(JSON.stringify(shown)).not.toContain('***');
   });
 });

@@ -21,7 +21,7 @@ index 0000000..3d40e05
 +	"github.com/xtls/xray-core/common/errors"
 +)
 +
-+// macOS process lookup for routing "process" rules (Devnet dVPN patch, #33): the kernel's
++// macOS process lookup for routing "process" rules (Devnet dVPN patch, the macOS app): the kernel's
 +// socket list (sysctl net.inet.{tcp,udp}.pcblist_n) gives the pid that last used a local
 +// address:port, and kern.procargs2 gives that process's executable path. The list is walked by
 +// each record's own length and kind, so it does not depend on struct sizes that change between

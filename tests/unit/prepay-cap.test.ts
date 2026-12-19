@@ -17,6 +17,9 @@ describe('prepay cap', () => {
     expect(prepayHint('1000000000', '60')).toContain('larger values are capped to protect you');
     expect(prepayHint('100000000', '60')).not.toContain('capped');
     expect(prepayHint('100000000', '60')).toContain('Max 268 MB and 15 min');
+    // DIR: the field is the deposit, not what is paid ahead.
+    expect(prepayHint('100000000', '60')).toContain('The deposit a session needs');
+    expect(prepayHint('100000000', '60')).toContain('It is not paid ahead');
   });
 
   it('the funds check never counts more than the capped block', async () => {

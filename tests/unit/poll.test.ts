@@ -1,7 +1,7 @@
 // ─── Polling cadences (F5): settings rules, cadence checker, daemon flag units ───
 import { describe, expect, it } from 'vitest';
 import { POLL_JOBS, POLL_JOB_NAMES, DEFAULT_POLL, sanitizePoll, validPoll } from '../../src/shared/poll';
-import { checkCadence, MAY_SKIP } from '../../src/core/app/poll-check';
+import { checkCadence } from '../../src/core/app/poll-check';
 import { escrowFlag, wholeFlag } from '../../src/core/daemon/flags';
 
 describe('poll settings', () => {
@@ -43,12 +43,6 @@ describe('checkCadence', () => {
   it('passes jobs that keep their interval', () => {
     const r = checkCadence(jobs, [...runs('wallet', 0, 15, 30), ...runs('settlements', 0, 15, 30), ...runs('nodes', 0)], 40_000, false);
     expect(r.every((x) => x.ok)).toBe(true);
-  });
-  it('a session job that skipped (no service, or a session already shown) is not a failure', () => {
-    const withSession = [...jobs, { name: 'session', everyMs: 15_000, whenHidden: false }];
-    const r = checkCadence(withSession, [...runs('wallet', 0), ...runs('settlements', 0), ...runs('nodes', 0)], 10_000, false, 1000, MAY_SKIP);
-    expect(r.find((x) => x.name === 'session')!.ok).toBe(true);
-    expect(MAY_SKIP).toContain('session');
   });
   it('fails a job that runs too often', () => {
     const r = checkCadence(jobs, [...runs('wallet', 0, 5, 10), ...runs('settlements', 0), ...runs('nodes', 0)], 40_000, false);

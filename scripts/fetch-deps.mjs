@@ -5,7 +5,7 @@
 //   zip → only the listed `files` into `dest` (`exec` ones made executable)
 // Only the entries for ONE architecture are used (resources/bin holds one arch at a time; the
 // release script packages x64 and arm64 in two passes). Local binaries (dvpnd) are copied from
-// DVPND_DIR/<src> (a local build directory holding the darwin dvpnd builds,
+// DVPND_DIR/<src> (default: the dvpnd build folder in the home directory, see DVPND_DIR below; the darwin cf4c372-ddv4 builds,
 // same commit as the Windows app's dvpnd.exe) and must match their pinned SHA-256. Also writes
 // THIRD-PARTY-NOTICES.txt and the package license text.
 // Usage: node scripts/fetch-deps.mjs [--arch x64|arm64] [--offline]   (default arch = this machine)
@@ -14,12 +14,13 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { binaryModules, moduleDiff, noticeModules } from './go-modules.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const LOCK = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'deps.lock.json'), 'utf8'));
 const CACHE = path.join(ROOT, 'build', '.deps-cache');
 const offline = process.argv.includes('--offline');
-const DVPND_DIR = process.env.DVPND_DIR || path.join(os.homedir(), 'Desktop', 'devnet-dvpn-dvpnd-devnet', 'build');
+const DVPND_DIR = process.env.DVPND_DIR || path.join(os.homedir(), 'dvpnd', 'build');
 const archArg = process.argv.indexOf('--arch');
 const ARCH = archArg > 0 ? process.argv[archArg + 1] : process.arch;
 if (!['x64', 'arm64'].includes(ARCH)) throw new Error(`--arch must be x64 or arm64 (got ${ARCH})`);
@@ -104,6 +105,18 @@ for (const l of LOCAL) {
   if (l.sha256 && got !== l.sha256) throw new Error(`${l.name}: SHA-256 mismatch (want ${l.sha256}, got ${got})`);
   fs.chmodSync(out, 0o755);
   console.log(`ok   ${l.name} (local, ${got.slice(0, 12)}…)`);
+  // OSS gate (port of the Linux app 011d7282): the dvpnd dependency notice must cover EXACTLY the modules
+  // compiled into the binary it ships beside — makes the manual sha check automatic and refuses a
+  // notice regenerated from a different binary. Modules are arch-independent, so the one notice
+  // matches both the x64 and arm64 dvpnd.
+  if (l.noticesFile) {
+    const nf = path.join(ROOT, 'build', 'licenses', l.noticesFile);
+    if (!(fs.existsSync(nf) && fs.statSync(nf).size > 0)) throw new Error(`${l.name}: notices file ${nf} missing or empty (it ships next to THIRD-PARTY-NOTICES.txt)`);
+    const inBinary = binaryModules(fs.readFileSync(out));
+    const diff = moduleDiff(inBinary, noticeModules(fs.readFileSync(nf, 'utf8')));
+    if (diff.length > 0) throw new Error(`${l.name}: ${l.noticesFile} does not match the bundled binary's modules (regenerate it from this binary, go version -m):\n  ${diff.slice(0, 10).join('\n  ')}${diff.length > 10 ? `\n  … ${diff.length - 10} more` : ''}`);
+    console.log(`ok   ${l.noticesFile} covers the ${inBinary.size} modules compiled into ${l.name}`);
+  }
 }
 
 // Xray (MPL-2.0) ships with one added source file for macOS process lookup; the patch itself is
@@ -113,6 +126,17 @@ const patchedXray = LOCAL.find((l) => l.name === 'xray');
 const notices = [
   'Devnet dVPN bundles the following third-party software, unmodified except where noted.',
   'Each is distributed under its own license; source code is available at the links below.',
+  '',
+  '-'.repeat(72),
+  'Sentinel protocol',
+  '',
+  'sentinel-dvpnd (the VPN daemon this app drives over gRPC), daemon.proto and dvpn.devnet.json',
+  '  License: Sentinel dVPN License (Capybara Publishing LTD)',
+  '  Source:  https://github.com/sentinel-official/sentinel-solana/blob/main/LICENSE',
+  '',
+  'The complete dependency notice for every Go module compiled into sentinel-dvpnd (full license',
+  'texts and NOTICE files, including github.com/ncruces/go-sqlite3-wasm, MIT-0) ships alongside this',
+  'file as dvpnd-THIRD-PARTY-NOTICES.txt.',
   '',
   ...(patchedXray ? [
     `Xray 26.3.27 (macOS ${ARCH}) - MODIFIED: adds macOS process lookup (common/net/find_process_darwin.go)`,
@@ -128,6 +152,33 @@ const notices = [
     `  SHA-256: ${d.sha256}`,
     '',
   ]),
+  // Bundled VPN tunnel tools (LOCAL entries that carry license metadata: wg, wireguard-go, openvpn,
+  // bash, awg, amneziawg-go, wg-quick, awg-quick). The Sentinel daemon (dvpnd) and xray are handled above.
+  ...LOCAL.filter((l) => l.license).flatMap((l) => [
+    `${l.title ?? l.name} (macOS ${ARCH})`,
+    `  License: ${l.license} (${l.licenseUrl})`,
+    `  Source:  ${l.sourceUrl}`,
+    `  SHA-256: ${l.sha256}`,
+    '',
+  ]),
+  ...(LOCAL.some((l) => /GPL/.test(l.license || '')) ? [
+    '-'.repeat(72),
+    'Written offer for source (GPL / LGPL components)',
+    '',
+    'Several bundled components are licensed under the GNU GPL or LGPL: the VPN tools wireguard-tools',
+    '(wg, wg-quick), OpenVPN, GNU Bash and AmneziaWG tools (awg, awg-quick), and the shared libraries',
+    'they load — LZO, pkcs11-helper, GNU Readline (libreadline, libhistory) and GNU gettext (libintl).',
+    'Every GPL- and LGPL-licensed component listed above is covered by this offer. The complete',
+    'corresponding source for the exact versions shipped is the upstream source at the Source links above',
+    '(these binaries are built from those pinned tags/releases, unmodified; macOS dylibs are relinked to',
+    '@loader_path but otherwise unchanged). In addition, for three years from the date you received this',
+    'package, the Devnet dVPN',
+    'contributors will, on request, provide the complete corresponding machine-readable source for those',
+    'components for no more than the cost of distribution. Send the request, naming the package',
+    "version, through the project repository's issue tracker. This offer is valid to anyone who received",
+    'the software.',
+    '',
+  ] : []),
   ...(patchedXray ? ['-'.repeat(72), 'Xray patch (MPL-2.0 modified source):', '', fs.readFileSync(XRAY_PATCH, 'utf8').replace(/\r\n/g, '\n')] : []),
 ];
 fs.writeFileSync(path.join(ROOT, 'build', 'THIRD-PARTY-NOTICES.txt'), notices.join('\n'));

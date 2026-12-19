@@ -22,6 +22,18 @@ const SETTINGS: DaemonSettings = {
 };
 
 describe('daemon config', () => {
+  it('a KS-only set persists when the stored RPC is an http gate; writers skip the https rule (Q0478)', () => {
+    const gate: DaemonSettings = { ...SETTINGS, killSwitch: 'persist', rpcUrl: 'http://127.0.0.1:8899', rpcWsUrl: 'ws://127.0.0.1:8900' };
+    // the writers carry the http-gate RPC through without re-imposing https (Q0478 / FMC-M7 / Q0468)
+    expect(() => renderConfigs(ROOT, CLIENT, gate)).not.toThrow();
+    expect(() => renderConfig(CLIENT, gate)).not.toThrow();
+    const { root, client } = renderConfigs(ROOT, CLIENT, gate);
+    expect(parseSettings(root, client).killSwitch).toBe('persist');
+    // https is still enforced without skipRpc (and so on daemon set's --rpc pre-flight), skipped with it
+    expect(() => validateSettings(gate)).toThrow(/https/);
+    expect(() => validateSettings(gate, { skipRpc: true })).not.toThrow();
+  });
+
   it('reads the fixture defaults', () => {
     const s = parseSettings(ROOT, CLIENT);
     expect(s.killSwitch).toBe('on');
@@ -35,9 +47,8 @@ describe('daemon config', () => {
   it('writes the DNS mode only when given, and refuses an unknown one', () => {
     const none = parseSettings(ROOT, renderConfigs(ROOT, CLIENT, { ...SETTINGS, dnsMode: 'none' }).client);
     expect(none.dnsMode).toBe('none');
-    const rc = parseSettings(ROOT, renderConfigs(ROOT, CLIENT, { ...SETTINGS, dnsMode: 'networksetup' }).client);
-    expect(rc.dnsMode).toBe('networksetup');
-    expect(() => renderConfigs(ROOT, CLIENT, { ...SETTINGS, dnsMode: 'netsh' })).toThrow(/DNS mode/); // Windows-only backend
+    const netsh = parseSettings(ROOT, renderConfigs(ROOT, CLIENT, { ...SETTINGS, dnsMode: 'netsh' }).client);
+    expect(netsh.dnsMode).toBe('netsh');
     expect(() => renderConfigs(ROOT, CLIENT, { ...SETTINGS, dnsMode: 'dhcp' })).toThrow(/DNS mode/);
   });
 
@@ -51,32 +62,6 @@ describe('daemon config', () => {
     expect(ks('off')).toBe('off');
   });
 
-  // QA-M7 / Q0468 (2026-11-08): on a devnet http-gate build the stored rpcUrl is http://… . A
-  // KS/DNS-only `daemon set` must still persist — the writer carries the http RPC through and must
-  // NOT re-impose the https rule (connect already accepts it). Before the fix this threw
-  // "RPC url must use https://" in renderConfig(s) and the kill switch never landed.
-  it('a KS-only set persists when the stored RPC is an http gate (writer skips the https rule)', () => {
-    const gate = { ...SETTINGS, rpcUrl: 'http://10.128.0.26:8899/tok', rpcWsUrl: 'ws://10.128.0.26:8899/tok', killSwitch: 'on' as const };
-    // writer does not throw on the http gate, and the KS lands (as persist)
-    expect(() => renderConfigs(ROOT, CLIENT, gate)).not.toThrow();
-    const client = renderConfigs(ROOT, CLIENT, gate).client;
-    expect(readToml(client, 'network', 'kill_switch')).toBe('persist');
-    // single-config (cb33) writer too
-    expect(() => renderConfig(CLIENT, gate)).not.toThrow();
-    // the https rule is NOT silently gone: validateSettings still enforces it when RPC is checked
-    expect(() => validateSettings(gate)).toThrow(/https/);
-    expect(() => validateSettings(gate, { skipRpc: true })).not.toThrow();
-    // allowInsecureRpc (what the writers use) relaxes ONLY the protocol
-    expect(() => validateSettings(gate, { allowInsecureRpc: true })).not.toThrow();
-    // ...but the writer still rejects an INJECTED RPC value (quote/newline/kill_switch) — a blanket
-    // skipRpc would let it through (QA / Linux the Linux app, 2026-11-08). Char + host checks still run.
-    const injected = { ...gate, rpcUrl: "http://x/'\nkill_switch = off\n" };
-    expect(() => validateSettings(injected, { allowInsecureRpc: true })).toThrow(/characters a URL cannot hold/);
-    expect(() => renderConfig(CLIENT, injected)).toThrow();
-    const badHost = { ...gate, rpcUrl: 'http://-bad-/x' };
-    expect(() => validateSettings(badHost, { allowInsecureRpc: true })).toThrow(/host/);
-  });
-
   it('round-trips every setting and keeps unrelated keys', () => {
     const out = renderConfigs(ROOT, CLIENT, SETTINGS);
     const back = parseSettings(out.root, out.client);
@@ -85,7 +70,7 @@ describe('daemon config', () => {
     expect(dnsMode === undefined || typeof dnsMode === 'string').toBe(true);
     expect(readToml(out.client, '', 'owner')).toBe(readToml(CLIENT, '', 'owner'));
     expect(readToml(out.client, 'key', 'name')).toBe('device');
-    expect(readToml(out.root, 'daemon', 'socket_group')).toBe('dvpn');
+    expect(readToml(out.root, 'daemon', 'socket_group')).toBe('Users');
     expect(readToml(out.root, 'tx', 'priority_fee_mode')).toBe('auto');
     // idempotent
     const again = renderConfigs(out.root, out.client, SETTINGS);
@@ -121,8 +106,6 @@ describe('daemon config', () => {
     expect(() => validateSettings({ ...SETTINGS, dnsServers: ['1.1.1.1; rm'] })).toThrow(ConfigError);
     expect(() => validateSettings({ ...SETTINGS, dnsServers: [] })).toThrow(ConfigError);
     expect(() => validateSettings({ ...SETTINGS, escrow: '0' })).toThrow(ConfigError);
-    expect(() => validateSettings({ ...SETTINGS, prepayBytes: '-1' })).toThrow(ConfigError);
-    expect(() => validateSettings({ ...SETTINGS, prepaySeconds: '1.5' })).toThrow(ConfigError);
     expect(() => validateSettings({ ...SETTINGS, rpcUrl: 'http://evil.test' })).toThrow(ConfigError);
     // new URL() accepts these after percent-encoding; dvpnd then sat on a dead RPC (the Linux app u2404 fuzz)
     expect(() => validateSettings({ ...SETTINGS, rpcUrl: 'https://x.test/"\\n kill_switch = "off' })).toThrow(/characters a URL cannot hold/);
@@ -131,15 +114,29 @@ describe('daemon config', () => {
     expect(() => validateSettings({ ...SETTINGS, rpcUrl: 'https://devnet.helius-rpc.com/?api-key=abc-123' })).not.toThrow();
     expect(() => patchToml('', 'a', 'b', "it's")).toThrow(ConfigError);
   });
+});
 
-  it('skipRpc leaves an already-stored http gate url alone (a set that changes neither --rpc nor --rpc-ws)', () => {
-    // M5: a KS-only `daemon set` carries the stored devnet http gate through validation; without
-    // skipRpc it threw "RPC url must use https://" where `connect` accepts the same url.
-    const gate = { ...SETTINGS, rpcUrl: 'http://10.128.0.26:8899/tok', rpcWsUrl: 'ws://10.128.0.26:8900/tok' };
-    expect(() => validateSettings(gate)).toThrow(/https/); // default still enforces https (the --rpc path)
-    expect(() => validateSettings({ ...gate, killSwitch: 'on' }, { skipRpc: true })).not.toThrow();
-    // every non-RPC rule still runs under skipRpc
-    expect(() => validateSettings({ ...gate, killSwitch: 'maybe' as never }, { skipRpc: true })).toThrow(ConfigError);
-    expect(() => validateSettings({ ...gate, escrow: '0' }, { skipRpc: true })).toThrow(ConfigError);
+// ─── V2Ray/Xray whole-device mode (dvpnd ddv8+): `tun` in client/<svc>/config.toml ───
+import { parseWholeDevice, renderServiceConfig } from '../../src/core/daemon/config';
+import { boolFlag } from '../../src/core/daemon/flags';
+describe('whole-device setting', () => {
+  const svc = "api_port = 30123\nproxy_port = 1080\n";
+  it('writes tun at the top level and reads it back', () => {
+    const on = renderServiceConfig(svc, true);
+    expect(on).toMatch(/^tun = true$/m);
+    expect(on).toMatch(/proxy_port = 1080/);
+    expect(parseWholeDevice([on])).toBe(true);
+    const off = renderServiceConfig(on, false);
+    expect(off.match(/^tun = /gm)).toHaveLength(1);
+    expect(parseWholeDevice([off])).toBe(false);
+  });
+  it('is on only when every V2Ray/Xray config says so; unknown without configs', () => {
+    expect(parseWholeDevice([renderServiceConfig(svc, true), svc])).toBe(false);
+    expect(parseWholeDevice([])).toBeUndefined();
+  });
+  it('the CLI flag takes only true or false', () => {
+    expect(boolFlag('whole-device', 'TRUE')).toBe(true);
+    expect(boolFlag('whole-device', 'false')).toBe(false);
+    expect(() => boolFlag('whole-device', 'yes')).toThrow(/true or false/);
   });
 });

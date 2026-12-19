@@ -1,4 +1,4 @@
-// ─── [split] in the dvpnd client config: render, read back, validate (dvpnd rc+) ───
+// ─── [split] in the dvpnd client config: render, read back, validate (dvpnd ddv11+) ───
 import { describe, expect, it } from 'vitest';
 import { parseSettings, renderConfigs, validateSplit, type DaemonSettings } from '../../src/core/daemon/config';
 
@@ -34,15 +34,14 @@ describe('split config', () => {
   it('refuses what dvpnd would refuse', () => {
     const ok = { mode: 'include' as const, apps: ['C:\\a\\b.exe'], routes: [] };
     expect(() => validateSplit(ok)).not.toThrow();
-    // macOS: dvpnd takes only bundle executables (the Linux build allowed /usr/bin/firefox)
-    expect(() => validateSplit({ ...ok, apps: ['/usr/bin/firefox'] })).toThrow(/an app's own program/);
-    expect(() => validateSplit({ ...ok, apps: ['/Applications/Firefox.app/Contents/MacOS/firefox'] })).not.toThrow();
+    expect(() => validateSplit({ ...ok, apps: ['/usr/bin/firefox'] }, 'linux')).not.toThrow(); // the darwin bundle rule is mac-split's (platform test)
     expect(() => validateSplit({ ...ok, mode: 'all' as never })).toThrow(/mode/);
     expect(() => validateSplit({ ...ok, apps: ['firefox.exe'] })).toThrow(/full path/);
     expect(() => validateSplit({ ...ok, apps: ['C:\\a\\b.txt'] })).toThrow(/\.exe/);
     expect(() => validateSplit({ ...ok, apps: ["C:\\a'b.exe"] })).toThrow(/quote/);
     expect(() => validateSplit({ ...ok, apps: [], routes: ['10.0.0.0'] })).toThrow(/IP address or range/);
     expect(() => validateSplit({ ...ok, apps: [], routes: ['10.0.0.0/33'] })).toThrow(/IP address or range/);
+    expect(() => validateSplit({ ...ok, apps: [], routes: ['example.com'] })).toThrow(/not a name/);
     expect(() => validateSplit({ mode: 'exclude', apps: [], routes: [] })).toThrow(/at least one/);
     expect(() => validateSplit({ mode: 'off', apps: [], routes: [] })).not.toThrow();
   });

@@ -1,11 +1,11 @@
 // ─── Every dvpnd capability check reads pin / lab / release tags as a current build ───
-// QA 10-30 on Mac 67958c00 + a pin dvpnd: split read "applied" (ddv(), 40a8bac9) but "Whole computer
+// TMC 10-30 on Mac 67958c00 + a pin dvpnd: split read "applied" (ddv(), 40a8bac9) but "Whole computer
 // for V2Ray and Xray" still said "needs a newer VPN service": macLevel() had its own tag rule.
 import { describe, expect, it } from 'vitest';
 import { daemonFixesKillSwitch, daemonSupportsSplit, fullSplit, killSwitchBlocksProtocol, macLevel, splitNotApplied } from '../../src/core/session/state';
 
-const CURRENT = ['cf4c-9b3fc24-pin', 'cf4c-276fca5-lab', 'cf4c-9b3fc24-rc-final', 'cf4c372-rc', 'cf4c372-rc'];
-const OLD = ['', 'cf4c372', 'cf4c372-rc', 'cf4c372-rc'];
+const CURRENT = ['cf4c-9b3fc24-pin', 'cf4c-276fca5-lab', 'cf4c-9b3fc24-ddv18.38-cb-final', 'cf4c372-ddv18.37-rc3', 'cf4c372-ddv18.34-mac'];
+const OLD = ['', 'cf4c372', 'cf4c372-ddv10', 'cf4c372-ddv18.34'];
 
 describe('capability checks against dvpnd tags', () => {
   for (const tag of CURRENT) {
@@ -28,6 +28,6 @@ describe('capability checks against dvpnd tags', () => {
   }
 
   it('an explicit -mac<n> still wins', () => {
-    expect(macLevel('cf4c372-rc')).toBe(30);
+    expect(macLevel('cf4c372-ddv15.2-mac30')).toBe(30);
   });
 });

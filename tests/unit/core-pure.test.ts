@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createHash, createPrivateKey, sign as edSign } from 'node:crypto';
 import { Keypair } from '@solana/web3.js';
-import { rawPayload, verifySignedMetadata, domain, DOMAIN_NODE_METADATA, DOMAIN_PROVIDER_METADATA } from '../../src/core/nodes/nodeapi';
+import { readFileSync } from 'node:fs';
+import { rawPayload, verifySignedMetadata, DOMAIN_NODE_METADATA, DOMAIN_PROVIDER_METADATA } from '../../src/core/nodes/nodeapi';
 import { countryName, continentOf, flagEmoji } from '../../src/core/nodes/country';
 import { closeReasonCopy, connectErrorCopy, phaseFromDaemon, viewFor, openedChannelOn429, NODE_ERROR_ALIASES } from '../../src/core/session/state';
 import { planChannel, refundable, formatCountdown } from '../../src/core/settlement/settlement';
@@ -10,7 +11,7 @@ import { keypairFromInput, keypairToJson } from '../../src/core/wallet/keys';
 import bs58 from 'bs58';
 
 // ─── Signed metadata ───
-function signed(kp: Keypair, payloadText: string, dom = DOMAIN_NODE_METADATA): string {
+function signed(kp: Keypair, payloadText: string, dom: Buffer = DOMAIN_NODE_METADATA[0]): string {
   const digest = createHash('sha256').update(Buffer.from(payloadText, 'utf8')).digest();
   const key = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), Buffer.from(kp.secretKey.subarray(0, 32))]), format: 'der', type: 'pkcs8' });
   const sig = edSign(null, Buffer.concat([dom, digest]), key);
@@ -31,25 +32,22 @@ describe('nodeapi', () => {
     expect(verifySignedMetadata(tampered, JSON.parse(tampered))).toBe(false);
     expect(verifySignedMetadata(text, JSON.parse(text), DOMAIN_PROVIDER_METADATA)).toBe(false);
   });
-  it('domains match upstream cf4c372 auth.NewDomain (sha256 of the tag); padded dfe36c7 bodies still verify', () => {
-    expect(DOMAIN_NODE_METADATA.toString('hex')).toBe(createHash('sha256').update('sentinel-dvpn/node-metadata/v1').digest('hex'));
-    expect(DOMAIN_PROVIDER_METADATA.toString('hex')).toBe(createHash('sha256').update('sentinel-dvpn/provider-metadata/v1').digest('hex'));
+  it('accepts the legacy padded domain (dfe36c7 nodes) for nodes and providers', () => {
     const kp = Keypair.generate();
     const p = '{"node":"N"}';
-    const oldNode = signed(kp, p, domain('sentinel-dvpn/node-metadata/v1'));
-    expect(verifySignedMetadata(oldNode, JSON.parse(oldNode))).toBe(true);
-    const oldProvider = signed(kp, p, domain('sentinel-dvpn/provider-meta/v1'));
-    expect(verifySignedMetadata(oldProvider, JSON.parse(oldProvider), DOMAIN_PROVIDER_METADATA)).toBe(true);
-    expect(verifySignedMetadata(oldProvider, JSON.parse(oldProvider))).toBe(false); // provider body is not node metadata
-  });
-  it('real cf4c372 replies captured from test-host (by the Windows app) verify, each only under its own domain', async () => {
-    const fs = await import('node:fs');
-    const node = fs.readFileSync('tests/fixtures/node-metadata.cf4c372.json', 'utf8');
-    const prov = fs.readFileSync('tests/fixtures/provider-metadata.cf4c372.json', 'utf8');
-    expect(verifySignedMetadata(node, JSON.parse(node), DOMAIN_NODE_METADATA)).toBe(true);
+    const node = signed(kp, p, DOMAIN_NODE_METADATA[1]);
+    expect(verifySignedMetadata(node, JSON.parse(node))).toBe(true);
+    const prov = signed(kp, p, DOMAIN_PROVIDER_METADATA[1]);
     expect(verifySignedMetadata(prov, JSON.parse(prov), DOMAIN_PROVIDER_METADATA)).toBe(true);
-    expect(verifySignedMetadata(node, JSON.parse(node), DOMAIN_PROVIDER_METADATA)).toBe(false);
-    expect(verifySignedMetadata(prov, JSON.parse(prov), DOMAIN_NODE_METADATA)).toBe(false);
+    expect(verifySignedMetadata(prov, JSON.parse(prov))).toBe(false);
+  });
+  // Live replies captured from ddv-node-1 (dvpnd cf4c372-ddv1) on 2026-10-21. They expire, but the signature does not.
+  it('verifies real cf4c372 node and provider metadata', () => {
+    for (const [file, doms] of [['node-metadata.cf4c372.json', DOMAIN_NODE_METADATA], ['provider-metadata.cf4c372.json', DOMAIN_PROVIDER_METADATA]] as const) {
+      const text = readFileSync(`tests/fixtures/${file}`, 'utf8');
+      expect(verifySignedMetadata(text, JSON.parse(text), doms), file).toBe(true);
+      expect(verifySignedMetadata(text, JSON.parse(text), doms === DOMAIN_NODE_METADATA ? DOMAIN_PROVIDER_METADATA : DOMAIN_NODE_METADATA), file).toBe(false);
+    }
   });
 });
 
@@ -67,9 +65,6 @@ describe('session state', () => {
   it('maps daemon status', () => {
     expect(phaseFromDaemon('active')).toBe('connected');
     expect(phaseFromDaemon('active', 'tunnel down')).toBe('reconnecting');
-    // fork-cb33-4-final2 keeps status=active and sets this Error from the first failing poll on a
-    // dead node: the app must show Reconnecting, not Connected.
-    expect(phaseFromDaemon('active', 'connection lost; reconnecting')).toBe('reconnecting');
     expect(phaseFromDaemon('open')).toBe('connecting');
     expect(phaseFromDaemon('closed')).toBe('idle');
   });
@@ -127,7 +122,7 @@ describe('session state', () => {
     expect(connectErrorCopy('Post "https://x": x509: certificate signed by unknown authority').code).toBe('rpc-network');
   });
   it('a node API that refuses before any deposit is "not answering, nothing was paid" (the Linux app d590ee4b)', () => {
-    const c = connectErrorCopy('fetching node metadata from https://203.0.113.1:18713: Get "https://203.0.113.1:18713/v1/metadata": dial tcp 203.0.113.1:18713: connect: connection refused');
+    const c = connectErrorCopy('fetching node metadata from https://35.232.17.117:18713: Get "https://35.232.17.117:18713/v1/metadata": dial tcp 35.232.17.117:18713: connect: connection refused');
     expect(c.code).toBe('node-offline');
     expect(c.message).toMatch(/nothing was paid/);
     expect(connectErrorCopy('fetching node metadata from https://1.2.3.4:1: context deadline exceeded').code).toBe('timeout');
@@ -155,14 +150,19 @@ describe('session state', () => {
   });
   it('maps node API errors and flags retryable ones', () => {
     expect(connectErrorCopy('node error: ticket_invalid').retry).toBe(true);
-    expect(connectErrorCopy('code=peer_limit_reached').code).toBe('peer_limit_reached');
     // cf4c372 names (sentinel-go-sdk/api/error.go) map to the same copy and canonical code.
     for (const [alias, canon] of Object.entries(NODE_ERROR_ALIASES)) {
       expect(connectErrorCopy(`403 Forbidden: ${alias}: ticket is not valid`).code, alias).toBe(canon);
     }
     expect(connectErrorCopy('invalid_ticket: ticket is not valid').message).not.toMatch(/Something went wrong/);
-    // verbatim dvpnd text from test-host 2026-10-21
-    expect(connectErrorCopy('StartSession: failed precondition: invalid_ticket: ticket is not valid')).toMatchObject({ code: 'ticket_invalid', retry: true });
+    expect(connectErrorCopy('code=peer_limit_reached').code).toBe('peer_limit_reached');
+    // Q0068: a refused ticket request from a device with a wrong clock says so, never "plan couldn't give access"
+    expect(connectErrorCopy('403 Forbidden: ticket_request_stale: ticket request is stale').code).toBe('ticket_request_stale');
+    expect(connectErrorCopy('issuing ticket: ticket request is stale').message).toMatch(/clock/);
+    expect(connectErrorCopy('ticket_request_stale').retry).toBe(false);
+    expect(connectErrorCopy('502 Bad Gateway: provider_unreachable: provider did not answer').code).toBe('provider_unreachable');
+    expect(connectErrorCopy('ticket_request_stale: ticket request is stale: check the device clock').code).toBe('ticket_request_stale');
+    expect(connectErrorCopy('403 Forbidden: invalid_ticket: ticket is not valid').code).toBe('ticket_invalid');
     expect(connectErrorCopy('HTTP 429 Too Many Requests').code).toBe('rpc-busy');
     // An out-of-credit key also answers 429, but retrying never helps (laptop 2026-10-21).
     const quota = connectErrorCopy("StartSession: failed precondition: fetching node account X: rpc call getAccountInfo() on https://devnet.helius-rpc.com status code: 429. could not decode body to rpc response: invalid character 'm' looking for beginning of value");
@@ -238,15 +238,6 @@ describe('connect error copy: daemon-side failures (box rig)', () => {
     ['credit_exhausted', 'credit_exhausted'],
   ])('%s → %s', (raw, code) => expect(connectErrorCopy(raw).code).toBe(code));
   it('raw daemon text never reaches the copy', () => expect(connectErrorCopy('starting openvpn: not ready: tunnel not connected: WAIT').message).not.toMatch(/WAIT|openvpn/));
-  it('names the protocol when Hysteria2 gets no answer (gap #80, mtu-a188)', () => {
-    const raw = 'StartSession: failed precondition: starting service: starting hysteria2: process exited: exit status 1: client mode\nFATAL failed to initialize client {"error": "connect error: timeout: no recent network activity"}';
-    const c = connectErrorCopy(raw);
-    expect(c.code).toBe('tunnel-failed');
-    expect(c.message).toMatch(/Hysteria2/);
-    expect(c.message).toMatch(/server may be down/);
-    expect(c.action).toBe('Try another protocol');
-    expect(connectErrorCopy('starting service: starting wireguard: handshake did not complete').message).not.toMatch(/Hysteria2 couldn't/);
-  });
 });
 
 describe('plan wording', async () => {

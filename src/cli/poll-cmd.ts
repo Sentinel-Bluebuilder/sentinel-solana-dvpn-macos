@@ -8,7 +8,7 @@ import type { Out } from './commands';
 import { getSettings, updateSettings } from '../main/system/settings';
 import { POLL_JOBS, POLL_JOB_NAMES, DEFAULT_POLL, validPoll, type PollJob } from '../shared/poll';
 import { startScheduler, stopScheduler, setHidden, onJobRun, jobInfo, runJobNow, type JobRun } from '../main/scheduler';
-import { checkCadence, MAY_SKIP } from '../core/app/poll-check';
+import { checkCadence } from '../core/app/poll-check';
 
 function table(): string {
   const p = getSettings().poll;
@@ -73,7 +73,7 @@ export async function pollCmd(a: Args, o: Out): Promise<void> {
     // session skips when no service answers or a session is already shown (the Linux app fd44948: "runs 0/3
     // never ran" in the local tier on arm64 Debian 12).
     const jobs = jobInfo().map((j) => ({ name: j.name, everyMs: j.everyMs, whenHidden: j.whenHidden }));
-    const res = checkCadence(jobs, runs.filter((r) => r.at >= start), Date.now() - start, hidden, 1000, MAY_SKIP);
+    const res = checkCadence(jobs, runs.filter((r) => r.at >= start), Date.now() - start, hidden, 1000, ['nodes', 'ip', 'session']);
     o.print(['', `Cadence over ${seconds} s${hidden ? ' (window hidden)' : ''}:`, ...res.map((r) => `${r.ok ? 'ok  ' : 'FAIL'} ${r.name.padEnd(14)} runs ${r.runs}/${r.maxRuns}  ${r.why}`)].join('\n'), { runs, result: res });
     if (res.some((r) => !r.ok)) throw new Error('a job broke its cadence');
   } else throw new UsageError(`unknown: poll ${sub}`);

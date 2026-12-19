@@ -1,4 +1,4 @@
-# Written by `dvpnd init --role client` (cf4c372-rc, Linux) on test-host, 2026-10-21
+# Written by `dvpnd init --role client` (cf4c372-ddv1, Linux) on ddv-linux-1, 2026-10-21
 basis = 'per_gb'
 escrow_base_units = 1000000000
 max_prepay_bytes = 2000000000

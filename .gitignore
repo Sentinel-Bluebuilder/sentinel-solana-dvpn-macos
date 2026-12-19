@@ -35,5 +35,7 @@ docs/patches/
 secrets/
 *wallet*.keystore
 id.json
+# the Indonesian term sheet is a language file, not a key (i18n gate; the Windows app tracks it)
+!docs/i18n/terms/id.json
 client.json
 /results/

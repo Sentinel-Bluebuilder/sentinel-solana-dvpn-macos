@@ -1,8 +1,7 @@
 // ─── HTTPS to node / provider daemons + signed-message checks ───
 // Ported from sentinel-node-tester-solana lib/nodeapi.js (mirrors
 // sentinel-go-sdk/auth byte for byte). The app only READS from daemons: signed
-// metadata (signature over domain32 ‖ sha256(payload bytes); domain32 = sha256(tag) since
-// cf4c372, the zero-padded tag before), plan rosters. Session
+// metadata (signature over domain32 ‖ sha256(payload bytes)), plan rosters. Session
 // credentials (vouchers, ticket requests) are the client daemon's job.
 //
 // TLS: daemons use self-signed certs and advertise a sha256 pin in their signed
@@ -11,28 +10,24 @@
 import https from 'node:https';
 import { createHash, createPublicKey, verify as edVerify } from 'node:crypto';
 import { PublicKey } from '@solana/web3.js';
+import { LocalAddressError, isLocalAddress, publicLookup } from './public-address';
 
-/** Domain as dfe36c7 built it: the tag zero-padded to 32 bytes. */
+/** Domain as dvpnd cf4c372+ builds it: sha256(tag) (sentinel-go-sdk/auth NewDomain). */
 export function domain(tag: string): Buffer {
+  return createHash('sha256').update(tag, 'utf8').digest();
+}
+
+/** Domain as dvpnd dfe36c7 built it: the tag zero-padded to 32 bytes. Nodes on that build still run. */
+export function legacyDomain(tag: string): Buffer {
   if (Buffer.byteLength(tag) > 32) throw new Error(`domain ${tag} exceeds 32 bytes`); // copy:internal
   const d = Buffer.alloc(32);
   d.write(tag, 'utf8');
   return d;
 }
 
-/** Domain as upstream cf4c372 builds it (auth.NewDomain): sha256 of the tag. */
-export function hashedDomain(tag: string): Buffer {
-  return createHash('sha256').update(tag, 'utf8').digest();
-}
-
-// cf4c372 (the devnet program since 2026-10-21) hashes the tag and renamed the provider tag.
-// Nodes still on an older dvpnd sign with the padded form, so both are accepted.
-export const DOMAIN_NODE_METADATA = hashedDomain('sentinel-dvpn/node-metadata/v1');
-export const DOMAIN_PROVIDER_METADATA = hashedDomain('sentinel-dvpn/provider-metadata/v1');
-const LEGACY_DOMAIN = new Map<Buffer, Buffer>([
-  [DOMAIN_NODE_METADATA, domain('sentinel-dvpn/node-metadata/v1')],
-  [DOMAIN_PROVIDER_METADATA, domain('sentinel-dvpn/provider-meta/v1')],
-]);
+// Each list = the current domain first, then the one older nodes sign with (tag renamed for providers).
+export const DOMAIN_NODE_METADATA: readonly Buffer[] = [domain('sentinel-dvpn/node-metadata/v1'), legacyDomain('sentinel-dvpn/node-metadata/v1')];
+export const DOMAIN_PROVIDER_METADATA: readonly Buffer[] = [domain('sentinel-dvpn/provider-metadata/v1'), legacyDomain('sentinel-dvpn/provider-meta/v1')];
 
 const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
 
@@ -43,48 +38,115 @@ export function verifyDomain(pubkey: string, dom: Buffer, msg: Buffer, sig: Buff
   return edVerify(null, Buffer.concat([dom, msg]), key, sig);
 }
 
-/** Extract the raw `payload` JSON text (byte-exact) from a SignedMessage body. */
-export function rawPayload(text: string): string | null {
-  const keyStr = '"payload"';
-  const k = text.indexOf(keyStr);
-  if (k < 0) return null;
-  let i = text.indexOf(':', k + keyStr.length);
-  if (i < 0) return null;
-  i += 1;
-  while (i < text.length && /\s/.test(text[i])) i += 1;
-  if (text[i] !== '{') return null;
-  let depth = 0;
-  let inStr = false;
-  let esc = false;
-  for (let j = i; j < text.length; j++) {
-    const c = text[j];
-    if (inStr) {
-      if (esc) esc = false;
-      else if (c === '\\') esc = true;
-      else if (c === '"') inStr = false;
-      continue;
-    }
-    if (c === '"') inStr = true;
-    else if (c === '{') depth += 1;
-    else if (c === '}') {
-      depth -= 1;
-      if (depth === 0) return text.slice(i, j + 1);
-    }
+// ─── C31-1 (rc9-f2, M): the payload that is verified is the payload that is read ───
+// Before, the signature was checked over the first `"payload"` text anywhere in the body, while discovery and plans
+// read JSON.parse's member (the LAST duplicate). A body with two payload keys (the first signed, the second forged)
+// passed signatureValid with forged claims, api.tls_sha256 included. Now only the body's own top-level members are
+// read (keys decoded, so "payload" counts), a second top-level payload refuses the body, and callers read
+// signedPayload(text): the exact text the signature covers.
+
+/** Index just past the JSON string that starts at text[i] (a '"'), or -1. */
+function stringEnd(text: string, i: number): number {
+  for (let j = i + 1; j < text.length; j++) {
+    if (text[j] === '\\') j += 1;
+    else if (text[j] === '"') return j + 1;
   }
-  return null;
+  return -1;
+}
+
+/** Index just past the JSON value that starts at text[i], or -1. */
+function valueEnd(text: string, i: number): number {
+  const c = text[i];
+  if (c === '"') return stringEnd(text, i);
+  if (c === '{' || c === '[') {
+    let depth = 0;
+    for (let j = i; j < text.length; j++) {
+      const d = text[j];
+      if (d === '"') {
+        const e = stringEnd(text, j);
+        if (e < 0) return -1;
+        j = e - 1;
+      } else if (d === '{' || d === '[') depth += 1;
+      else if (d === '}' || d === ']') {
+        depth -= 1;
+        if (depth === 0) return j + 1;
+      }
+    }
+    return -1;
+  }
+  let j = i;
+  while (j < text.length && !/[\s,}\]]/.test(text[j])) j += 1;
+  return j > i ? j : -1;
+}
+
+/** The raw text (byte-exact) of the body's single top-level `payload` object; null when absent, not an object,
+ *  given twice, or the body is not one JSON object. */
+export function rawPayload(text: string): string | null {
+  let i = 0;
+  const ws = (): void => { while (i < text.length && /\s/.test(text[i])) i += 1; };
+  ws();
+  if (text[i] !== '{') return null;
+  i += 1;
+  ws();
+  if (text[i] === '}') return null;
+  let found: string | null = null;
+  for (;;) {
+    ws();
+    if (text[i] !== '"') return null;
+    const ke = stringEnd(text, i);
+    if (ke < 0) return null;
+    let key: unknown;
+    try {
+      key = JSON.parse(text.slice(i, ke));
+    } catch (err) {
+      console.warn(`[nodeapi] signed body has an unreadable key: ${(err as Error).message}`);
+      return null;
+    }
+    i = ke;
+    ws();
+    if (text[i] !== ':') return null;
+    i += 1;
+    ws();
+    const ve = valueEnd(text, i);
+    if (ve < 0) return null;
+    if (key === 'payload') {
+      if (found !== null) {
+        console.warn('[nodeapi] signed body has more than one "payload" key: refused');
+        return null;
+      }
+      if (text[i] !== '{') return null;
+      found = text.slice(i, ve);
+    }
+    i = ve;
+    ws();
+    if (text[i] === ',') { i += 1; continue; }
+    if (text[i] === '}') return found;
+    return null;
+  }
+}
+
+/** The payload exactly as signed (parsed from rawPayload), or null. Read the claims from this, never from json. */
+export function signedPayload(text: string): Record<string, unknown> | null {
+  const raw = rawPayload(text);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch (err) {
+    console.warn(`[nodeapi] signed payload is not JSON: ${(err as Error).message}`);
+    return null;
+  }
 }
 
 export interface SignedBody { payload?: Record<string, unknown>; signature?: string; signer?: string }
 
-export function verifySignedMetadata(text: string, json: SignedBody | null, dom = DOMAIN_NODE_METADATA): boolean {
+export function verifySignedMetadata(text: string, json: SignedBody | null, doms: readonly Buffer[] = DOMAIN_NODE_METADATA): boolean {
   const raw = rawPayload(text);
   if (!raw || !json || !json.signature || !json.signer) return false;
   const digest = createHash('sha256').update(Buffer.from(raw, 'utf8')).digest();
   try {
     const sig = Buffer.from(json.signature, 'base64');
-    if (verifyDomain(json.signer, dom, digest, sig)) return true;
-    const legacy = LEGACY_DOMAIN.get(dom);
-    return legacy ? verifyDomain(json.signer, legacy, digest, sig) : false;
+    const signer = json.signer;
+    return doms.some((d) => verifyDomain(signer, d, digest, sig));
   } catch (err) {
     console.warn(`[nodeapi] signature check threw: ${(err as Error).message}`);
     return false;
@@ -99,18 +161,49 @@ export interface HttpsResult {
   latencyMs: number;
 }
 
+/** Audit U-4: most a server's answer may be (signed metadata is a few kB). More is cut off, so no server can fill memory. */
+export const MAX_BODY_BYTES = 1_000_000;
+
+/**
+ * Collect a response body up to `max` bytes. Past it: `onTooBig` is called (the caller tears the request down)
+ * and the promise rejects, so a server sending without end never grows the app's memory.
+ */
+export function collectBody(res: NodeJS.ReadableStream, max: number, onTooBig: (err: Error) => void): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let done = false;
+    res.on('data', (c: Buffer) => {
+      if (done) return;
+      size += c.length;
+      if (size > max) {
+        done = true;
+        const err = new Error(`answer larger than ${max} bytes`);
+        onTooBig(err);
+        reject(err);
+        return;
+      }
+      chunks.push(c);
+    });
+    res.on('end', () => { if (!done) { done = true; resolve(Buffer.concat(chunks)); } });
+    res.on('error', (err) => { if (!done) { done = true; reject(err); } });
+  });
+}
+
 export class TlsPinError extends Error {
   code = 'tls-pin-mismatch';
 }
 
-export function httpsRequest(url: string, opts: { method?: string; pinSha256?: string | null; timeoutMs?: number; captureCert?: boolean } = {}): Promise<HttpsResult> {
-  const { method = 'GET', pinSha256 = null, timeoutMs = 10_000, captureCert = false } = opts;
+export function httpsRequest(url: string, opts: { method?: string; pinSha256?: string | null; timeoutMs?: number; captureCert?: boolean; publicOnly?: boolean } = {}): Promise<HttpsResult> {
+  const { method = 'GET', pinSha256 = null, timeoutMs = 10_000, captureCert = false, publicOnly = false } = opts;
   const u = new URL(url);
+  if (publicOnly && isLocalAddress(u.hostname)) return Promise.reject(new LocalAddressError(u.hostname));
   return new Promise((resolve, reject) => {
     let certSha256: string | null = null;
     const started = Date.now();
     const req = https.request({
-      hostname: u.hostname,
+      hostname: u.hostname.replace(/^\[|\]$/g, ''),
+      ...(publicOnly ? { lookup: publicLookup } : {}),
       port: u.port || 443,
       path: u.pathname + u.search,
       method,
@@ -118,10 +211,8 @@ export function httpsRequest(url: string, opts: { method?: string; pinSha256?: s
       agent: false, // fresh connection so the handshake hook always runs
       timeout: timeoutMs,
     }, (res) => {
-      const chunks: Buffer[] = [];
-      res.on('data', (c: Buffer) => chunks.push(c));
-      res.on('end', () => {
-        const text = Buffer.concat(chunks).toString('utf8');
+      collectBody(res, MAX_BODY_BYTES, (err) => req.destroy(err)).then((body) => {
+        const text = body.toString('utf8');
         let json = null;
         try {
           json = text ? JSON.parse(text) : null;
@@ -129,7 +220,7 @@ export function httpsRequest(url: string, opts: { method?: string; pinSha256?: s
           console.warn(`[nodeapi] ${u.host}${u.pathname}: body is not JSON (${(err as Error).message})`);
         }
         resolve({ status: res.statusCode ?? 0, text, json, certSha256, latencyMs: Date.now() - started });
-      });
+      }, reject);
     });
     req.on('socket', (socket) => {
       socket.once('secureConnect', () => {
