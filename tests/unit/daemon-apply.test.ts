@@ -1,4 +1,7 @@
 // ─── Q0508 F1/F2/F6: one apply at a time, never while connecting, and a restarted session ends the app's way ───
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DaemonSettings } from '../../src/core/daemon/config';
 
@@ -19,12 +22,13 @@ vi.mock('../../src/main/app-state', () => ({ snapshot: () => ({ conn: { phase: s
 const endAfterServiceRestart = vi.fn(async () => true);
 const restarting: boolean[] = [];
 const releaseKeptKillSwitch = vi.fn(async () => true);
-const elsewhere = { applying: false, connecting: false };
+const elsewhere = { applying: false, connecting: false, claimed: true, dir: null as string | null };
+vi.mock('../../src/main/host', () => ({ getHost: () => { if (!elsewhere.dir) throw new Error('no host'); return { dataDir: elsewhere.dir }; } }));
 const checkLeftoverBlock = vi.fn(async () => false);
 vi.mock('../../src/main/services/connection', () => ({ adoptRunningSession: vi.fn(async () => undefined), endAfterServiceRestart, releaseKeptKillSwitch, checkLeftoverBlock, connectRunningElsewhere: () => elsewhere.connecting }));
 // Q0520: the apply marks itself for every process (marker), cleared even when the apply throws.
 vi.mock('../../src/main/services/service-transition', () => ({
-  writeApplyMarker: () => { restarting.push(true); }, clearApplyMarker: () => { restarting.push(false); }, applyMarkerFresh: () => elsewhere.applying,
+  writeApplyMarker: () => { if (!elsewhere.claimed) return false; restarting.push(true); return true; }, clearApplyMarker: () => { restarting.push(false); }, applyMarkerFresh: () => elsewhere.applying,
 }));
 vi.mock('../../src/main/daemon/manager', () => ({ daemonInfo: () => ({ version: 'x', reachable: true }) }));
 vi.mock('../../src/main/logger', () => ({ log: { info: vi.fn(), warn: vi.fn() } }));
@@ -56,6 +60,28 @@ describe('applyServiceSettings', () => {
     expect(applyCalls).toHaveLength(0);
     expect(restarting).toHaveLength(0);
     expect(applyRunning()).toBe(false); // the refusal released the lock
+  });
+
+  it('two CLIs passed the first check together: the one that does not get the marker is refused, nothing restarts, the other marker stays', async () => {
+    elsewhere.claimed = false;
+    expect(await applyServiceSettings({ ...SAVED, killSwitch: 'persist' })).toMatchObject({ ok: false, code: 'apply-busy', error: APPLY_BUSY() });
+    elsewhere.claimed = true;
+    expect(applyCalls).toHaveLength(0);
+    expect(restarting).toHaveLength(0);
+  });
+
+  it('refused while an agent up in another process still checks servers (its lock), not after it is gone', async () => {
+    elsewhere.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ddv-apply-'));
+    const lock = (pid: number): void => fs.writeFileSync(path.join(elsewhere.dir!, 'agent-up.lock'), JSON.stringify({ pid, at: Date.now() }));
+    lock(process.ppid); // a process that lives and is not this one
+    expect(await applyServiceSettings({ ...SAVED, killSwitch: 'persist' })).toMatchObject({ ok: false, code: 'apply-while-connecting', error: APPLY_WHILE_CONNECTING() });
+    expect(applyCalls).toHaveLength(0);
+    lock(process.pid); // our own agent up never refuses itself
+    const p = applyServiceSettings(SAVED);
+    await until(() => release !== null);
+    release!();
+    expect(await p).toMatchObject({ ok: true });
+    elsewhere.dir = null;
   });
 
   it('F6: refused while a connection is starting or stopping', async () => {

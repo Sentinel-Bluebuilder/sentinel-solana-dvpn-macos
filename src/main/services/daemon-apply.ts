@@ -13,6 +13,8 @@ import { daemonInfo } from '../daemon/manager';
 import { snapshot } from '../app-state';
 import { adoptRunningSession, checkLeftoverBlock, connectRunningElsewhere, endAfterServiceRestart, releaseKeptKillSwitch } from './connection';
 import { applyMarkerFresh, clearApplyMarker, writeApplyMarker } from './service-transition';
+import { upRunningElsewhere } from '../../cli/up-lock';
+import { getHost } from '../host';
 import { log } from '../logger';
 import { SERVICE_WAIT_MS, waitForDaemon } from './daemon-wait';
 import { tr } from '../../shared/i18n';
@@ -86,6 +88,16 @@ let busy = false;
 /** True while an apply runs; the screens disable every Apply button with it. */
 export function applyRunning(): boolean { return busy; }
 
+/** `agent up` in another process: it checks servers for seconds before connect() leaves its own mark, and a restart then ended it. */
+function agentUpElsewhere(): boolean {
+  try {
+    return upRunningElsewhere(getHost().dataDir);
+  } catch (err) {
+    log.warn('settings change: could not look for a running agent up', { err: (err as Error).message });
+    return false;
+  }
+}
+
 const BUSY_PHASES = new Set(['connecting', 'disconnecting']);
 
 export async function applyServiceSettings(next: DaemonSettings): Promise<ApplyOutcome> {
@@ -95,7 +107,7 @@ export async function applyServiceSettings(next: DaemonSettings): Promise<ApplyO
     // DVPN-WIN KSM9: the same refusals across processes. Another process's Apply (its marker) got a raw SCM
     // error from the second restart; a connect running in the CLI was cut by the restart ('service is not running').
     if (applyMarkerFresh()) return { ok: false, code: 'apply-busy', error: APPLY_BUSY(), sessionEnded: false };
-    if (connectRunningElsewhere()) return { ok: false, code: 'apply-while-connecting', error: APPLY_WHILE_CONNECTING(), sessionEnded: false };
+    if (connectRunningElsewhere() || agentUpElsewhere()) return { ok: false, code: 'apply-while-connecting', error: APPLY_WHILE_CONNECTING(), sessionEnded: false };
     if (BUSY_PHASES.has(snapshot().conn.phase)) return { ok: false, code: 'apply-while-connecting', error: APPLY_WHILE_CONNECTING(), sessionEnded: false };
     const problem = settingsProblem(next, getDaemonSettings().settings, process.platform, () => daemonInfo().version);
     if (problem) return { ok: false, ...problem, sessionEnded: false };
@@ -103,7 +115,8 @@ export async function applyServiceSettings(next: DaemonSettings): Promise<ApplyO
     if (!snapshot().session) await adoptRunningSession({ watch: false });
     const live = snapshot().session;
     // Every process (this one, the open app, a CLI) sees the marker and makes no verdict until the service settles.
-    writeApplyMarker();
+    // Claimed, not only written: the steps above take seconds, and a second CLI got past the same check meanwhile.
+    if (writeApplyMarker() === false) return { ok: false, code: 'apply-busy', error: APPLY_BUSY(), sessionEnded: false };
     let r: Awaited<ReturnType<typeof applyDaemonSettings>>;
     try { r = await applyDaemonSettings(next); } finally { clearApplyMarker(); }
     log.info('service settings apply', { ok: r.ok, liveSession: live?.id ?? null });

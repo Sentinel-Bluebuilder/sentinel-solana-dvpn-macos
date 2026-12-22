@@ -62,6 +62,13 @@ export async function takeUpLock(d: UpLockDeps): Promise<{ release: () => void; 
   }
 }
 
+/** An `agent up` of another live process is on its way: from its first server checks, long before connect() marks itself. */
+export function upRunningElsewhere(dir: string, d: { pid?: number; now?: () => number; alive?: (pid: number) => boolean } = {}): boolean {
+  const held = readHolder(path.join(dir, UP_LOCK));
+  if (!held || held === 'torn') return held === 'torn';
+  return held.pid !== (d.pid ?? process.pid) && (d.alive ?? pidAlive)(held.pid) && (d.now ?? Date.now)() - held.at <= UP_LOCK_STALE_MS;
+}
+
 function readHolder(file: string): { pid: number; at: number } | 'torn' | null {
   let text: string;
   try {

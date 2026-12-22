@@ -53,23 +53,33 @@ function pidAlive(pid: number): boolean {
   }
 }
 
-/** An apply is running in this or another process (fresh marker whose process is alive). */
-export function applyMarkerFresh(): boolean {
+/** An apply is running in this or another process (fresh marker whose process is alive). `elsewhere`: only another process counts. */
+export function applyMarkerFresh(elsewhere = false): boolean {
   let p: string;
   try { p = storePath(APPLY_MARKER); } catch (err) { log.warn('apply marker: no store yet', { err: (err as Error).message }); return false; }
   if (!fs.existsSync(p)) return false;
   try {
     const m = JSON.parse(fs.readFileSync(p, 'utf8')) as { pid?: number; startedAt?: number };
-    return typeof m.startedAt === 'number' && now() - m.startedAt < MARKER_MAX_MS && typeof m.pid === 'number' && pidAlive(m.pid);
+    return typeof m.startedAt === 'number' && now() - m.startedAt < MARKER_MAX_MS && typeof m.pid === 'number' && pidAlive(m.pid) && !(elsewhere && m.pid === process.pid);
   } catch (err) {
     log.warn('apply marker unreadable; ignoring it', { err: (err as Error).message });
     return false;
   }
 }
 
-export function writeApplyMarker(): void {
-  try { fs.writeFileSync(storePath(APPLY_MARKER), JSON.stringify({ pid: process.pid, startedAt: now() })); } catch (err) { log.warn('could not write the apply marker', { err: (err as Error).message }); }
+/** Claims the marker for this apply. false = another process claimed it first: two CLIs that both saw no marker cannot both go on. */
+export function writeApplyMarker(): boolean {
+  if (applyMarkerFresh(true)) return false;
+  try {
+    const p = storePath(APPLY_MARKER);
+    fs.rmSync(p, { force: true }); // left over from an apply that is gone
+    fs.writeFileSync(p, JSON.stringify({ pid: process.pid, startedAt: now() }), { flag: 'wx' });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    log.warn('could not write the apply marker', { err: (err as Error).message });
+  }
   beginServiceTransition('a settings change is being applied');
+  return true;
 }
 
 export function clearApplyMarker(): void {

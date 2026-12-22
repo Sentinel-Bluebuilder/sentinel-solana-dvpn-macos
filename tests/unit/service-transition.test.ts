@@ -38,6 +38,20 @@ describe('service transition', () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
+  it('the apply marker is claimed by one process only; a leftover of a dead or old apply is taken over', () => {
+    const by = (pid: number, startedAt = Date.now()): void => fs.writeFileSync(marker, JSON.stringify({ pid, startedAt }));
+    const owner = (): number => (JSON.parse(fs.readFileSync(marker, 'utf8')) as { pid: number }).pid;
+    by(process.ppid);
+    expect(T.writeApplyMarker()).toBe(false);
+    expect(owner()).toBe(process.ppid); // the other one's marker stays
+    by(process.ppid, Date.now() - T.MARKER_MAX_MS - 1);
+    expect(T.writeApplyMarker()).toBe(true);
+    expect(owner()).toBe(process.pid);
+    fs.rmSync(marker);
+    expect(T.writeApplyMarker()).toBe(true);
+    expect(T.writeApplyMarker()).toBe(true); // our own marker never blocks us
+  });
+
   it('owner laptop 2026-11-11 23:34Z replayed (an Apply): no verdict until 4 s after the service is back, then one check', () => {
     T.writeApplyMarker();                                      // 23:34:30 elevated step apply-daemon-config.ps1
     vi.advanceTimersByTime(9_000);
