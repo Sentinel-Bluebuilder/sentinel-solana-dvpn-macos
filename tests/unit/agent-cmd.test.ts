@@ -334,6 +334,8 @@ describe('agent up', () => {
     expect(r.error?.code).toBe('unauthorized');
     expect(r.error?.action).toBe('a deposit of 1.5 tDVPN is open with this node (ChanSkew): devnet-dvpn agent up --yes picks another node (this node is skipped), or devnet-dvpn agent down --yes closes it and refunds the unused part 2 h after it starts the close (per GB)');
     expect(r.error?.action).not.toMatch(/device setup/);
+    // The answer says "this node is skipped": it must be remembered, or the next connect pays it again.
+    expect(lf.recorded).toContainEqual(['NodeA', 'unauthorized']);
   });
   it('E-22 (a): a per-hour deposit says it bills until closed; another server\'s deposit is not named', async () => {
     st.connectResult = { ok: false, error: 'x', code: 'tunnel-failed' };

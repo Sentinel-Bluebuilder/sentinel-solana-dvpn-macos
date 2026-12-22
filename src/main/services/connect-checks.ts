@@ -15,7 +15,7 @@ import { getHost } from '../host';
 import { binPath, daemon, daemonInfo } from '../daemon/manager';
 import { ownerAddress } from '../wallet/vault';
 import { channelsByOwner } from '../../core/chain/accounts';
-import { chainClockSkew, clockSkewBlocker } from '../../core/chain/clock';
+import { chainClockSkew, clockSkewBlocker, CLOCK_SKEW_REFUSE_S } from '../../core/chain/clock';
 import { subscriptionsOf } from '../../core/plans/plans';
 import { patch, snapshot } from '../app-state';
 import { log } from '../logger';
@@ -136,6 +136,12 @@ export async function preflight(req: ConnectRequest, owner: string, device: stri
   const skew = await clockRead;
   const clock = skew === null ? null : clockSkewBlocker(skew);
   if (clock) { log.warn('clock off against the chain; refused before paying', { skewS: skew }); return clock; }
+  // The same limit seen from the other side: this computer's clock is right, the server's is not. It answered "unauthorized"
+  // after the deposit opened, every time (a public Xray server 60 s ahead, 2026-12-22).
+  if (Math.abs(probe.clockSkewS ?? 0) > CLOCK_SKEW_REFUSE_S) {
+    log.warn('the server\'s clock is off; refused before paying', { node: req.node, skewS: probe.clockSkewS });
+    return { error: tr('The server check failed: {reason}. Nothing was paid.', { reason: `Its clock is ${Math.abs(probe.clockSkewS!)} s ${probe.clockSkewS! > 0 ? 'ahead' : 'behind'}, so it would refuse the connection` }), action: 'Pick another server', code: 'node-offline' };
+  }
   if (req.subscription) return null; // plan access: the provider pays the node, no escrow
   const cost = costPreview(node, req.basis, req.units);
   if (!cost.available) return { error: req.basis === 'per_gb' ? tr('This server does not sell per GB.') : tr('This server does not sell per hour.'), code: 'basis-unavailable' };

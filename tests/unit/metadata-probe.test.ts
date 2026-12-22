@@ -10,6 +10,7 @@ const st = vi.hoisted(() => ({
   authCalls: [] as unknown[][],
   payload: {} as Record<string, unknown>,
   signer: '',
+  date: null as string | null,
   provider: null as null | { owner: string; uri: string },
 }));
 vi.mock('../../src/core/chain/accounts', () => ({
@@ -24,7 +25,7 @@ vi.mock('../../src/core/chain/accounts', () => ({
 vi.mock('../../src/core/nodes/nodeapi', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   verifySignedMetadata: () => true,
-  httpsRequest: async () => ({ status: 200, latencyMs: 5, text: JSON.stringify({ payload: st.payload, signer: st.signer }), certSha256: 'ab', json: { payload: st.payload, signer: st.signer } }) // C31-1: the text is the body; claims are read from it,
+  httpsRequest: async () => ({ status: 200, latencyMs: 5, date: st.date, text: JSON.stringify({ payload: st.payload, signer: st.signer }), certSha256: 'ab', json: { payload: st.payload, signer: st.signer } }) // C31-1: the text is the body; claims are read from it,
 }));
 const { probeNode } = await import('../../src/core/nodes/discovery');
 const { providerApi } = await import('../../src/core/plans/plans');
@@ -50,6 +51,16 @@ const nodePayload = (signer: string, operatorField = signer) => {
 };
 // The stand-in server is on this computer: listed addresses may not be, the lab override may.
 const probe = () => { process.env.DVPN_NODE_API_OVERRIDES = `${nodeAddr}=${uri}`; return probeNode({ address: nodeAddr, owner, uri }); };
+
+describe('probeNode clock', () => {
+  it('says how far the server\'s clock is off, from its Date header; null when it sends none', async () => {
+    nodePayload(owner);
+    st.date = new Date(Date.now() + 60_000).toUTCString();
+    expect(Math.abs((await probe()).clockSkewS! - 60)).toBeLessThanOrEqual(2);
+    st.date = null;
+    expect((await probe()).clockSkewS).toBeNull();
+  });
+});
 
 describe('probeNode signer', () => {
   it('owner-signed metadata is usable', async () => {

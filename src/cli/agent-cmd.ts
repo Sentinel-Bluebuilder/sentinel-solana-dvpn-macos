@@ -599,7 +599,9 @@ const upOnce: Cmd = async (a, o) => {
     const open = subscription ? null : await openDepositOn(node!.address, r.code);
     // E-37: a failure after the deposit is the server's refusal, not "unknown"; that server is skipped next time.
     const generic = !r.code || r.code === 'unknown' || r.code === 'connect-failed';
-    if (open && generic) recordFailed(node!.address, 'node-refused');
+    // Every code, not only the generic one: the answer below says "this node is skipped", but after "unauthorized" (a server
+    // whose own clock was 60 s off) the same server was picked and paid again, seven times in a row.
+    if (open) recordFailed(node!.address, generic ? 'node-refused' : r.code!);
     fail(generic ? namedFailure(r.error, !!open) : r.error ?? 'Connect failed.', open && generic ? 'node-refused' : r.code ?? 'connect-failed', nextFor(isLimitShort(r.error ?? '', r.code) ? 'spending-limit' : r.code, process.platform, { action: (r as { action?: string }).action, error: r.error, open }));
   }
   const ans = upAnswer(r.data!, node!.countryCode, deposit, await exitIp(r.data!.id), homeIp(), sessionWholeDevice(r.data!));

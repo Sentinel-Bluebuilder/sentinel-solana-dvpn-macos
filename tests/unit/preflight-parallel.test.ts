@@ -1,7 +1,7 @@
 // Row 75: the check before paying reads the wallet beside the server lookup and the server check, not after them.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const st = vi.hoisted(() => ({ events: [] as string[], walletFails: false, walletReads: 0 }));
+const st = vi.hoisted(() => ({ events: [] as string[], walletFails: false, walletReads: 0, serverSkew: undefined as number | null | undefined }));
 const later = <T,>(ms: number, v: T): Promise<T> => new Promise((r) => setTimeout(() => r(v), ms));
 
 vi.mock('../../src/main/logger', () => ({ log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
@@ -15,7 +15,7 @@ vi.mock('../../src/core/chain/accounts', () => ({ channelsByOwner: async () => [
 vi.mock('../../src/core/plans/plans', () => ({ subscriptionsOf: async () => [] }));
 vi.mock('../../src/core/nodes/discovery', () => ({
   discoverNode: async () => { st.events.push('node:start'); await later(40, 0); st.events.push('node:end'); return { pricePerGb: '1000', pricePerHour: '1000', listingFresh: true }; },
-  probeNode: async () => { st.events.push('probe:start'); await later(40, 0); st.events.push('probe:end'); return { ok: true, serviceType: 'wireguard' }; },
+  probeNode: async () => { st.events.push('probe:start'); await later(40, 0); st.events.push('probe:end'); return { ok: true, serviceType: 'wireguard', clockSkewS: st.serverSkew }; },
 }));
 vi.mock('../../src/core/app/wallet-status', () => ({
   readWalletStatus: async () => {
@@ -30,7 +30,7 @@ const { preflight } = await import('../../src/main/services/connect-checks');
 const req = { node: 'NodeA', basis: 'per_gb' as const, units: 1, confirmed: true as const };
 
 describe('the check before paying (row 75)', () => {
-  beforeEach(() => { st.events = []; st.walletFails = false; st.walletReads = 0; });
+  beforeEach(() => { st.events = []; st.walletFails = false; st.walletReads = 0; st.serverSkew = undefined; });
 
   it('starts the wallet read before the server lookup has answered, and reads it once', async () => {
     expect(await preflight(req, 'Owner', 'Dev')).toBeNull();
@@ -42,6 +42,17 @@ describe('the check before paying (row 75)', () => {
   it('a wallet read that fails still stops the connect (thrown where the read used to be), with no unhandled rejection', async () => {
     st.walletFails = true;
     await expect(preflight(req, 'Owner', 'Dev')).rejects.toThrow('rpc down');
+  });
+
+  it('a server whose own clock is a minute off is refused before paying (it would answer "unauthorized" after the deposit)', async () => {
+    for (const [skew, words] of [[60, '60 s ahead'], [-75, '75 s behind']] as const) {
+      st.serverSkew = skew;
+      const r = await preflight(req, 'Owner', 'Dev');
+      expect(r).toMatchObject({ code: 'node-offline', action: 'Pick another server' });
+      expect(r!.error).toContain(words);
+      expect(r!.error).toMatch(/Nothing was paid/);
+    }
+    for (const fine of [0, 5, -40, null, undefined]) { st.serverSkew = fine; expect(await preflight(req, 'Owner', 'Dev')).toBeNull(); }
   });
 
   it('negative control: a plan connect never reads the wallet', async () => {

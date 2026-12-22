@@ -22,6 +22,16 @@ describe('last failed server', () => {
     fs.writeFileSync(path.join(d, LAST_FAILED_FILE), '{not json');
     expect(recentFailed(d)).toBeNull();
   });
+  it('two bad servers are both skipped, not paid in turn; one that failed long ago is tried again', () => {
+    const d = dir();
+    recordFailed('A', 'unauthorized', d, 1_000_000);
+    recordFailed('B', 'timeout', d, 1_060_000);
+    const f = recentFailed(d, 1_070_000)!;
+    expect(withoutFailed([{ address: 'A' }, { address: 'B' }, { address: 'C' }], f).pool).toEqual([{ address: 'C' }]);
+    expect(withoutFailed([{ address: 'A' }, { address: 'B' }], f).pool).toEqual([{ address: 'A' }]);
+    recordFailed('C', 'timeout', d, 1_000_000 + SKIP_WINDOW_MS + 1);
+    expect(withoutFailed([{ address: 'A' }, { address: 'B' }, { address: 'C' }], recentFailed(d, 1_000_000 + SKIP_WINDOW_MS + 2)).pool).toEqual([{ address: 'A' }]);
+  });
   it('only server failures count', () => {
     for (const c of ['node-offline', 'node-identity', 'node-error', 'tunnel-failed', 'tunnel-dead']) expect(serverFailed(c)).toBe(true);
     for (const c of ['dns-apply', 'spending-limit', 'rpc-quota', 'kill-switch-held', undefined]) expect(serverFailed(c)).toBe(false);

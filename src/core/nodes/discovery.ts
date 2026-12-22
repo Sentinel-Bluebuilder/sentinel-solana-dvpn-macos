@@ -96,6 +96,8 @@ export interface ProbeResult {
   version: string | null;
   error: string | null;
   probedAt: number;
+  /** Seconds the server's clock is ahead (+) or behind (-) this computer's; null or missing = it did not say. */
+  clockSkewS?: number | null;
 }
 
 /** DVPN_NODE_API_OVERRIDES=<node>=https://host:port,… — lab nodes whose on-chain URI is not routable from here (test rig only). */
@@ -139,6 +141,8 @@ export async function probeNode(node: Pick<NodeRecord, 'address' | 'owner' | 'ur
     return out;
   }
   out.latencyMs = res.latencyMs;
+  const serverTime = res.date ? Date.parse(res.date) : NaN;
+  out.clockSkewS = Number.isNaN(serverTime) ? null : Math.round((serverTime - (Date.now() - res.latencyMs / 2)) / 1000);
   if (res.status !== 200 || !res.json) { out.error = `Server answered HTTP ${res.status}`; return out; }
   out.reachable = true;
   // C31-1: the claims come from the signed text, never from JSON.parse's (last) payload member.
