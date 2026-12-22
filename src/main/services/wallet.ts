@@ -5,7 +5,7 @@ import { TOKEN_2022_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstructio
 import { rpcCall } from '../../core/chain/rpc';
 import type { Result, WalletStatus } from '../../shared/types';
 import { readWalletStatus, lowFundsWarnings } from '../../core/app/wallet-status';
-import { planDeviceSetup, runDeviceSetup, revokeDevice, sameKeyMessage, autoSetupDecision, needsPermission, ownerSolForSetup, type SetupPlan, type DeviceAutoState } from '../../core/app/device-setup';
+import { planDeviceSetup, runDeviceSetup, revokeDevice, sameKeyMessage, autoSetupDecision, needsPermission, ownerSolForSetup, setupFailureCode, type SetupPlan, type DeviceAutoState } from '../../core/app/device-setup';
 import { getSettings, updateSettings } from '../system/settings';
 import { readSettlements } from './settlement';
 import { signAndSend } from '../../core/app/signer';
@@ -243,7 +243,7 @@ export async function deviceSetup(allowanceTdvpn: string, opts: { auto?: boolean
     return { ok: true, data: r.signature };
   } catch (err) {
     log.error('device setup failed', { err: errText(err) });
-    return { ok: false, error: errText(err), code: 'device-setup-failed' };
+    return { ok: false, error: errText(err), code: setupFailureCode(err) };
   }
 }
 

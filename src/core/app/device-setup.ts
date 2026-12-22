@@ -136,6 +136,12 @@ export async function planDeviceSetup(owner: string, device: string, allowance: 
   return { ixs, steps, approveTo, allowance, topUpLamports, ownerNeedLamports, ownerShortLamports };
 }
 
+/** The code of a failed setup. A wallet that cannot pay is refused before anything is signed, so its answer must not say
+ *  "it is not known whether the transaction went through" (live run 51180414072). */
+export function setupFailureCode(err: unknown): 'not-funded' | 'device-setup-failed' {
+  return (err as { code?: unknown } | null)?.code === 'not-funded' ? 'not-funded' : 'device-setup-failed';
+}
+
 /** The words for a setup the owner wallet cannot pay for (shared by the app and the CLI). */
 export function ownerSolShortMessage(needLamports: number): string {
   return tr('Add devnet SOL to your wallet first: setting up this computer to pay servers needs about {needLamports} SOL for fees.', { needLamports: (needLamports / 1e9).toFixed(3) });
@@ -145,7 +151,7 @@ export async function runDeviceSetup(signer: OwnerSigner, device: string, allowa
   const plan = await planDeviceSetup(signer.publicKey.toBase58(), device, allowance);
   if (!plan.ixs.length) return { signature: null, plan };
   // Nothing is signed when the wallet cannot pay for it (the chain would refuse with "Not enough SOL").
-  if (plan.ownerShortLamports > 0) throw new Error(ownerSolShortMessage(plan.ownerNeedLamports));
+  if (plan.ownerShortLamports > 0) throw Object.assign(new Error(ownerSolShortMessage(plan.ownerNeedLamports)), { code: 'not-funded' });
   const res = await signAndSend(signer, plan.ixs, 'device_setup');
   return { signature: res.signature, plan };
 }
