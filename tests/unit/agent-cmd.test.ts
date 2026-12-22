@@ -579,6 +579,12 @@ describe('A-NODES: no-nodes never loops and never repeats the failing value', ()
     expect(r.error?.message).toBe('No wireguard node answers its check right now; 1 node with another protocol does. Nothing was paid.');
     expect(r.error?.action).toBe('devnet-dvpn agent up --basis per_gb --units 1 --yes');
   });
+  it('--node with a server that answered but failed its check: the real reason, not "does not answer"', async () => {
+    st.nodes = [up('X1', '2000', { probe: { ok: false, reachable: true, latencyMs: 9, error: 'Transport not supported (REALITY)' } }), up('C', '1000')];
+    const r = await run('agent up --node X1 --yes');
+    expect(r.error?.message).toBe('Node X1 is not picked: it answered, but its check failed: Transport not supported (REALITY). Nothing was paid.');
+    expect(st.calls.connect).toHaveLength(0);
+  });
   it('T-A 1: --node N8 (0.002, no answer) --max-price 0.01: why N8 is not picked; another node\'s price is never named', async () => {
     st.nodes = [up('N8', '2000', { probe: { ok: false, latencyMs: 0 } }), up('C', '1000')];
     const r = await run('agent up --node N8 --max-price 0.01 --yes');

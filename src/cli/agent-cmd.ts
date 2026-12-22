@@ -522,6 +522,8 @@ const upOnce: Cmd = async (a, o) => {
         : !(priceOf(v) > 0n) ? [`it has no ${inp.basis === 'per_gb' ? 'per-GB' : 'per-hour'} price (try the other --basis)`, LIST]
         : cap !== null && priceOf(v) > cap ? [`its price is ${tdvpn(priceOf(v).toString())} ${per}, above your --max-price ${tdvpn(inp.maxPrice!)}`, upLine({ ...pin, maxPrice: priceOf(v).toString() })]
         : v.listingFresh === false ? ['its listing lapsed (it has not checked in recently)', LIST]
+        // It answered, and the check found a reason (REALITY, full, wrong certificate): "does not answer" would be untrue.
+        : v.probe?.ok === false && v.probe.reachable && v.probe.error ? [`it answered, but its check failed: ${v.probe.error}`, LIST]
         : !v.probe?.ok ? ['it does not answer its check right now', LIST]
         : ['it does not match the filters', LIST];
       fail(`Node ${inp.node} is not picked: ${why}. Nothing was paid.`, 'no-nodes', next);
