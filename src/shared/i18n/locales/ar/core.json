@@ -42,6 +42,7 @@
   "Checking that traffic leaves through the server…": "جارٍ التحقق من أن حركة البيانات تخرج عبر الخادم…",
   "Checking the connection…": "جارٍ التحقق من الاتصال…",
   "Checking the server's details…": "جارٍ التحقق من بيانات الخادم…",
+  "Choose at least one app or address first.": "اختر تطبيقًا أو عنوانًا واحدًا على الأقل أولًا.",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "اختيار التطبيقات على جهاز Mac هذا يحتاج إلى خدمة VPN أحدث. حتى ذلك الحين يعمل تقسيم الاتصال حسب نطاقات العناوين فقط؛ وكل التطبيقات تستخدم VPN.",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "اختيار التطبيقات على هذا الخادم يحتاج إلى خدمة VPN أحدث. كل التطبيقات تستخدم VPN.",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "اختيار التطبيقات يعمل على Windows وmacOS. هنا يعمل تقسيم الاتصال حسب نطاقات العناوين فقط؛ وكل التطبيقات تستخدم VPN.",

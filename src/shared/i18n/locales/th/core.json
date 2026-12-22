@@ -42,6 +42,7 @@
   "Checking that traffic leaves through the server…": "กำลังตรวจสอบว่าทราฟฟิกออกผ่านเซิร์ฟเวอร์…",
   "Checking the connection…": "กำลังตรวจสอบการเชื่อมต่อ…",
   "Checking the server's details…": "กำลังตรวจสอบรายละเอียดของเซิร์ฟเวอร์…",
+  "Choose at least one app or address first.": "เลือกแอปหรือที่อยู่อย่างน้อยหนึ่งรายการก่อน",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "การเลือกแอปต้องใช้บริการ VPN เวอร์ชันใหม่กว่าบน Mac เครื่องนี้ ระหว่างนี้การแยกช่องสัญญาณใช้ได้ตามช่วงที่อยู่เท่านั้น ทุกแอปใช้ VPN",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "การเลือกแอปบนเซิร์ฟเวอร์นี้ต้องใช้บริการ VPN เวอร์ชันใหม่กว่า ทุกแอปใช้ VPN",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "การเลือกแอปใช้ได้บน Windows และ macOS ที่นี่การแยกช่องสัญญาณใช้ได้ตามช่วงที่อยู่เท่านั้น ทุกแอปใช้ VPN",

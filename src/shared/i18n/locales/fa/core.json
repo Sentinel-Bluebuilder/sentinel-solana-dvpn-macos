@@ -42,6 +42,7 @@
   "Checking that traffic leaves through the server…": "در حال بررسی اینکه ترافیک از سرور خارج می‌شود…",
   "Checking the connection…": "در حال بررسی اتصال…",
   "Checking the server's details…": "در حال بررسی جزئیات سرور…",
+  "Choose at least one app or address first.": "ابتدا دست‌کم یک برنامه یا نشانی انتخاب کنید.",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "انتخاب برنامه روی این Mac به سرویس VPN جدیدتری نیاز دارد. تا آن زمان تونل‌سازی بخشی فقط بر اساس محدودهٔ نشانی کار می‌کند؛ همهٔ برنامه‌ها از VPN استفاده می‌کنند.",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "انتخاب برنامه روی این سرور به سرویس VPN جدیدتری نیاز دارد. همهٔ برنامه‌ها از VPN استفاده می‌کنند.",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "انتخاب برنامه روی Windows و macOS کار می‌کند. اینجا تونل‌سازی بخشی فقط بر اساس محدودهٔ نشانی کار می‌کند؛ همهٔ برنامه‌ها از VPN استفاده می‌کنند.",

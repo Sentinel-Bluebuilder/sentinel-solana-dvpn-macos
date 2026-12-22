@@ -133,7 +133,6 @@
   "Checking {done} of {total}.": "جارٍ التحقق من {done} من {total}.",
   "Checking…": "جارٍ التحقق…",
   "Choose a server": "اختيار خادم",
-  "Choose at least one app or address first.": "اختر تطبيقًا أو عنوانًا واحدًا على الأقل أولًا.",
   "Choose which address ranges use the VPN.": "اختر نطاقات العناوين التي تستخدم VPN.",
   "Choose which apps and addresses use the VPN.": "اختر التطبيقات والعناوين التي تستخدم VPN.",
   "Choose which apps and addresses use the VPN. Works with every server type.": "اختر التطبيقات والعناوين التي تستخدم VPN. يعمل مع كل أنواع الخوادم.",

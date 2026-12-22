@@ -133,7 +133,6 @@
   "Checking {done} of {total}.": "{done} von {total} wird geprüft.",
   "Checking…": "Wird geprüft…",
   "Choose a server": "Server wählen",
-  "Choose at least one app or address first.": "Wählen Sie zuerst mindestens eine App oder Adresse aus.",
   "Choose which address ranges use the VPN.": "Wählen Sie, welche Adressbereiche das VPN nutzen.",
   "Choose which apps and addresses use the VPN.": "Wählen Sie, welche Apps und Adressen das VPN nutzen.",
   "Choose which apps and addresses use the VPN. Works with every server type.": "Wählen Sie, welche Apps und Adressen das VPN nutzen. Funktioniert mit jedem Servertyp.",

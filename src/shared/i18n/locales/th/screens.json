@@ -133,7 +133,6 @@
   "Checking {done} of {total}.": "กำลังตรวจสอบ {done} จาก {total}",
   "Checking…": "กำลังตรวจสอบ…",
   "Choose a server": "เลือกเซิร์ฟเวอร์",
-  "Choose at least one app or address first.": "เลือกแอปหรือที่อยู่อย่างน้อยหนึ่งรายการก่อน",
   "Choose which address ranges use the VPN.": "เลือกช่วงที่อยู่ที่จะใช้ VPN",
   "Choose which apps and addresses use the VPN.": "เลือกแอปและที่อยู่ที่จะใช้ VPN",
   "Choose which apps and addresses use the VPN. Works with every server type.": "เลือกแอปและที่อยู่ที่จะใช้ VPN ใช้ได้กับเซิร์ฟเวอร์ทุกประเภท",

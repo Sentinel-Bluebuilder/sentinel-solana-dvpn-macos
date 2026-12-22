@@ -133,7 +133,6 @@
   "Checking {done} of {total}.": "Sinusuri ang {done} sa {total}.",
   "Checking…": "Sinusuri…",
   "Choose a server": "Pumili ng server",
-  "Choose at least one app or address first.": "Pumili muna ng kahit isang app o address.",
   "Choose which address ranges use the VPN.": "Piliin kung aling mga range ng address ang gagamit ng VPN.",
   "Choose which apps and addresses use the VPN.": "Piliin kung aling mga app at address ang gagamit ng VPN.",
   "Choose which apps and addresses use the VPN. Works with every server type.": "Piliin kung aling mga app at address ang gagamit ng VPN. Gumagana sa bawat uri ng server.",

@@ -42,6 +42,7 @@
   "Checking that traffic leaves through the server…": "正在檢查流量是否經由伺服器離開…",
   "Checking the connection…": "正在檢查連線…",
   "Checking the server's details…": "正在檢查伺服器的資訊…",
+  "Choose at least one app or address first.": "請先至少選擇一個應用程式或位址。",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "在此 Mac 上選擇應用程式需要更新版本的 VPN 服務。在那之前，分割通道只能按位址範圍工作；所有應用程式都使用 VPN。",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "在此伺服器上選擇應用程式需要更新版本的 VPN 服務。所有應用程式都使用 VPN。",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "選擇應用程式的功能在 Windows 和 macOS 上可用。此處分割通道只能按位址範圍工作；所有應用程式都使用 VPN。",

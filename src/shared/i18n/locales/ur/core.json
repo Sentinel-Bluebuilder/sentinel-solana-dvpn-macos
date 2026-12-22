@@ -46,6 +46,7 @@
   "Checking that traffic leaves through the server…": "چیک ہو رہا ہے کہ ٹریفک سرور کے ذریعے باہر جاتا ہے…",
   "Checking the connection…": "کنکشن کی جانچ ہو رہی ہے…",
   "Checking the server's details…": "سرور کی تفصیلات چیک ہو رہی ہیں…",
+  "Choose at least one app or address first.": "پہلے کم از کم ایک ایپ یا پتہ منتخب کریں۔",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "ایپس کے انتخاب کے لیے اس Mac پر نئی VPN سروس درکار ہے۔ تب تک اسپلٹ ٹنلنگ صرف پتوں کی رینج سے کام کرتی ہے؛ ہر ایپ VPN استعمال کرتی ہے۔",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "اس سرور پر ایپس کے انتخاب کے لیے نئی VPN سروس درکار ہے۔ ہر ایپ VPN استعمال کرتی ہے۔",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "ایپس کا انتخاب Windows اور macOS پر کام کرتا ہے۔ یہاں اسپلٹ ٹنلنگ صرف پتوں کی رینج سے کام کرتی ہے؛ ہر ایپ VPN استعمال کرتی ہے۔",

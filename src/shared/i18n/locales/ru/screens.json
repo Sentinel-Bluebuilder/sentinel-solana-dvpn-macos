@@ -133,7 +133,6 @@
   "Checking {done} of {total}.": "Проверка {done} из {total}.",
   "Checking…": "Проверка…",
   "Choose a server": "Выберите сервер",
-  "Choose at least one app or address first.": "Сначала выберите хотя бы одно приложение или один адрес.",
   "Choose which address ranges use the VPN.": "Выберите, какие диапазоны адресов используют VPN.",
   "Choose which apps and addresses use the VPN.": "Выберите, какие приложения и адреса используют VPN.",
   "Choose which apps and addresses use the VPN. Works with every server type.": "Выберите, какие приложения и адреса используют VPN. Работает с любым типом сервера.",

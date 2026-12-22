@@ -133,7 +133,6 @@
   "Checking {done} of {total}.": "{total}টির মধ্যে {done}টি যাচাই হচ্ছে।",
   "Checking…": "যাচাই হচ্ছে…",
   "Choose a server": "একটি সার্ভার বেছে নিন",
-  "Choose at least one app or address first.": "আগে অন্তত একটি অ্যাপ বা ঠিকানা বেছে নিন।",
   "Choose which address ranges use the VPN.": "কোন অ্যাড্রেস রেঞ্জ VPN ব্যবহার করবে তা বেছে নিন।",
   "Choose which apps and addresses use the VPN.": "কোন অ্যাপ ও অ্যাড্রেস VPN ব্যবহার করবে তা বেছে নিন।",
   "Choose which apps and addresses use the VPN. Works with every server type.": "কোন অ্যাপ ও অ্যাড্রেস VPN ব্যবহার করবে তা বেছে নিন। সব ধরনের সার্ভারে কাজ করে।",

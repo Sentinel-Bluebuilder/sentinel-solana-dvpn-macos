@@ -46,6 +46,7 @@
   "Checking that traffic leaves through the server…": "Memeriksa apakah lalu lintas keluar lewat server…",
   "Checking the connection…": "Memeriksa koneksi…",
   "Checking the server's details…": "Memeriksa detail server…",
+  "Choose at least one app or address first.": "Pilih dulu setidaknya satu aplikasi atau alamat.",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "Memilih aplikasi memerlukan layanan VPN yang lebih baru di Mac ini. Sampai saat itu split tunneling hanya bekerja menurut rentang alamat; setiap aplikasi memakai VPN.",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "Memilih aplikasi di server ini memerlukan layanan VPN yang lebih baru. Setiap aplikasi memakai VPN.",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "Memilih aplikasi berfungsi di Windows dan macOS. Di sini split tunneling hanya bekerja menurut rentang alamat; setiap aplikasi memakai VPN.",

@@ -42,6 +42,7 @@
   "Checking that traffic leaves through the server…": "ట్రాఫిక్ సర్వర్ ద్వారా బయటకు వెళ్తోందో తనిఖీ చేస్తోంది…",
   "Checking the connection…": "కనెక్షన్‌ను తనిఖీ చేస్తోంది…",
   "Checking the server's details…": "సర్వర్ వివరాలను తనిఖీ చేస్తోంది…",
+  "Choose at least one app or address first.": "ముందుగా కనీసం ఒక యాప్ లేదా చిరునామాను ఎంచుకోండి.",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "యాప్‌లను ఎంచుకోవడానికి ఈ Macలో కొత్త VPN సర్వీస్ అవసరం. అప్పటివరకు స్ప్లిట్ టన్నెలింగ్ అడ్రస్ పరిధుల ప్రకారం మాత్రమే పని చేస్తుంది; ప్రతి యాప్ VPNను వాడుతుంది.",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "ఈ సర్వర్‌లో యాప్‌లను ఎంచుకోవడానికి కొత్త VPN సర్వీస్ అవసరం. ప్రతి యాప్ VPNను వాడుతుంది.",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "యాప్‌లను ఎంచుకోవడం Windows, macOSలో పని చేస్తుంది. ఇక్కడ స్ప్లిట్ టన్నెలింగ్ అడ్రస్ పరిధుల ప్రకారం మాత్రమే పని చేస్తుంది; ప్రతి యాప్ VPNను వాడుతుంది.",

@@ -46,6 +46,7 @@
   "Checking that traffic leaves through the server…": "Es wird geprüft, ob der Datenverkehr über den Server hinausgeht…",
   "Checking the connection…": "Verbindung wird geprüft…",
   "Checking the server's details…": "Angaben des Servers werden geprüft…",
+  "Choose at least one app or address first.": "Wählen Sie zuerst mindestens eine App oder Adresse aus.",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "Die Auswahl von Apps braucht auf diesem Mac einen neueren VPN-Dienst. Bis dahin funktioniert Split-Tunneling nur nach Adressbereich; jede App nutzt das VPN.",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "Die Auswahl von Apps auf diesem Server braucht einen neueren VPN-Dienst. Jede App nutzt das VPN.",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "Die Auswahl von Apps funktioniert unter Windows und macOS. Hier funktioniert Split-Tunneling nur nach Adressbereich; jede App nutzt das VPN.",

@@ -133,7 +133,6 @@
   "Checking {done} of {total}.": "{total} में से {done} की जाँच हो रही है।",
   "Checking…": "जाँच हो रही है…",
   "Choose a server": "सर्वर चुनें",
-  "Choose at least one app or address first.": "पहले कम से कम एक ऐप या पता चुनें।",
   "Choose which address ranges use the VPN.": "चुनें कि कौन-सी एड्रेस रेंज वीपीएन इस्तेमाल करें।",
   "Choose which apps and addresses use the VPN.": "चुनें कि कौन-से ऐप्स और एड्रेस वीपीएन इस्तेमाल करें।",
   "Choose which apps and addresses use the VPN. Works with every server type.": "चुनें कि कौन-से ऐप्स और एड्रेस वीपीएन इस्तेमाल करें। हर तरह के सर्वर के साथ काम करता है।",

@@ -42,6 +42,7 @@
   "Checking that traffic leaves through the server…": "டிராஃபிக் சேவையகம் வழியாக வெளியேறுகிறதா என்று சரிபார்க்கிறது…",
   "Checking the connection…": "இணைப்பைச் சரிபார்க்கிறது…",
   "Checking the server's details…": "சேவையகத்தின் விவரங்களைச் சரிபார்க்கிறது…",
+  "Choose at least one app or address first.": "முதலில் குறைந்தது ஒரு செயலி அல்லது முகவரியைத் தேர்ந்தெடுக்கவும்.",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "ஆப்ஸைத் தேர்ந்தெடுக்க இந்த Mac-இல் புதிய VPN சேவை தேவை. அதுவரை ஸ்பிளிட் டனலிங் முகவரி வரம்பின்படி மட்டுமே வேலை செய்யும்; ஒவ்வொரு ஆப்பும் VPN-ஐப் பயன்படுத்தும்.",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "இந்தச் சேவையகத்தில் ஆப்ஸைத் தேர்ந்தெடுக்கப் புதிய VPN சேவை தேவை. ஒவ்வொரு ஆப்பும் VPN-ஐப் பயன்படுத்தும்.",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "ஆப்ஸைத் தேர்ந்தெடுப்பது Windows, macOS-இல் வேலை செய்யும். இங்கே ஸ்பிளிட் டனலிங் முகவரி வரம்பின்படி மட்டுமே வேலை செய்யும்; ஒவ்வொரு ஆப்பும் VPN-ஐப் பயன்படுத்தும்.",

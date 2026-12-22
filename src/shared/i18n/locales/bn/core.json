@@ -42,6 +42,7 @@
   "Checking that traffic leaves through the server…": "ট্রাফিক সার্ভার দিয়ে বের হচ্ছে কি না যাচাই হচ্ছে…",
   "Checking the connection…": "কানেকশন যাচাই হচ্ছে…",
   "Checking the server's details…": "সার্ভারের তথ্য যাচাই হচ্ছে…",
+  "Choose at least one app or address first.": "আগে অন্তত একটি অ্যাপ বা ঠিকানা বেছে নিন।",
   "Choosing apps needs a newer VPN service on this Mac. Until then split tunnelling works by address range only; every app uses the VPN.": "এই Mac-এ অ্যাপ বেছে নিতে আরও নতুন VPN পরিষেবা লাগবে। ততদিন স্প্লিট টানেলিং শুধু অ্যাড্রেস রেঞ্জ অনুযায়ী কাজ করে; সব অ্যাপ VPN ব্যবহার করে।",
   "Choosing apps on this server needs a newer VPN service. Every app uses the VPN.": "এই সার্ভারে অ্যাপ বেছে নিতে আরও নতুন VPN পরিষেবা লাগবে। সব অ্যাপ VPN ব্যবহার করে।",
   "Choosing apps works on Windows and macOS. Here split tunnelling works by address range only; every app uses the VPN.": "অ্যাপ বেছে নেওয়া Windows ও macOS-এ কাজ করে। এখানে স্প্লিট টানেলিং শুধু অ্যাড্রেস রেঞ্জ অনুযায়ী কাজ করে; সব অ্যাপ VPN ব্যবহার করে।",
