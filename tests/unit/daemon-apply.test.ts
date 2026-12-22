@@ -37,6 +37,9 @@ const { applyServiceSettings, applyRunning, releaseAfterRestart, APPLY_BUSY, APP
 
 const until = async (f: () => boolean): Promise<void> => { for (let i = 0; i < 50 && !f(); i++) await new Promise((r) => setTimeout(r, 2)); };
 
+/** An apply that should be refused: if it goes on instead, it is let through, so the test fails by its answer and not by a hang. */
+const answer = async (s: DaemonSettings): Promise<unknown> => { const p = applyServiceSettings(s); await until(() => release !== null); release?.(); return p; };
+
 describe('applyServiceSettings', () => {
   beforeEach(() => { applyCalls.length = 0; release = null; state.phase = 'idle'; state.session = null; endAfterServiceRestart.mockClear(); releaseKeptKillSwitch.mockClear(); checkLeftoverBlock.mockClear(); restarting.length = 0; elsewhere.applying = false; elsewhere.connecting = false; });
 
@@ -64,8 +67,9 @@ describe('applyServiceSettings', () => {
 
   it('two CLIs passed the first check together: the one that does not get the marker is refused, nothing restarts, the other marker stays', async () => {
     elsewhere.claimed = false;
-    expect(await applyServiceSettings({ ...SAVED, killSwitch: 'persist' })).toMatchObject({ ok: false, code: 'apply-busy', error: APPLY_BUSY() });
+    const said = await answer({ ...SAVED, killSwitch: 'persist' });
     elsewhere.claimed = true;
+    expect(said).toMatchObject({ ok: false, code: 'apply-busy', error: APPLY_BUSY() });
     expect(applyCalls).toHaveLength(0);
     expect(restarting).toHaveLength(0);
   });
@@ -74,7 +78,10 @@ describe('applyServiceSettings', () => {
     elsewhere.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ddv-apply-'));
     const lock = (pid: number): void => fs.writeFileSync(path.join(elsewhere.dir!, 'agent-up.lock'), JSON.stringify({ pid, at: Date.now() }));
     lock(process.ppid); // a process that lives and is not this one
-    expect(await applyServiceSettings({ ...SAVED, killSwitch: 'persist' })).toMatchObject({ ok: false, code: 'apply-while-connecting', error: APPLY_WHILE_CONNECTING() });
+    const said = await answer({ ...SAVED, killSwitch: 'persist' });
+    release = null;
+    if ((said as { ok: boolean }).ok) elsewhere.dir = null;
+    expect(said).toMatchObject({ ok: false, code: 'apply-while-connecting', error: APPLY_WHILE_CONNECTING() });
     expect(applyCalls).toHaveLength(0);
     lock(process.pid); // our own agent up never refuses itself
     const p = applyServiceSettings(SAVED);
