@@ -133,9 +133,16 @@ export async function probeNode(node: Pick<NodeRecord, 'address' | 'owner' | 'ur
   const target = parseUri(override ?? node.uri);
   if (!target) { out.error = "This server's listed address is not a valid URL"; return out; }
   if (!(await tcpReachable(target.host, target.port, Math.min(timeoutMs, 6000), publicOnly))) { out.error = 'Server is not reachable'; return out; }
-  let res;
+  let res: Awaited<ReturnType<typeof httpsRequest>>;
   try {
-    res = await httpsRequest(`${target.origin}/v1/metadata`, { timeoutMs, captureCert: true, publicOnly });
+    // A server answers only a few questions a second from one address (the app and the command line together can ask more)
+    // and says 429 "wait" to the rest. That server is alive: wait as it asks, 3 s at most, and ask again, twice at most.
+    for (let again = 0; ; again++) {
+      res = await httpsRequest(`${target.origin}/v1/metadata`, { timeoutMs, captureCert: true, publicOnly });
+      if (res.status !== 429 || again === 2) break;
+      const waitS = Math.min(Math.max(res.retryAfterS ?? 1, 1), 3);
+      await new Promise((done) => setTimeout(done, waitS * 1000));
+    }
   } catch (err) {
     out.error = `Server did not answer: ${(err as Error).message}`;
     return out;

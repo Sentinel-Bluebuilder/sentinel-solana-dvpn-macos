@@ -11,6 +11,8 @@ const st = vi.hoisted(() => ({
   payload: {} as Record<string, unknown>,
   signer: '',
   date: null as string | null,
+  busy: 0, // how many times the server answers 429 first
+  asked: 0,
   provider: null as null | { owner: string; uri: string },
 }));
 vi.mock('../../src/core/chain/accounts', () => ({
@@ -25,7 +27,7 @@ vi.mock('../../src/core/chain/accounts', () => ({
 vi.mock('../../src/core/nodes/nodeapi', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   verifySignedMetadata: () => true,
-  httpsRequest: async () => ({ status: 200, latencyMs: 5, date: st.date, text: JSON.stringify({ payload: st.payload, signer: st.signer }), certSha256: 'ab', json: { payload: st.payload, signer: st.signer } }) // C31-1: the text is the body; claims are read from it,
+  httpsRequest: async () => (st.asked++, st.busy-- > 0) ? ({ status: 429, latencyMs: 5, date: null, retryAfterS: 1, text: '{}', certSha256: 'ab', json: {} }) : ({ status: 200, latencyMs: 5, date: st.date, text: JSON.stringify({ payload: st.payload, signer: st.signer }), certSha256: 'ab', json: { payload: st.payload, signer: st.signer } }) // C31-1: the text is the body; claims are read from it,
 }));
 const { probeNode } = await import('../../src/core/nodes/discovery');
 const { providerApi } = await import('../../src/core/plans/plans');
@@ -43,7 +45,7 @@ beforeAll(async () => {
   uri = `https://127.0.0.1:${(server.address() as net.AddressInfo).port}`;
 });
 afterAll(() => { server.close(); });
-beforeEach(() => { st.auth = 'yes'; st.authCalls = []; });
+beforeEach(() => { st.auth = 'yes'; st.authCalls = []; st.busy = 0; st.asked = 0; });
 
 const nodePayload = (signer: string, operatorField = signer) => {
   st.signer = signer;
@@ -59,6 +61,26 @@ describe('probeNode clock', () => {
     expect(Math.abs((await probe()).clockSkewS! - 60)).toBeLessThanOrEqual(2);
     st.date = null;
     expect((await probe()).clockSkewS).toBeNull();
+  });
+});
+
+describe('probeNode and a server that says "wait" (429)', () => {
+  it('asks again after the wait and finds the server usable', async () => {
+    nodePayload(owner);
+    st.busy = 1;
+    const from = Date.now(), r = await probe();
+    expect(r.error).toBeNull();
+    expect(r.ok).toBe(true);
+    expect(st.asked).toBe(2);
+    expect(Date.now() - from).toBeGreaterThanOrEqual(950);
+  });
+  it('gives up after three answers of 429 and says so', async () => {
+    nodePayload(owner);
+    st.busy = 9;
+    const r = await probe();
+    expect(r.ok).toBe(false);
+    expect(r.error).toBe('Server answered HTTP 429');
+    expect(st.asked).toBe(3);
   });
 });
 

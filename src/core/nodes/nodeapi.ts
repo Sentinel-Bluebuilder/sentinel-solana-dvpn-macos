@@ -161,6 +161,8 @@ export interface HttpsResult {
   latencyMs: number;
   /** The server's own time (its Date header), or null. */
   date?: string | null;
+  /** Seconds the server asks us to wait (its Retry-After header, sent with 429), or null. */
+  retryAfterS?: number | null;
 }
 
 /** Audit U-4: most a server's answer may be (signed metadata is a few kB). More is cut off, so no server can fill memory. */
@@ -221,7 +223,7 @@ export function httpsRequest(url: string, opts: { method?: string; pinSha256?: s
         } catch (err) {
           console.warn(`[nodeapi] ${u.host}${u.pathname}: body is not JSON (${(err as Error).message})`);
         }
-        resolve({ status: res.statusCode ?? 0, text, json, certSha256, latencyMs: Date.now() - started, date: res.headers.date ?? null });
+        resolve({ status: res.statusCode ?? 0, text, json, certSha256, latencyMs: Date.now() - started, date: res.headers.date ?? null, retryAfterS: /^\d+$/.test(res.headers['retry-after'] ?? '') ? Number(res.headers['retry-after']) : null });
       }, reject);
     });
     req.on('socket', (socket) => {
