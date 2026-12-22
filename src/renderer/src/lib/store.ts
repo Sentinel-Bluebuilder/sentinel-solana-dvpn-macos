@@ -103,7 +103,8 @@ export async function call<T = unknown>(channel: IpcChannel, payload?: unknown, 
   if (r && typeof r === 'object' && 'ok' in (r as object)) {
     const res = r as Result<T>;
     if (!res.ok) {
-      if (!quiet) useApp.getState().toast('error', res.error ?? tr('Something went wrong.'));
+      // A file window that the person closed is a choice, not a fault: no red note.
+      if (!quiet && res.code !== 'picker-closed') useApp.getState().toast('error', res.error ?? tr('Something went wrong.'));
       throw Object.assign(new Error(res.error ?? 'failed'), { code: res.code, action: res.action });
     }
     return res.data as T;

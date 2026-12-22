@@ -133,6 +133,7 @@
   "Checking {done} of {total}.": "Menyemak {done} daripada {total}.",
   "Checking…": "Menyemak…",
   "Choose a server": "Pilih pelayan",
+  "Choose at least one app or address first.": "Pilih sekurang-kurangnya satu aplikasi atau alamat dahulu.",
   "Choose which address ranges use the VPN.": "Pilih julat alamat yang menggunakan VPN.",
   "Choose which apps and addresses use the VPN.": "Pilih apl dan alamat yang menggunakan VPN.",
   "Choose which apps and addresses use the VPN. Works with every server type.": "Pilih apl dan alamat yang menggunakan VPN. Berfungsi dengan setiap jenis pelayan.",

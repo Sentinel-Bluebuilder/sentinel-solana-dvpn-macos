@@ -188,7 +188,7 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
     const testPath = uiSmokeEnv(app.isPackaged) ? process.env.DVPN_UI_SAVE_PATH : undefined; // K-M4-5: a release build ignores it
     const r = testPath ? { canceled: false, filePath: testPath }
       : await (win ? dialog.showSaveDialog(win, { defaultPath: 'devnet-dvpn-history.csv' }) : dialog.showSaveDialog({ defaultPath: 'devnet-dvpn-history.csv' }));
-    if (r.canceled || !r.filePath) return { ok: false, code: 'cancelled', error: 'Cancelled.' };
+    if (r.canceled || !r.filePath) return { ok: false, code: 'picker-closed', error: 'Cancelled.' };
     fs.writeFileSync(r.filePath, historyCsv(), 'utf8');
     return ok(r.filePath);
   },
@@ -211,7 +211,7 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
     // pick into the path dvpnd matches (case-sensitive; macOS: the bundle's executable).
     const opts = { title: tr('Choose an app'), properties: ['openFile' as const], ...APP_PICK_DIALOG };
     const r = await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts));
-    if (r.canceled || !r.filePaths[0]) return { ok: false, code: 'cancelled', error: 'Cancelled.' };
+    if (r.canceled || !r.filePaths[0]) return { ok: false, code: 'picker-closed', error: 'Cancelled.' };
     const picked = await resolvePickedApp(r.filePaths[0]);
     return 'path' in picked ? ok(picked.path) : { ok: false, code: picked.code, error: picked.error };
   },
@@ -226,7 +226,7 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
     const testPath = uiSmokeEnv(app.isPackaged) ? process.env.DVPN_UI_OPEN_PATH : undefined; // K-M4-5: a release build ignores it
     const r = testPath ? { canceled: false, filePaths: [testPath] }
       : await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts));
-    if (r.canceled || !r.filePaths[0]) return { ok: false, code: 'cancelled', error: 'Cancelled.' };
+    if (r.canceled || !r.filePaths[0]) return { ok: false, code: 'picker-closed', error: 'Cancelled.' };
     if (fs.statSync(r.filePaths[0]).size > 4096) return { ok: false, code: 'invalid', error: tr('That file is too large to be a key file.') };
     const res = importWallet(fs.readFileSync(r.filePaths[0], 'utf8'));
     refreshNow();

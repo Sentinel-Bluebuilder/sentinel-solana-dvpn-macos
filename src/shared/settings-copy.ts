@@ -9,3 +9,12 @@ export const EMPTY_SETTINGS_COPY = 'The copy of the VPN service settings this ap
 export function unreadableSettingsCopy(empty: boolean | undefined): string {
   return empty ? EMPTY_SETTINGS_COPY : tr('The VPN service settings can\'t be read yet. Install the service first.');
 }
+
+/** What the Split tunnelling page says when its choices cannot be applied. Nothing chosen yet is said in the words of the
+ *  page; every other reason comes from the check of the settings, which already is a whole sentence. */
+export function splitInvalidText(split: { mode: string; apps: string[]; routes: string[] }, reason: string | null): string | undefined {
+  if (!reason) return undefined;
+  if (split.mode !== 'off' && !split.apps.length && !split.routes.length) return tr('Choose at least one app or address first.');
+  const text = reason.replace(/^split /, '').replace(/^./, (c) => c.toUpperCase());
+  return /[.!?。؟।]$/.test(text) ? text : `${text}.`;
+}

@@ -133,6 +133,7 @@
   "Checking {done} of {total}.": "正在检查 {done} / {total}。",
   "Checking…": "正在检查…",
   "Choose a server": "选择服务器",
+  "Choose at least one app or address first.": "请先至少选择一个应用或地址。",
   "Choose which address ranges use the VPN.": "选择哪些地址范围使用 VPN。",
   "Choose which apps and addresses use the VPN.": "选择哪些应用和地址使用 VPN。",
   "Choose which apps and addresses use the VPN. Works with every server type.": "选择哪些应用和地址使用 VPN。适用于所有服务器类型。",

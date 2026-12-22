@@ -133,6 +133,7 @@
   "Checking {done} of {total}.": "{total}-இல் {done} சரிபார்க்கிறது.",
   "Checking…": "சரிபார்க்கிறது…",
   "Choose a server": "ஒரு சேவையகத்தைத் தேர்ந்தெடு",
+  "Choose at least one app or address first.": "முதலில் குறைந்தது ஒரு செயலி அல்லது முகவரியைத் தேர்ந்தெடுக்கவும்.",
   "Choose which address ranges use the VPN.": "எந்த முகவரி வரம்புகள் VPN-ஐப் பயன்படுத்தும் என்பதைத் தேர்ந்தெடுக்கவும்.",
   "Choose which apps and addresses use the VPN.": "எந்த ஆப்ஸும் முகவரிகளும் VPN-ஐப் பயன்படுத்தும் என்பதைத் தேர்ந்தெடுக்கவும்.",
   "Choose which apps and addresses use the VPN. Works with every server type.": "எந்த ஆப்ஸும் முகவரிகளும் VPN-ஐப் பயன்படுத்தும் என்பதைத் தேர்ந்தெடுக்கவும். எல்லா சேவையக வகைகளுடனும் வேலை செய்யும்.",

@@ -253,7 +253,7 @@ function WalletStep({ onCreated }: { onCreated: (phrase: string) => void }) {
         <button className="text-sm text-accent-ink underline-offset-2 hover:underline" data-import-keyfile disabled={busy} onClick={async () => {
           setBusy(true);
           setFailed(null);
-          try { await call(window.api.IPC.WALLET_IMPORT_FILE, undefined, { quiet: true }); } catch (err) { if ((err as { code?: string }).code !== 'cancelled') setFailed(failText(err, 'That key file could not be imported.')); } finally { setBusy(false); }
+          try { await call(window.api.IPC.WALLET_IMPORT_FILE, undefined, { quiet: true }); } catch (err) { if ((err as { code?: string }).code !== 'picker-closed') setFailed(failText(err, 'That key file could not be imported.')); } finally { setBusy(false); }
         }}>{tr('Import a key file (devnet test wallet)…')}</button>
         <p className="mt-1 text-meta text-fg-muted">{keyFileLine()}</p>
       </div>

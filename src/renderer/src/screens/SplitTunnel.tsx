@@ -18,6 +18,7 @@ import { onAndroid, osPick, rendererPlatform } from '../lib/platform';
 import type { AppSettings, AppSnapshot } from '../../../shared/types';
 import { AndroidSplit } from './android/SplitTunnelAndroid';
 import { shownMessage, tr } from '../../../shared/i18n';
+import { splitInvalidText } from '../../../shared/settings-copy';
 import { trJsx } from '../lib/tr-jsx';
 
 /** The measured line under the lanes: one whole sentence per case, the addresses as marked parts. */
@@ -123,7 +124,7 @@ function DesktopSplitTunnel({ snap }: { snap: AppSnapshot }) {
   // DVPN-LINUX KSM13: without a platform the check read process.platform, which the renderer does not have
   // ("Process is not defined." blocked every Apply on the Split page).
   try { validateSplit(split, rendererPlatform()); } catch (err) { invalid = shownMessage(err); }
-  const invalidText = invalid ? `${invalid.replace(/^split /, '').replace(/^./, (c) => c.toUpperCase())}.` : undefined;
+  const invalidText = splitInvalidText(split, invalid);
   // UI-114: a proxy switch or browser that did not work is said next to it.
   const [proxyError, setProxyError] = useState('');
   const proxyDo = async (channel: Parameters<typeof call>[0], payload: unknown, fallback: string): Promise<void> => {

@@ -133,6 +133,7 @@
   "Checking {done} of {total}.": "Memeriksa {done} dari {total}.",
   "Checking…": "Memeriksa…",
   "Choose a server": "Pilih server",
+  "Choose at least one app or address first.": "Pilih dulu setidaknya satu aplikasi atau alamat.",
   "Choose which address ranges use the VPN.": "Pilih rentang alamat mana yang memakai VPN.",
   "Choose which apps and addresses use the VPN.": "Pilih aplikasi dan alamat mana yang memakai VPN.",
   "Choose which apps and addresses use the VPN. Works with every server type.": "Pilih aplikasi dan alamat mana yang memakai VPN. Berfungsi dengan setiap jenis server.",
