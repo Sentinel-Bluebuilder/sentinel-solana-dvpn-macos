@@ -1713,7 +1713,9 @@ export async function restoreNetwork(retried = false): Promise<Result> {
       const svc = await startServiceIfStopped();
       log.info('restore network: service start', { svc });
       const comesBack = svc === 'started' || svc === 'running' || (svc === 'no-right' && process.platform !== 'win32');
-      if (comesBack && (await waitForDaemon(SERVICE_WAIT_MS, daemonInfo)).reachable) return restoreNetwork(true);
+      // L14: right after Windows started, a service that was just started needed longer than 30 s (run 51199400782).
+      const maxMs = svc === 'started' ? 3 * SERVICE_WAIT_MS : SERVICE_WAIT_MS;
+      if (comesBack && (await whileWatched(() => waitForDaemon(maxMs, daemonInfo))).reachable) return restoreNetwork(true);
     }
     return { ok: false, error: tr('The VPN service is not answering. {osWord}, then press Restore network again.', { osWord: osWord('restartService', process.platform) }), code: 'daemon-unavailable' };
   }

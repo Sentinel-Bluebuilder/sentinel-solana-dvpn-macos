@@ -9,6 +9,7 @@ const st = vi.hoisted(() => ({
   up: false,
   reachable: [] as boolean[],
   starts: 0,
+  waits: [] as number[], // how long each wait for the service may take
   sweeps: 0, // RC9 PF-DEAD: root sweeps run while the daemon is down
   stops: 0, // RC9 PF-DEAD-2: StopSession calls (the release of a kill switch the respawned daemon re-applied)
   state: { session: null as unknown, conn: { phase: 'idle' } as Record<string, unknown>, lastConnectError: null as unknown },
@@ -27,7 +28,7 @@ vi.mock('../../src/main/daemon/manager', () => ({
   daemonInfo: () => ({ reachable: false }),
   startServiceIfStopped: async () => { st.starts += 1; if (st.svc === 'started') st.up = true; return st.svc; },
 }));
-vi.mock('../../src/main/services/daemon-wait', () => ({ SERVICE_WAIT_MS: 1, waitForDaemon: async () => ({ reachable: st.reachable.shift() ?? false, device: 'Dev', networkOk: true }) }));
+vi.mock('../../src/main/services/daemon-wait', () => ({ SERVICE_WAIT_MS: 1, waitForDaemon: async (maxMs: number) => (st.waits.push(maxMs), { reachable: st.reachable.shift() ?? false, device: 'Dev', networkOk: true }) }));
 vi.mock('../../src/main/wallet/vault', () => ({ ownerAddress: () => 'Owner' }));
 vi.mock('../../src/main/services/connect-checks', () => ({
   preflight: async () => null, reusableChannel: async () => null, prepayCost: () => '1',
@@ -50,7 +51,7 @@ vi.mock('../../src/main/services/net-settle', () => ({ waitForDirectPath: async 
 
 const { restoreNetwork } = await import('../../src/main/services/connection');
 
-beforeEach(() => { st.state = { session: null, conn: { phase: 'idle' }, lastConnectError: null }; st.reachable = []; st.starts = 0; st.sweeps = 0; st.stops = 0; st.up = false; });
+beforeEach(() => { st.state = { session: null, conn: { phase: 'idle' }, lastConnectError: null }; st.reachable = []; st.starts = 0; st.waits = []; st.sweeps = 0; st.stops = 0; st.up = false; });
 
 describe('restore network when the VPN service is down', () => {
   it('stopped service: started, waited for, restore runs again and succeeds', async () => {
@@ -68,6 +69,15 @@ describe('restore network when the VPN service is down', () => {
     expect(r.code).toBe('daemon-unavailable');
     // The OS's own words (Restart Windows / Restart the Mac / Restart the computer): osWord, all-OS port.
     expect(r.error).toContain(osWord('restartService', process.platform));
+  });
+
+  it('L14: a service started just now gets three times as long as one that was running (Windows still starting)', async () => {
+    st.svc = 'started'; st.reachable = [true];
+    await restoreNetwork();
+    expect(st.waits).toEqual([3]);
+    st.waits = []; st.svc = 'running'; st.up = false; st.reachable = [false];
+    await restoreNetwork();
+    expect(st.waits).toEqual([1]);
   });
 
   it('started but never answers: restart text, no loop', async () => {
