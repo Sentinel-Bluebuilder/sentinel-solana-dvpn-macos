@@ -25,7 +25,8 @@ import { ensureDevicePermission, serviceSwitchPending } from './wallet';
 import { RELOGIN_COPY } from '../../core/daemon/link-copy';
 import { applyMarkerFresh, beginServiceTransition, onTransitionBegan, onTransitionSettled, RESTARTING_COPY, serviceInTransition } from './service-transition';
 import { patch, setRedialFollow, setSplitInEffect, setWholeDeviceInEffect, snapshot, toast } from '../app-state';
-import { recordStart, recordEnd, closeEndedHistory } from './history';
+import { countryOf, recordStart, recordEnd, closeEndedHistory } from './history';
+import { heldReconnectOn, heldRunWanted, keepReconnecting, retriesAfter, stopHeldReconnect } from './held-reconnect';
 import { claimForReuse, readSettlements, settleChannelSoon, settlesOnEnd } from './settlement';
 import { clearSystemProxy, setSystemProxy } from '../system/proxy';
 import { log } from '../logger';
@@ -494,6 +495,9 @@ export async function connect(req: ConnectRequest, hooks: ConnectHooks = {}): Pr
   if (req.confirmed !== true) return { ok: false, error: tr('Confirm the cost first.'), code: 'not-confirmed' };
   if (req.purpose === 'test') return testConnect(req, hooks);
   if (testSessionActive()) return fail(tr('A server test is running and uses the VPN service. Stop the test first, or wait for it to finish.'), 'test-running', null, req.node);
+  await stopHeldReconnect('connect'); // L7: a try of the app's own may just have brought this very server back
+  const back = snapshot().session;
+  if (back && back.node === req.node && !req.switch && heldBack === back.id) return { ok: true, data: back };
   // UI-007/UI-012: the Connect screen shows the server from the first stage, before a session exists.
   // UI-188 (owner's laptop): the old failure stayed on screen for a moment after the next Connect, because the
   // first patch that cleared it (Checking the server…) came only after a server lookup on the chain. It is
@@ -814,6 +818,7 @@ async function sessionStarted(s: DaemonSession, country: string): Promise<Result
  */
 export async function cancelConnect(): Promise<void> {
   cancelled = true;
+  void stopHeldReconnect('end');
   if (snapshot().session) return;
   try {
     await daemon().stopSession('');
@@ -1057,9 +1062,11 @@ function ended(live: LiveSession | null, reason: string, opts: { holdDisconnecti
   const ks = getDaemonSettings().settings.killSwitch;
   const android = isAndroid();
   const dropped = unexpected && !settingsChange && !opts.holdDisconnecting;
-  lastEndCopy = dropped ? copy : null; // carried across a service restart to the settle check (Mac T3 r2: lost)
+  const again = dropped && !android && ks === 'persist' && !!live?.channel && heldReconnectOn() && retriesAfter(reason);
+  const heldCopy = again ? { ...copy, message: `${copy.message} ${tr('The app keeps trying to reconnect.')}` } : copy;
+  lastEndCopy = dropped ? heldCopy : null; // carried across a service restart to the settle check (Mac T3 r2: lost)
   transitionHeldId = null;
-  const heldView = endedHeldView(android, android ? ks !== 'off' : ks === 'persist', dropped, copy);
+  const heldView = endedHeldView(android, android ? ks !== 'off' : ks === 'persist', dropped, heldCopy);
   // disconnect() keeps "Disconnecting…" until the daemon list and direct internet confirm (W5d-b)
   patch({ session: null, conn: heldView ?? viewFor(opts.holdDisconnecting ? 'disconnecting' : 'idle'), lastCloseMessage: copy });
   // AND-34 KSM13 blk x ks-off: a held view is a blocked view this module put up, so a later check (after a kill
@@ -1069,12 +1076,13 @@ function ended(live: LiveSession | null, reason: string, opts: { holdDisconnecti
   if (heldView && !android) {
     // Agent M Mac T3/T4 r2: 5-10 s of "Not connected" over a held block before the probe answered. The held view
     // goes up at once (with its reason); the check below only takes it down if the internet answers.
-    setTimeout(() => { void checkLeftoverBlock(copy).catch((err) => log.warn('block check after an unexpected end failed', { err: (err as Error).message })); }, 3000);
+    setTimeout(() => { void checkLeftoverBlock(heldCopy).catch((err) => log.warn('block check after an unexpected end failed', { err: (err as Error).message })); }, 3000);
   }
   // The CLI leaves its deposit open on purpose (a reconnect reuses it; it prints the settle hint).
   // A CLI session the open app picked up must not be start-closed later (the Android app grid F9.2), and a
   // "switching servers" end queues none (Q0411: switching back reuses the deposit).
   if (live?.channel && !foreign.delete(live.id) && settlesOnEnd(reason)) settleChannelSoon(live.channel);
+  if (again && live) reconnectHeld(live, copy);
   // Awaited by disconnect(): the CLI exits right after, and a restore still running was lost
   // (the macOS app matrix: the SOCKS proxy stayed set after every V2Ray/Xray CLI disconnect).
   const proxyBack = clearSystemProxy().catch((err) => log.warn('system proxy restore after the session ended failed', { err: (err as Error).message }));
@@ -1087,6 +1095,50 @@ function ended(live: LiveSession | null, reason: string, opts: { holdDisconnecti
     setTimeout(() => { void checkLeftoverBlock(copy).catch((err) => log.warn('leftover-block check after an unexpected end failed', { err: (err as Error).message })); }, 3000);
   }
   return proxyBack;
+}
+
+/** The session that a try of the app's own brought back (L7). */
+let heldBack: string | null = null;
+
+/** L7: the service gave up under the kill switch. Ask it again for the same server and deposit until it holds. */
+function reconnectHeld(live: LiveSession, copy: Copy): void {
+  const channel = live.channel;
+  const mode = snapshot().settlements?.find((x) => x.channel === channel)?.mode;
+  const country = countryOf(live.id);
+  const held = (): boolean => {
+    const s = snapshot();
+    return !s.session && s.conn.phase === 'error' && !!s.conn.restoreNetwork && !s.connectTarget && !disconnectRunning
+      && getDaemonSettings().settings.killSwitch === 'persist';
+  };
+  void keepReconnecting({
+    node: live.node,
+    held,
+    start: async (id) => {
+      if (!claimForReuse(channel)) return false;
+      let s: DaemonSession;
+      try {
+        s = await daemon().startSession(live.node, { channel }, mode === undefined ? undefined : mode === MODE_STREAM ? 'per_hour' : 'per_gb');
+      } catch (err) {
+        settleChannelSoon(channel); // a per-hour deposit is refunded as before when nothing uses it
+        throw err;
+      }
+      if (!heldRunWanted(id)) {
+        log.info('reconnected after the user had ended it; stopping it', { id: s.id });
+        await daemon().stopSession(s.id);
+        settleChannelSoon(channel);
+        return true;
+      }
+      heldBack = s.id;
+      if (snapshot().session?.id !== s.id) await sessionStarted(s, country);
+      return true;
+    },
+    gaveUp: () => {
+      if (!held()) return;
+      lastEndCopy = copy;
+      const view = endedHeldView(false, true, true, copy);
+      if (view) patch({ conn: view });
+    },
+  }).catch((err: unknown) => log.warn('reconnecting under the kill switch stopped', { err: (err as Error).message }));
 }
 
 /**
@@ -1158,6 +1210,7 @@ async function directBack(opts: { keepKillSwitch?: boolean }): Promise<void> {
 /** User Disconnect: stop, then queue settlement of that channel (F12). keepKillSwitch: a server switch (gap #67). */
 export async function disconnect(opts: { keepKillSwitch?: boolean; purpose?: 'test' } = {}): Promise<Result> {
   if (opts.purpose === 'test') return testDisconnect();
+  void stopHeldReconnect('end');
   const live = snapshot().session;
   if (!live && !opts.keepKillSwitch) {
     // DC1: a connect still running in another process (the CLI) is stopped, not ignored.
@@ -1668,6 +1721,7 @@ async function sweepAfterDeadDaemon(): Promise<void> {
 
 /** "Restore network": stop whatever the daemon holds so it releases kill switch + DNS (F14.3). */
 export async function restoreNetwork(retried = false): Promise<Result> {
+  void stopHeldReconnect('end');
   try {
     const list = await daemon().listSessions();
     for (const s of list) {

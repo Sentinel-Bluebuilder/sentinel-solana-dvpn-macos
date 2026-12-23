@@ -8,6 +8,7 @@ import { initRuntime, APP_DIR_NAME } from './runtime';
 import { safeStorageKeyStore } from './wallet/electron-keystore';
 import { attachGlobalHandlers, log } from './logger';
 import { registerIpc } from './ipc';
+import { enableHeldReconnect } from './services/held-reconnect';
 import { startDaemonLink, stopDaemonLink, onDaemonChange, serviceStaleNames, daemonInfo, setLinkWatching } from './daemon/manager';
 import { startScheduler, stopScheduler, setHidden } from './scheduler';
 import { adoptRunningSession, checkLeftoverBlock, disconnect, showBlockWhileServiceStarts } from './services/connection';
@@ -202,6 +203,7 @@ app.whenReady().then(async () => {
     onDaemonChange(() => loginItem('daemon change')); // the kill switch changes by an Apply, which restarts the service
     setInterval(() => loginItem('tick'), LOGIN_ITEM_TICK_MS).unref();
   }
+  enableHeldReconnect();
   startDaemonLink();
   // After the daemon link settles: adopt its session, else look for a leftover block (F14.3).
   // Owner 2026-11-13: a block found while the app starts (a restart while connected) brings the window up and says why.

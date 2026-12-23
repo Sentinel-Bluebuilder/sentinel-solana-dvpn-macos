@@ -53,6 +53,9 @@ export function recordStart(s: LiveSession, country = ''): void {
   save(list);
 }
 
+/** The country a session was recorded with, '' = not known. */
+export function countryOf(id: string): string { return allHistory().find((h) => h.id === id)?.country ?? ''; }
+
 export function recordEnd(s: LiveSession, reason: string): void {
   const list = allHistory();
   const h = list.find((x) => x.id === s.id);
