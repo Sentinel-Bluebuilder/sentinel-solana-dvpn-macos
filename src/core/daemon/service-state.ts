@@ -110,6 +110,14 @@ export function serviceState(f: ServiceFacts): ServiceState {
   return f.link === 'absent' ? 'stopped' : 'link-broken';
 }
 
+/** The system itself said that the service is not installed or does not run. `serviceState` also calls a missing socket
+ *  "stopped" before the system has answered; that guess is not enough to rule out a running session. */
+export function serviceIsOff(f: ServiceFacts): boolean {
+  if (f.installed !== false && f.running !== false) return false;
+  const s = serviceState(f);
+  return s === 'not-installed' || s === 'stopped';
+}
+
 export interface ServiceView {
   state: ServiceState;
   /** Short heading (status card, Diagnostics row, banner title). */

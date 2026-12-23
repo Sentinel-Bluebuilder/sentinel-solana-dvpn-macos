@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { patchToml, readToml, validateSplit } from '../../src/core/daemon/config';
 import { normalizeRoute } from '../../src/core/split/apps';
+import { serviceIsOff, serviceState, type ServiceFacts } from '../../src/core/daemon/service-state';
 
 const src = (f: string): string => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const OBRIEN = "C:\\Users\\O'Brien\\AppData\\app.exe";
@@ -30,6 +31,20 @@ describe('the command line asks before it acts', () => {
     expect(ready).toBeGreaterThan(link);
     expect(act).toBeGreaterThan(ready);
     expect(s.indexOf('stopDaemonLink();', act)).toBeGreaterThan(act);
+  });
+  it('device revoke takes the service for off only when the system says so', () => {
+    const silent: ServiceFacts = { answered: false, networkOk: null, transition: false, installed: null, running: null, link: 'absent', startedAgoMs: null };
+    expect(serviceState(silent)).toBe('stopped'); // the guess before the system has answered
+    expect(serviceIsOff(silent)).toBe(false);
+    expect(serviceIsOff({ ...silent, installed: true, running: true })).toBe(false); // it runs, only its socket is not seen
+    expect(serviceIsOff({ ...silent, installed: true, running: false, startPending: true })).toBe(false);
+    expect(serviceIsOff({ ...silent, installed: true, running: false, transition: true })).toBe(false);
+    // control: really off, or not installed
+    expect(serviceIsOff({ ...silent, installed: true, running: false })).toBe(true);
+    expect(serviceIsOff({ ...silent, installed: false, running: false })).toBe(true);
+    const s = src('src/cli/commands.ts');
+    const at = s.indexOf('Remove spending permission for device ${d.device}.');
+    expect(s.slice(at, s.indexOf('await revokeDeviceAccess();', at))).toContain('if (!daemonInfo().reachable && !serviceIsOff(serviceFacts())) {');
   });
   it('daemon doctor says when the service does not answer', () => {
     expect(src('src/cli/daemon-cmd.ts')).toMatch(/!daemonInfo\(\)\.reachable\) \{\n\s+const v = serviceNow\(\);\n\s+rows\.unshift\(\{ name: 'service', ok: false/);

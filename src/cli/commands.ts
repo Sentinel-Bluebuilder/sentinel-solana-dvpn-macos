@@ -25,8 +25,9 @@ import { clearSystemProxy } from '../main/system/proxy';
 import { readSettlements, runSettlement, withdraw } from '../main/services/settlement';
 import { refreshPlans, refreshSubscriptions, roster, subscribe, closeSub } from '../main/services/plans';
 import { recentNodes, fundChannel, withChainStatus } from '../main/services/activity';
-import { daemon, daemonInfo, registerDevice, detectDevice, deviceRecord, deviceHomeGone, startServiceIfStopped, discardHalfFinishedSetup, serviceOwner, installService, serviceHoldsDevice, serviceNow, startDaemonLink, stopDaemonLink, daemonReady } from '../main/daemon/manager';
+import { daemon, daemonInfo, registerDevice, detectDevice, deviceRecord, deviceHomeGone, startServiceIfStopped, discardHalfFinishedSetup, serviceOwner, installService, serviceHoldsDevice, serviceFacts, startDaemonLink, stopDaemonLink, daemonReady } from '../main/daemon/manager';
 import { DaemonError } from '../core/daemon/client';
+import { serviceIsOff } from '../core/daemon/service-state';
 import { getDaemonSettings } from '../main/daemon/settings';
 import { getSettings } from '../main/system/settings';
 import { createWallet, importWallet, logout, ownerAddress, ownerSigner, noWallet } from '../main/wallet/vault';
@@ -298,9 +299,9 @@ const device: Cmd = async (a, o) => {
     let r: Awaited<ReturnType<typeof revokeDeviceAccess>>;
     try {
       await daemonReady();
-      // Whether the service is stopped is read a moment after the link failed.
-      for (let i = 0; i < 15 && !daemonInfo().reachable && !['not-installed', 'stopped'].includes(serviceNow().state); i++) await new Promise((r2) => setTimeout(r2, 200));
-      if (!daemonInfo().reachable && serviceNow().state !== 'not-installed' && serviceNow().state !== 'stopped') {
+      // The system says a moment after the link failed whether the service is stopped; until then "stopped" is a guess.
+      for (let i = 0; i < 15 && !daemonInfo().reachable && !serviceIsOff(serviceFacts()); i++) await new Promise((r2) => setTimeout(r2, 200));
+      if (!daemonInfo().reachable && !serviceIsOff(serviceFacts())) {
         throw cliErr('service-busy', `${CLI_NAME} daemon doctor`, 'The VPN service does not answer, so a running session cannot be ruled out. Nothing was removed.');
       }
       r = await revokeDeviceAccess();
