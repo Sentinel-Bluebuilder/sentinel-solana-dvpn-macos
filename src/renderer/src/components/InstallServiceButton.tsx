@@ -28,7 +28,7 @@ export function InstallServiceButton({ className = 'btn-primary btn-sm', label }
         const r = (await call(window.api.IPC.DAEMON_INIT, { step: 'install' })) as { relogin?: boolean } | undefined;
         if (r?.relogin) { setState('relogin'); return; }
         // Android: "install" starts the bundled engine again (nothing to install).
-        useApp.getState().toast('success', osPick({ android: 'VPN service started.' }, 'VPN service installed.'));
+        useApp.getState().toast('success', osPick({ android: tr('VPN service started.') }, tr('VPN service installed.')));
         setState('done');
       } catch (err) {
         console.warn('service install failed', err);

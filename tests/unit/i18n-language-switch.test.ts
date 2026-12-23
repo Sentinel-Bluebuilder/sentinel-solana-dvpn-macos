@@ -3,17 +3,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const st = vi.hoisted(() => ({ language: 'es', listeners: [] as Array<(s: { language: string }) => void>, patches: [] as Array<Record<string, unknown>> }));
+const st = vi.hoisted(() => ({ language: 'es', conn: { phase: 'idle', title: 'Not connected', canConnect: true } as Record<string, unknown>, closed: null as null | { message: string }, listeners: [] as Array<(s: { language: string }) => void>, patches: [] as Array<Record<string, unknown>> }));
 vi.mock('../../src/main/system/settings', () => ({
   getSettings: () => ({ language: st.language }),
   onSettingsChanged: (fn: (s: { language: string }) => void) => { st.listeners.push(fn); return () => {}; },
 }));
-vi.mock('../../src/main/app-state', () => ({ patch: (p: Record<string, unknown>) => { st.patches.push(p); } }));
+vi.mock('../../src/main/app-state', () => ({
+  snapshot: () => ({ conn: st.conn, lastCloseMessage: st.closed }),
+  patch: (p: Record<string, unknown>) => { st.patches.push(p); if (p.conn) st.conn = p.conn as typeof st.conn; if (p.lastCloseMessage) st.closed = p.lastCloseMessage as typeof st.closed; },
+}));
 vi.mock('../../src/main/logger', () => ({ log: { info: () => {}, warn: () => {}, error: () => {} } }));
 
 const { loadCatalog, applyLanguage } = await import('../../src/shared/i18n/catalogs');
 const { tr, currentLanguage, setLanguage, LONG_TEXT_CODE, documentMarks } = await import('../../src/shared/i18n');
 const { startLanguage } = await import('../../src/main/language');
+const { RECONNECTING_TITLE } = await import('../../src/core/session/state');
 
 /** One real sentence and its Spanish, read from the files (so the test follows the translators' edits). */
 function spanishPair(): [string, string] {
@@ -64,13 +68,34 @@ describe('main/language.ts', () => {
     let redraws = 0;
     st.language = 'es';
     await startLanguage(['fr-FR'], () => { redraws++; });
-    expect(st.patches.at(-1)).toEqual({ language: 'es' }); // a saved choice wins
+    expect(st.patches.at(-1)).toMatchObject({ language: 'es' }); // a saved choice wins
     expect(currentLanguage()).toBe('es');
     expect(redraws).toBe(1);
     st.language = ''; // back to the system language: French is switched on (rc.4), so French
     st.listeners[0]({ language: '' });
-    await vi.waitFor(() => expect(st.patches.at(-1)).toEqual({ language: 'fr' }));
+    await vi.waitFor(() => expect(st.patches.at(-1)).toMatchObject({ language: 'fr' }));
     expect(redraws).toBe(2);
+  });
+
+  it('the title and the plain "Disconnected." follow the switch; other stored sentences stay', async () => {
+    await applyLanguage('en');
+    Object.assign(st, { language: 'de', listeners: [], conn: { phase: 'idle', title: tr('Not connected'), canConnect: true }, closed: { message: tr('Disconnected.') } });
+    await startLanguage([]);
+    expect(st.conn).toEqual({ phase: 'idle', title: tr('Not connected'), canConnect: true });
+    expect(st.conn.title).not.toBe('Not connected');
+    expect(st.closed?.message).toBe(tr('Disconnected.'));
+    expect(st.closed?.message).not.toBe('Disconnected.');
+    // kill switch off: "traffic is going direct" must not turn into "internet blocked"
+    st.conn = { phase: 'reconnecting', title: RECONNECTING_TITLE().direct }; st.closed = { message: 'Some other end.' };
+    st.language = 'es'; st.listeners[0]({ language: 'es' });
+    await vi.waitFor(() => expect(st.patches.at(-1)).toMatchObject({ language: 'es' }));
+    expect(st.conn.title).toBe(RECONNECTING_TITLE().direct);
+    expect(st.conn.title).not.toBe(RECONNECTING_TITLE().blocked);
+    expect(st.closed?.message).toBe('Some other end.');
+    st.conn = { phase: 'error', title: 'VPN service stopped' };
+    st.language = 'de'; st.listeners[0]({ language: 'de' });
+    await vi.waitFor(() => expect(st.patches.at(-1)).toMatchObject({ language: 'de' }));
+    expect(st.conn.title).toBe('VPN service stopped');
   });
 });
 

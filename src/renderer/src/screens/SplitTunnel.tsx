@@ -169,7 +169,7 @@ function DesktopSplitTunnel({ snap }: { snap: AppSnapshot }) {
       <div className="card" data-split-live={s ? 'live' : 'plan'}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-4">
           <Lane id="vpn" title={tr('Through the VPN')} items={lanes.vpn} iconOf={iconOf} tone="ok"
-            end={s ? <span className="flex items-center gap-2">{node && <Flag code={node.countryCode} />}<ProtocolTag protocol={s.service} />{vpnIp ? <HiddenIp ip={vpnIp} /> : 'Checking…'}</span> : <span className="font-sans text-fg-dim">{tr('A server you pick')}</span>} />
+            end={s ? <span className="flex items-center gap-2">{node && <Flag code={node.countryCode} />}<ProtocolTag protocol={s.service} />{vpnIp ? <HiddenIp ip={vpnIp} /> : tr('Checking…')}</span> : <span className="font-sans text-fg-dim">{tr('A server you pick')}</span>} />
           <div className="flex flex-col items-center justify-center" aria-hidden>
             <span className="h-full w-px bg-line" />
           </div>
@@ -298,7 +298,7 @@ function DesktopSplitTunnel({ snap }: { snap: AppSnapshot }) {
                 <Switch label={osPick({ win32: tr('Send apps through the VPN now (Windows proxy)'), darwin: tr('Send apps through the VPN now (macOS system proxy)'), linux: tr('Send apps through the VPN now (desktop proxy, GNOME/KDE)') }, tr('Send apps through the VPN now (system proxy)'))} checked={snap.proxyActive} onChange={(on) => void proxyDo(window.api.IPC.PROXY_SET, { on }, tr('The proxy setting could not be changed. Try again.'))} />
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <button className="btn-ghost" onClick={() => void proxyDo(window.api.IPC.PROXY_BROWSER, {}, 'No browser could be opened. Install Chrome or Edge, then try again.')}>{tr('Open browser through VPN')}</button>
+                <button className="btn-ghost" onClick={() => void proxyDo(window.api.IPC.PROXY_BROWSER, {}, tr('No browser could be opened. Install Chrome or Edge, then try again.'))}>{tr('Open browser through VPN')}</button>
                 <span className="text-meta text-fg-muted">{osPick({ win32: tr('A separate Edge or Chrome window that uses only the VPN.') }, tr('A separate Chrome, Edge or Brave window that uses only the VPN.'))}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -336,7 +336,7 @@ function DesktopSplitTunnel({ snap }: { snap: AppSnapshot }) {
       {/* ── Apply bar (Proton: Apply when disconnected, reconnect when connected) ── */}
       {dirty && (
         <ApplyBar hook={{ 'data-split-apply': '' }} busy={applying} disabled={!!invalid} reason={invalidText} onApply={() => void apply()} onDiscard={reset}
-          note={<><span className="block" data-pending-areas>{tr('Not applied yet: {join}.', { join: pending.join(', ') })}</span>{invalid ? <span className="text-bad">{invalidText}</span> : s ? 'Disconnects you first. Connect again after.' : 'Asks for administrator once.'}</>} />
+          note={<><span className="block" data-pending-areas>{tr('Not applied yet: {join}.', { join: pending.join(', ') })}</span>{invalid ? <span className="text-bad">{invalidText}</span> : s ? tr('Disconnects you first. Connect again after.') : tr('Asks for administrator once.')}</>} />
       )}
 
       {/* UI-101: kept, closed, last on the page. */}

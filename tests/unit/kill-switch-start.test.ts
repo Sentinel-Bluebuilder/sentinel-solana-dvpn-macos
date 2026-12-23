@@ -24,7 +24,7 @@ describe('kill switch across a restart', () => {
   it('the words say restarts and log-in; Settings shows Start at log-in held on', () => {
     expect(readFileSync('src/renderer/src/screens/KillSwitch.tsx', 'utf8')).toContain('also across a restart of the computer or of the VPN service. While it is on, the app starts when you log in');
     // UI-196: the On sentence itself names Restore network as a way out, not only the text under the list.
-    expect(readFileSync('src/renderer/src/screens/KillSwitch.tsx', 'utf8')).toContain("copy: tr('If the VPN drops, internet is blocked until it reconnects, you disconnect or you press Restore network. Recommended.')");
+    expect(readFileSync('src/renderer/src/screens/KillSwitch.tsx', 'utf8')).toContain("copy: tr('If the VPN drops, internet is blocked until it reconnects or you press Restore network. Recommended.')");
     expect(readFileSync('src/renderer/src/screens/Settings.tsx', 'utf8')).toContain('checked={settings.startWithOs || ksOn} disabled={ksOn}');
   });
   it('DVPN-WIN t-ksrun: a kill switch changed while the app runs (CLI) reaches the log-in item on a tick', () => {

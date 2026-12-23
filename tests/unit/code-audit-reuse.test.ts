@@ -17,6 +17,7 @@ const st = vi.hoisted(() => ({
   reuse: 'ChOld' as string | null,
   claim: true,
   refused: [] as string[],
+  tickets: [] as Array<Record<string, string>>,
   cancelAt: -1,
   firstData: 0,
   state: { session: null as unknown, conn: { phase: 'idle' } as Record<string, unknown>, lastConnectError: null as unknown },
@@ -30,7 +31,7 @@ vi.mock('../../src/main/daemon/manager', () => ({
   daemon: () => ({
     listChannels: async () => [],
     listSessions: async () => st.sessions,
-    listTickets: async () => [],
+    listTickets: async () => st.tickets,
     startSession: async (_node: string, cred: unknown) => { st.starts.push(cred); return st.startImpl(cred); },
   }),
   daemonInfo: () => ({ reachable: true, device: 'Dev', networkOk: true }),
@@ -133,6 +134,17 @@ describe('E4: a refreshed plan ticket runs the same Cancel checks and first-data
     await connect(sub).catch(() => undefined);
     expect(st.starts).toHaveLength(2);
     expect(st.firstData).toBe(1);
+    expect(st.refused).toEqual([]); // the server said nothing about the ticket itself
+  });
+});
+
+describe('a ticket the server refused is remembered', () => {
+  it('invalid_ticket: marked, so the next connect does not show it again', async () => {
+    let n = 0;
+    st.startImpl = async () => { n += 1; if (n === 1) throw new Error('StartSession: failed precondition: credit_exhausted'); return { id: 'S2', node: 'NodeA', channel: '', status: 'active' }; };
+    await connect({ ...req, subscription: { provider: 'P', subscription: 'S' } }).catch(() => undefined);
+    expect(st.refused).toEqual(['TicketHash']);
+    expect(st.starts.at(-1)).toEqual({ ticketRequest: { provider: 'P', subscription: 'S' } });
   });
 });
 
@@ -261,6 +273,18 @@ describe('E3: the refused list is shared with the CLI (data folder)', async () =
   vi.doUnmock('../../src/main/services/connect-checks');
   vi.doMock('../../src/main/host', () => ({ getHost: () => ({ dataDir: dir }) }));
   const real = await vi.importActual<typeof import('../../src/main/services/connect-checks')>('../../src/main/services/connect-checks');
+  it('a refused plan ticket is not offered again, and of the others the newest is (live, run 51214832808)', async () => {
+    const later = Math.floor(Date.now() / 1000) + 3600;
+    const t = (hash: string, expiresAt: number, o = {}) => ({ hash, expiresAt: String(expiresAt), subscription: 'Sub', node: 'NodeA', ...o });
+    st.tickets = [t('Old', later), t('Else', later + 99, { node: 'NodeB' }), t('New', later + 60), t('Gone', 1)];
+    expect(await real.heldTicket('Sub', 'NodeA')).toBe('New');
+    real.markReuseRefused('New');
+    real.resetReuseRefused(); // the next command is a new process
+    expect(await real.heldTicket('Sub', 'NodeA')).toBe('Old');
+    real.markReuseRefused('Old');
+    expect(await real.heldTicket('Sub', 'NodeA')).toBeNull(); // then a new one is asked for
+    fs.rmSync(path.join(dir, 'reuse-refused.json'));
+  });
   it('marked in one process, read by the next', () => {
     real.resetReuseRefused();
     expect(real.reuseRefused('ChOld')).toBe(false);

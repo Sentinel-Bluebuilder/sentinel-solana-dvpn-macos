@@ -19,6 +19,7 @@ import { getDaemonSettings, splitExcludedRoutes } from './daemon/settings';
 import { dnsLabel } from '../core/daemon/dns-presets';
 import { DEFAULT_POLL, type PollJob } from '../shared/poll';
 import { isAndroid } from '../shared/is-android';
+import { tr } from '../shared/i18n';
 
 /** The job's cadence from settings (read live, so a change applies on the next tick). */
 export function pollMs(name: PollJob): number {
@@ -129,7 +130,7 @@ const jobs: Job[] = [
     name: 'dns', whenHidden: false, last: 0, busy: false, // two small file reads
     run: async () => {
       const d = getDaemonSettings().settings;
-      patch({ dns: snapshot().session?.proxyEndpoint || d.dnsMode === 'none' ? 'System' : dnsLabel(d.dnsServers) });
+      patch({ dns: snapshot().session?.proxyEndpoint || d.dnsMode === 'none' ? tr('System', undefined, 'dns') : dnsLabel(d.dnsServers) });
     },
   },
   {

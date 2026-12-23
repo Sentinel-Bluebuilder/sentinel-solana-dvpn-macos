@@ -155,7 +155,7 @@ export function Home({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => void 
       {/* UI-082: an empty wallet is told what it needs and taken there: free devnet SOL for fees (address
           copied, faucet opened), or test tDVPN sent to its address. Only while nothing else needs saying. */}
       {!session && conn.phase === 'idle' && snap.wallet && snap.owner && snap.wallet.ownerLamports === 0 && (
-        <Banner key="no-sol" kind="info" action={<button className="btn-ghost btn-sm" data-get-sol onClick={() => { void window.api.invoke(window.api.IPC.COPY, snap.owner); void call(window.api.IPC.OPEN_EXTERNAL, 'https://faucet.solana.com/'); useApp.getState().toast('info', 'Your address is copied. Paste it into the faucet page.'); }}>{tr('Get devnet SOL')}</button>}>
+        <Banner key="no-sol" kind="info" action={<button className="btn-ghost btn-sm" data-get-sol onClick={() => { void window.api.invoke(window.api.IPC.COPY, snap.owner); void call(window.api.IPC.OPEN_EXTERNAL, 'https://faucet.solana.com/'); useApp.getState().toast('info', tr('Your address is copied. Paste it into the faucet page.')); }}>{tr('Get devnet SOL')}</button>}>
           {tr('Your wallet has no SOL for network fees yet.')} <span className="text-fg-dim">{tr('The devnet faucet gives it for free.')}</span>
         </Banner>
       )}
@@ -231,11 +231,11 @@ export function Home({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => void 
             {ip?.viaProxy && !onAndroid() ? (
               <>
                 {/* Owner 2026-11-12: no "Browsers" chip (the status line says browsers are covered); Other apps shown. */}
-                <span className={`info-cell ${ip.directIp && ip.directIp === snap.homeIp ? 'text-warn' : ''}`} title={tr('What sites see from apps that do not use the proxy.')}><span className="text-fg-muted">{tr('Other apps')}</span> {ip.directIp ? <HiddenIp ip={ip.directIp} defaultShown /> : 'unknown'}</span>
+                <span className={`info-cell ${ip.directIp && ip.directIp === snap.homeIp ? 'text-warn' : ''}`} title={tr('What sites see from apps that do not use the proxy.')}><span className="text-fg-muted">{tr('Other apps')}</span> {ip.directIp ? <HiddenIp ip={ip.directIp} defaultShown /> : tr('unknown')}</span>
               </>
             ) : snap.coverage === 'split-include' ? (
               // The app is not one of the chosen apps, so its own IP check exits direct: show the server instead.
-              <span className="info-cell" title={tr('Where the apps you chose exit.')}><span className="text-fg-muted">{tr('Chosen apps exit at')}</span> {ip?.nodeIp ? <HiddenIp ip={ip.nodeIp} /> : 'the server'}</span>
+              <span className="info-cell" title={tr('Where the apps you chose exit.')}><span className="text-fg-muted">{tr('Chosen apps exit at')}</span> {ip?.nodeIp ? <HiddenIp ip={ip.nodeIp} /> : tr('the server')}</span>
             ) : (
               <span className={`info-cell ${snap.coverage === 'leaking' ? 'text-warn' : ''}`} title={byPlatform(tr('What sites see from this computer now.'), tr('What sites see from this phone now.'))}><span className="text-fg-muted"><Term k="sitesSee">{tr('Sites see')}</Term></span> {ip?.ip ? <HiddenIp ip={ip.ip} defaultShown /> : tr('checking…')}</span>
             )}
@@ -298,7 +298,7 @@ export function Home({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => void 
       {!session && !target && (
         <StatStrip>
           <StatCell label={tr('Wallet')} value={`${formatTdvpnShort(snap.wallet?.ownerTdvpn ?? '0')} tDVPN`} />
-          <StatCell label={tr('Servers online')} value={cv.c.checked ? cv.c.usable : '—'} hint={cv.c.onNetwork ? tr('of {onNetwork} on the network', { onNetwork: cv.c.onNetwork }) : undefined} help={`Servers that answered a check in the last 10 minutes and can take a connection now. ${cv.line}.`} />
+          <StatCell label={tr('Servers online')} value={cv.c.checked ? cv.c.usable : '—'} hint={cv.c.onNetwork ? tr('of {onNetwork} on the network', { onNetwork: cv.c.onNetwork }) : undefined} help={tr('Servers that answered a check in the last 10 minutes and can take a connection now. {count}.', { count: cv.line })} />
           {/* The amount, like Activity "Refunds on the way": a count of finished deposits read as money when most return 0 (VM 2026-10-22: "110 ready" next to Wallet "0"). */}
           {/* Plain (owner 2026-11-12: the old count of deposits by state was confusing). Detail lives in Activity. */}
           <StatCell help={HELP().comingBack} label={tr('Refunds on the way')} value={refundTotal > 0n ? `${formatTdvpnShort(refundTotal.toString())} tDVPN` : tr('Nothing')} />

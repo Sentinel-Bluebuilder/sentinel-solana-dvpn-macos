@@ -28,7 +28,7 @@ const PLATFORM = rendererPlatform();
 // `what` is the section title for the mode: one whole sentence per mode, never the name put inside another sentence.
 const MODES = (): Array<{ id: Mode; name: string; what: string; copy: string; more?: string }> => ([
   { id: 'off', name: tr('Off'), what: tr('What happens with “Off”'), copy: tr('If the VPN drops, your apps carry on over your normal connection until you reconnect.') },
-  { id: 'persist', name: tr('On'), what: tr('What happens with “On”'), copy: tr('If the VPN drops, internet is blocked until it reconnects, you disconnect or you press Restore network. Recommended.'), more: tr('The block holds also across a restart of the computer or of the VPN service. While it is on, the app starts when you log in, so it can tell you.') },
+  { id: 'persist', name: tr('On'), what: tr('What happens with “On”'), copy: tr('If the VPN drops, internet is blocked until it reconnects or you press Restore network. Recommended.'), more: tr('The block holds also across a restart of the computer or of the VPN service. While it is on, the app starts when you log in, so it can tell you.') },
 ]);
 const LEVEL_ICON: Record<CheckLevel, IconName> = { ok: 'check', warn: 'alert', fail: 'x', skip: 'info' };
 const LEVEL_WORD = (): Record<CheckLevel, string> => ({ ok: tr('Fine'), warn: tr('Needs a look'), fail: tr('Problem'), skip: tr('Not checked here') });
@@ -117,7 +117,7 @@ function DesktopKillSwitch({ snap }: { snap: AppSnapshot }) {
 
           {dirty && (
             <ApplyBar hook={{ 'data-ks-apply': '' }} busy={applying} onApply={() => void apply()} onDiscard={reset}
-              note={<><span className="block" data-pending-areas>{tr('Not applied yet: {join}.', { join: pending.join(', ') })}</span>{live ? 'Disconnects you first.' : 'Asks for administrator once.'}</>} />
+              note={<><span className="block" data-pending-areas>{tr('Not applied yet: {join}.', { join: pending.join(', ') })}</span>{live ? tr('Disconnects you first.') : tr('Asks for administrator once.')}</>} />
           )}
         </KeepsHeight>
       ) : <Banner kind="info"><span data-settings-unreadable={daemon.empty ? 'empty' : 'missing'}>{unreadableSettingsCopy(daemon.empty)}</span></Banner>}

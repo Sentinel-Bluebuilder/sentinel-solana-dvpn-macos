@@ -48,7 +48,7 @@ export function Plans({ snap }: { snap: AppSnapshot }) {
       <div key={s.address} className="flex min-h-14 items-center gap-4 border-t border-line px-4 py-2 first:border-t-0">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium">{tr('Plan')} <CopyAddr text={s.plan} /></div>
-          <div className="text-meta text-fg-muted">{tr('Provider {provider}:', { provider: short(s.provider) })} {s.active && left > 0 ? `${formatCountdown(left)} left` : 'expired'}</div>
+          <div className="text-meta text-fg-muted">{tr('Provider {provider}:', { provider: short(s.provider) })} {s.active && left > 0 ? tr('{time} left', { time: formatCountdown(left) }) : tr('expired')}</div>
         </div>
         {s.active && left > 0 && <button data-roster={s.address} className="btn-primary btn-sm" onClick={() => void openRoster(s)}>{tr('Servers')}</button>}
         <button className="btn-ghost btn-sm" onClick={() => setClosing(s)}>{left > 0 ? tr('Cancel') : tr('Remove')}</button>
@@ -60,14 +60,14 @@ export function Plans({ snap }: { snap: AppSnapshot }) {
     <div>
       <PageHeader title={tr('Plans')} subtitle={tr('Subscribe once, then use any of its servers.')} />
 
-      <Section title={tr('Your subscriptions')} right={<button className="btn-ghost btn-sm" data-plans-refresh disabled={refreshing} onClick={() => void refreshSubs()}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>}>
+      <Section title={tr('Your subscriptions')} right={<button className="btn-ghost btn-sm" data-plans-refresh disabled={refreshing} onClick={() => void refreshSubs()}>{refreshing ? tr('Refreshing…') : tr('Refresh')}</button>}>
         <div className={snap.subscriptions.length ? 'card overflow-hidden p-0' : ''}>
           {!snap.subscriptions.length && <div className="empty-box">{tr('No subscriptions yet. Pick a plan below: you pay once and can use any of its servers until it ends.')}</div>}
           {live.map(subRow)}
           {ended.length > 0 && (
             <button className={`flex h-12 w-full items-center gap-2 px-4 text-start text-sm text-fg-dim hover:bg-bg-hover ${live.length ? 'border-t border-line' : ''}`} aria-expanded={showEnded} onClick={() => setShowEnded(!showEnded)}>
               <svg viewBox="0 0 24 24" className={`h-4 w-4 text-fg-muted transition-transform ${showEnded ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
-              <span className="num">{plural(ended.length, 'ended subscription')}</span>
+              <span className="num">{trPlural({ one: '{n} ended subscription', other: '{n} ended subscriptions' }, ended.length)}</span>
             </button>
           )}
           {showEnded && ended.map(subRow)}
@@ -102,7 +102,7 @@ export function Plans({ snap }: { snap: AppSnapshot }) {
       {confirm && (
         <ConfirmModal
           title={tr('Subscribe to plan')}
-          lines={[`Pay ${tdvpn(confirm.price)} tDVPN from your wallet now.`, `Valid for ${duration(confirm.durationSeconds)} from now. Plans don't renew; you can buy again after it ends.`, 'Cancelling early does not refund the price.', 'Network: Solana devnet (test tokens).']}
+          lines={[tr('Pay {price} tDVPN from your wallet now.', { price: tdvpn(confirm.price) }), tr('Valid for {duration} from now. Plans don\'t renew; you can buy again after it ends.', { duration: duration(confirm.durationSeconds) }), tr('Cancelling early does not refund the price.'), tr('Network: Solana devnet (test tokens).')]}
           confirmLabel={tr('Pay {price} tDVPN', { price: tdvpn(confirm.price) })}
           onConfirm={async () => { await call(window.api.IPC.SUBSCRIBE, { plan: confirm.address, shownPrice: String(confirm.price), confirmed: true }); }}
           onClose={() => setConfirm(null)}
@@ -113,8 +113,8 @@ export function Plans({ snap }: { snap: AppSnapshot }) {
           title={closing.expiresAt > now ? tr('Cancel subscription') : tr('Remove subscription')}
           danger={closing.expiresAt > now}
           lines={closing.expiresAt > now
-            ? ['Access ends now and the price is not refunded.', 'If you buy this plan again, servers you already used count toward its server limit until your access to them ends (up to a day).']
-            : ['Removes the ended subscription. The small network fee paid when it was made is returned to your wallet.']}
+            ? [tr('Access ends now and the price is not refunded.'), tr('If you buy this plan again, servers you already used count toward its server limit until your access to them ends (up to a day).')]
+            : [tr('Removes the ended subscription. The small network fee paid when it was made is returned to your wallet.')]}
           confirmLabel={closing.expiresAt > now ? tr('Cancel subscription') : tr('Remove')}
           onConfirm={async () => { await call(window.api.IPC.SUBSCRIBE, { close: closing.address, confirmed: true }); }}
           onClose={() => setClosing(null)}

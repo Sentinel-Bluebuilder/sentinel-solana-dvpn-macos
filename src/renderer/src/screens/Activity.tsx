@@ -12,18 +12,19 @@ import type { AppSnapshot, HistoryEntry, PendingSettlement, LiveSession } from '
 import type { DaemonChannel, DaemonTicket } from '../../../core/daemon/client';
 import type { Screen } from '../App';
 import { tr, trPlural } from '../../../shared/i18n';
+import { storedCountry } from '../../../core/nodes/country';
 
 const STATUS_COPY = (): Record<PendingSettlement['status'], string> => ({
   'in-use': tr('In use'),
   open: tr('Refund starts soon'),
-  closing: 'Refunding',
+  closing: tr('Refunding'),
   ready: tr('Refund ready'),
 });
 
 /** The VPN service's status words, in plain ones (UI-049). An unknown one is shown as it is. */
 const RECORD_STATUS = (): Record<string, string> => (Object.fromEntries([
-  ['active', tr('In use')], ['connected', tr('In use')], ['connecting', 'Connecting'], ['pending', 'Starting'], ['open', 'Open'],
-  ['closing', 'Refunding'], ['closed', 'Closed'], ['ended', 'Ended'], ['failed', 'Problem'], ['error', 'Problem'], ['expired', 'Expired'],
+  ['active', tr('In use')], ['connected', tr('In use')], ['connecting', tr('Connecting')], ['pending', tr('Starting')], ['open', tr('Open', undefined, 'deposit')],
+  ['closing', tr('Refunding')], ['closed', tr('Closed', undefined, 'deposit')], ['ended', tr('Ended')], ['failed', tr('Problem')], ['error', tr('Problem')], ['expired', tr('Expired')],
 ]));
 
 interface Lists { sessions: LiveSession[]; channels: DaemonChannel[]; tickets: DaemonTicket[]; error: string | null }
@@ -136,11 +137,11 @@ export function Activity({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => v
                 <tr key={h.id}>
                   <td className="num whitespace-nowrap">{when(h.startedAt)}</td>
                   {/* Country on top, the server's address under it (owner: the usual two-line server cell). */}
-                  <td><div className="leading-snug" data-history-country>{h.country || '—'}</div><div className="text-meta text-fg-muted"><CopyAddr text={h.node} /></div></td>
+                  <td><div className="leading-snug" data-history-country>{h.country ? storedCountry(h.country) : '—'}</div><div className="text-meta text-fg-muted"><CopyAddr text={h.node} /></div></td>
                   <td>{h.service ? <ProtocolTag protocol={h.service} /> : '—'}</td>
                   <td className="n">{formatBytes((BigInt(h.rxBytes || '0') + BigInt(h.txBytes || '0')).toString())}</td>
                   <td className="n">{formatTdvpn(h.spent)}</td>
-                  <td className="text-meta text-fg-dim">{h.endedAt ? (h.closeReason ? closeReasonCopy(h.closeReason).message.replace(/\.$/, '') : 'ended') : 'active'}</td>
+                  <td className="text-meta text-fg-dim">{h.endedAt ? (h.closeReason ? closeReasonCopy(h.closeReason).message.replace(/\.$/, '') : tr('ended', undefined, 'session')) : tr('active', undefined, 'session')}</td>
                 </tr>
               ))}
             </tbody>
@@ -155,10 +156,10 @@ export function Activity({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => v
               <Row key={s.id} left={<>{short(s.node)} {s.service ? <ProtocolTag protocol={s.service} size={18} /> : '—'}</>} sub={`${RECORD_STATUS()[s.status] ?? s.status}${s.error ? `: ${closeReasonCopy(s.error).message}` : ''}`} right={`${tdvpn(s.spent)} tDVPN`} />
             )) : <Empty text={tr('The VPN service has no sessions on record.')} />)}
             {tab === 'channels' && (lists.channels.length ? lists.channels.map((c) => (
-              <Row key={c.address} left={<CopyAddr text={c.address} />} sub={`${RECORD_STATUS()[c.status] ?? c.status}. Paid ${Number(c.mode) === 0 ? 'per GB' : 'per hour'} to server ${short(c.node)}.`} right={`${tdvpn(c.cumulative)} used of ${tdvpn(c.escrow)} tDVPN`} />
+              <Row key={c.address} left={<CopyAddr text={c.address} />} sub={Number(c.mode) === 0 ? tr('{status}. Paid per GB to server {server}.', { status: RECORD_STATUS()[c.status] ?? c.status, server: short(c.node) }) : tr('{status}. Paid per hour to server {server}.', { status: RECORD_STATUS()[c.status] ?? c.status, server: short(c.node) })} right={tr('{used} used of {deposit} tDVPN', { used: tdvpn(c.cumulative), deposit: tdvpn(c.escrow) })} />
             )) : <Empty text={tr('The VPN service has no deposits on record.')} />)}
             {tab === 'tickets' && (lists.tickets.length ? lists.tickets.map((t) => (
-              <Row key={t.hash} left={<span className="mono">{t.hash.slice(0, 16)}…</span>} sub={`Plan ${short(t.subscription)} on server ${short(t.node)}`} right={t.expiresAt && t.expiresAt !== '0' ? `until ${when(Number(t.expiresAt) * 1000)}` : ''} />
+              <Row key={t.hash} left={<span className="mono">{t.hash.slice(0, 16)}…</span>} sub={tr('Plan {plan} on server {server}', { plan: short(t.subscription), server: short(t.node) })} right={t.expiresAt && t.expiresAt !== '0' ? tr('until {date}', { date: when(Number(t.expiresAt) * 1000) }) : ''} />
             )) : <Empty text={tr('No plan access on record.')} />)}
           </div>
         )
@@ -167,7 +168,7 @@ export function Activity({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => v
       {confirm && (
         <ConfirmModal
           title={confirm.channels ? tr('Refund now?') : tr('Refund all now?')}
-          lines={['A ready refund goes straight to your wallet. Any other starts its 2-hour refund now.', 'Your wallet signs once. Without this, every refund still happens automatically.']}
+          lines={[tr('A ready refund goes straight to your wallet. Any other starts its 2-hour refund now.'), tr('Your wallet signs once. Without this, every refund still happens automatically.')]}
           confirmLabel={tr('Refund now')}
           onConfirm={async () => {
             const sigs = await call<string[]>(window.api.IPC.SETTLE_RUN, { ...(confirm.channels ? { channels: confirm.channels } : {}), confirmed: true });
@@ -182,8 +183,8 @@ export function Activity({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => v
           title={tr('Top up deposit')}
           lines={[
             <label key="a" className="flex items-center gap-2">{tr('Add')} <input className="input w-28" inputMode="decimal" value={fund.amount} onChange={(e) => setFund({ ...fund, amount: e.target.value.replace(/[^0-9.]/g, '') })} aria-label={tr('Amount')} /> tDVPN</label>,
-            'Lets the current deposit keep paying this server. What stays unused is refunded automatically.',
-            'Network: Solana devnet (test tokens).',
+            tr('Lets the current deposit keep paying this server. What stays unused is refunded automatically.'),
+            tr('Network: Solana devnet (test tokens).'),
           ]}
           confirmLabel={tr('Top up')}
           onConfirm={async () => { await call(window.api.IPC.CHANNEL_FUND, { channel: fund.channel, tdvpn: fund.amount, confirmed: true }); useApp.getState().toast('success', topUpToast(fund.amount)); }}

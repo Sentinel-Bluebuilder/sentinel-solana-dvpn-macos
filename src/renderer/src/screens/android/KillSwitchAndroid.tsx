@@ -108,7 +108,7 @@ export function KillSwitchAndroid({ snap }: { snap: AppSnapshot }) {
 
           {dirty && (
             <ApplyBar hook={{ 'data-ks-apply': '' }} busy={applying} label={live ? tr('Apply and disconnect') : tr('Apply')}
-              note={live ? 'Applying restarts the VPN engine and ends this session.' : 'Applying restarts the VPN engine.'}
+              note={live ? tr('Applying restarts the VPN engine and ends this session.') : tr('Applying restarts the VPN engine.')}
               onApply={() => void apply()} onDiscard={reset} />
           )}
         </>
@@ -117,8 +117,8 @@ export function KillSwitchAndroid({ snap }: { snap: AppSnapshot }) {
       <h2 className="mb-3 section-title">{tr('Android\'s own protection')}</h2>
       <div className="card mb-6" data-ks-system>
         <div className="mb-3 grid gap-1 text-sm">
-          <div className="flex justify-between gap-3"><span>{tr('Always-on VPN')}</span><span className={sys.alwaysOn ? 'text-ok' : 'text-fg-muted'} data-ks-always-on>{sys.alwaysOn === undefined ? 'unknown' : sys.alwaysOn ? tr('On') : tr('Off')}</span></div>
-          <div className="flex justify-between gap-3"><span>{tr('Block connections without VPN')}</span><span className={sys.lockdown ? 'text-ok' : 'text-fg-muted'} data-ks-lockdown>{sys.lockdown === undefined ? 'unknown' : sys.lockdown ? tr('On') : tr('Off')}</span></div>
+          <div className="flex justify-between gap-3"><span>{tr('Always-on VPN')}</span><span className={sys.alwaysOn ? 'text-ok' : 'text-fg-muted'} data-ks-always-on>{sys.alwaysOn === undefined ? tr('unknown') : sys.alwaysOn ? tr('On') : tr('Off')}</span></div>
+          <div className="flex justify-between gap-3"><span>{tr('Block connections without VPN')}</span><span className={sys.lockdown ? 'text-ok' : 'text-fg-muted'} data-ks-lockdown>{sys.lockdown === undefined ? tr('unknown') : sys.lockdown ? tr('On') : tr('Off')}</span></div>
         </div>
         <p className="mb-3 text-xs text-fg-muted">{tr('Always-on starts the VPN when the phone starts. Block connections without VPN keeps every app offline whenever no session is up (Android blocks; this app is allowed out on its own, so paying for a session still works).')}</p>
         <button className="btn-ghost" onClick={() => window.api.android?.openVpnSettings()}>{tr('Open VPN settings')}</button>

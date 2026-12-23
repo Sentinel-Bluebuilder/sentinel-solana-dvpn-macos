@@ -12,7 +12,7 @@ import { tr } from '../../../shared/i18n';
 export function Flag({ code, size = 18, className = '' }: { code: string; size?: number; className?: string }) {
   const c = (code || '').toLowerCase();
   const box = { width: Math.round(size * 4 / 3), height: size };
-  if (!/^[a-z]{2}$/.test(c)) return <span className={`inline-block shrink-0 rounded-[3px] bg-bg-hover ${className}`} style={box} role="img" aria-label="unknown country" />;
+  if (!/^[a-z]{2}$/.test(c)) return <span className={`inline-block shrink-0 rounded-[3px] bg-bg-hover ${className}`} style={box} role="img" aria-label={tr('unknown country')} />;
   return <span className={`fi fi-${c} shrink-0 rounded-[3px] bg-cover shadow-[0_0_0_1px_rgba(127,127,127,0.25)] ${className}`} style={{ ...box, backgroundSize: 'cover' }} role="img" aria-label={c.toUpperCase()} />;
 }
 
@@ -312,7 +312,7 @@ export function KeepsHeight({ loading, label, children }: { loading: boolean; la
   );
 }
 
-export function ApplyBar({ label = 'Apply', note, busy, disabled, reason, onApply, onDiscard, hook, children }: {
+export function ApplyBar({ label = tr('Apply'), note, busy, disabled, reason, onApply, onDiscard, hook, children }: {
   label?: string; note?: ReactNode; busy?: boolean; disabled?: boolean; reason?: string;
   onApply: () => void; onDiscard?: () => void; hook?: Record<string, string>; children?: ReactNode;
 }) {
@@ -439,7 +439,7 @@ export function ConfirmModal({ title, lines, confirmLabel, danger, onConfirm, on
             setError('');
             try { await onConfirm(); onClose(); } catch (err) {
               console.warn('confirm action failed', err);
-              setError((err as Error)?.message || 'That did not work. Try again.');
+              setError((err as Error)?.message || tr('That did not work. Try again.'));
               setBusy(false);
             }
           }}

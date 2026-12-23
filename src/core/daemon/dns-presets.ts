@@ -1,5 +1,7 @@
 // Browser-safe: the Settings screen imports this directly.
 // ─── DNS presets (F15). Handshake first: the mission default. ───
+import { tr } from '../../shared/i18n';
+
 export const DNS_PRESETS: Record<string, { label: string; servers: string[] }> = {
   // Lookups go out from the server's network, and some networks block HNSDNS (gap #63: fails from
   // GCP, works from home ISPs; Cosmos lesson T15: 44 nodes at 0 speed). Kept first, said plainly.
@@ -11,6 +13,8 @@ export const DNS_PRESETS: Record<string, { label: string; servers: string[] }> =
   google: { label: 'Google', servers: ['8.8.8.8', '8.8.4.4'] },
   quad9: { label: 'Quad9', servers: ['9.9.9.9', '149.112.112.112'] },
 };
+/** What the lists show for a preset; the other presets are names. */
+export const dnsPresetLabel = (key: string): string => (key === 'handshake' ? tr('Handshake (HNSDNS) - some servers block it') : DNS_PRESETS[key].label);
 
 // ─── Settings DNS select (W-X64-UI-DNS-CUSTOM) ───
 export const DNS_CUSTOM = 'custom';
@@ -47,7 +51,7 @@ export function upgradeDnsServers(servers: string[] | undefined): string[] | und
 export function dnsLabel(servers: string[] | undefined): string | null {
   if (!servers?.length) return null;
   const key = [...servers].sort().join(',');
-  for (const p of Object.values(DNS_PRESETS)) if ([...p.servers].sort().join(',') === key) return p.label;
+  for (const [k, p] of Object.entries(DNS_PRESETS)) if ([...p.servers].sort().join(',') === key) return dnsPresetLabel(k);
   return servers.join(', ');
 }
 

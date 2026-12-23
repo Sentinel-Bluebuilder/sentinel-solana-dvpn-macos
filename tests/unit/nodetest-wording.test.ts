@@ -40,7 +40,7 @@ describe('the progress card', () => {
   it('every stage has a sentence of what is happening, different from its label', () => {
     for (const s of STAGES) {
       expect(STAGE_DOING()[s]).toMatch(/…$/);
-      expect(STAGE_DOING()[s]).not.toBe(STAGE_LABEL[s]);
+      expect(STAGE_DOING()[s]).not.toBe(STAGE_LABEL()[s]);
     }
   });
 

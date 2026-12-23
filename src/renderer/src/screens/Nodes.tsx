@@ -16,7 +16,7 @@ import type { CensusEntry } from '../../../core/nodes/census';
 import { Term } from '../components/Term';
 import type { AppSnapshot, NodeView } from '../../../shared/types';
 import type { Screen } from '../App';
-import { tr } from '../../../shared/i18n';
+import { currentLanguage, intlLocale, tr } from '../../../shared/i18n';
 
 type Sort = 'latency' | 'price_gb' | 'price_hour' | 'peers';
 const PROTOCOLS = ['wireguard', 'v2ray', 'xray', 'openvpn', 'amneziawg', 'hysteria2'];
@@ -74,12 +74,12 @@ export function Nodes({ snap }: { snap: AppSnapshot; go: (s: Screen) => void }) 
     && (!recentOnly || recent.includes(n.address))
     && (!proto || n.protocolNames.includes(proto))
     && (!basis || BigInt((basis === 'per_gb' ? n.pricePerGb : n.pricePerHour) || '0') > 0n)
-    && (!needle || [n.country, n.countryCode, n.probe?.city ?? '', n.address].some((f) => f.toLowerCase().includes(needle))));
+    && (!needle || [n.country, countryName(n.countryCode), n.countryCode, n.probe?.city ?? '', n.address].some((f) => f.toLowerCase().includes(needle))));
 
   const groups = useMemo(() => {
     const m = new Map<string, NodeView[]>();
     for (const n of visible) m.set(n.countryCode || '??', [...(m.get(n.countryCode || '??') ?? []), n]);
-    return [...m.entries()].sort((a, b) => countryName(a[0]).localeCompare(countryName(b[0])));
+    return [...m.entries()].sort((a, b) => countryName(a[0]).localeCompare(countryName(b[0]), intlLocale(currentLanguage())));
   }, [visible]);
 
   const onlineCount = c.usable;
@@ -176,7 +176,7 @@ export function Nodes({ snap }: { snap: AppSnapshot; go: (s: Screen) => void }) 
 function NodeDetail({ n, entry }: { n: NodeView; entry: CensusEntry | undefined }) {
   const p = n.probe;
   const row = (k: string, v: React.ReactNode) => <div className="flex justify-between gap-4 py-0.5"><span className="text-fg-muted">{k}</span><span className="text-end">{v}</span></div>;
-  const check = (v: boolean | null | undefined) => (v == null ? '—' : v ? <Icon name="check" className="inline text-ok" label="yes" /> : <Icon name="x" className="inline text-bad" label="no" />);
+  const check = (v: boolean | null | undefined) => (v == null ? '—' : v ? <Icon name="check" className="inline text-ok" label={tr('yes')} /> : <Icon name="x" className="inline text-bad" label={tr('no')} />);
   return (
     <div className="grid grid-cols-1 gap-x-8 bg-bg-input px-4 py-3 text-meta sm:grid-cols-2">
       <div>

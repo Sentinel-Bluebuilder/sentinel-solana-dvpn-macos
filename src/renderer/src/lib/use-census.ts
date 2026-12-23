@@ -37,13 +37,13 @@ export function rowStatus(e: CensusEntry | undefined, latencyMs: number | null |
   if (!e) return { label: tr('Not checked'), tone: 'text-fg-muted' };
   switch (e.state) {
     case 'usable': return { label: `${latencyMs ?? '?'} ms`, tone: 'text-ok' };
-    case 'verified-busy': return { label: e.reason === 'full' ? 'Full' : tr('Not supported'), tone: 'text-warn', title: e.sentence ?? undefined };
+    case 'verified-busy': return { label: e.reason === 'full' ? tr('Full', undefined, 'server') : tr('Not supported'), tone: 'text-warn', title: e.sentence ?? undefined };
     case 'unverified': return { label: tr('Not verified'), tone: 'text-bad', title: e.sentence ?? undefined };
     case 'not-answering': return { label: tr('Offline'), tone: 'text-bad', title: e.sentence ?? undefined };
     case 'listing-expired': return { label: tr('Left the network'), tone: 'text-fg-muted', title: e.sentence ?? undefined };
     default:
       // Not checked: keep what the last check said, greyed, while the next one runs.
       if (e.previous?.state === 'usable') return { label: `${e.previous.latencyMs ?? '?'} ms`, tone: 'text-fg-muted', title: tr('Last checked {clock}. Checking again.', { clock: clock(e.previous.checkedAt) }) };
-      return { label: checking || e.previous ? 'Checking' : tr('Not checked'), tone: 'text-fg-muted', title: e.sentence ?? undefined };
+      return { label: checking || e.previous ? tr('Checking') : tr('Not checked'), tone: 'text-fg-muted', title: e.sentence ?? undefined };
   }
 }

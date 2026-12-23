@@ -18,7 +18,8 @@ import type { NodeTestPreview } from '../../../core/nodetest/fixtures';
 import { protocolLabel } from '../../../shared/protocols';
 import { SLOW_BELOW_MBPS, STAGES, STAGE_DOING, STAGE_LABEL, RESULT_CODES, resultSentence, tally, type ServerTestResult, type TestVerdict } from '../../../core/nodetest/stages';
 import { verdictText } from '../../../core/nodetest/text';
-import { tr, trPlural } from '../../../shared/i18n';
+import { currentLanguage, intlLocale, tr, trPlural } from '../../../shared/i18n';
+import { countryName, storedCountry } from '../../../core/nodes/country';
 
 interface HistoryReply { runs: RunRow[]; run: TestRun | null; running: TestRun | null; history?: ServerHistory }
 
@@ -117,7 +118,7 @@ export function NodeTest({ snap, preview }: { snap: AppSnapshot; preview?: NodeT
     [listed, country, protocol, failedLast, neverTested, history],
   );
   const shownUsable = useMemo(() => shown.filter((n) => byAddress.get(n.address)?.state === 'usable'), [shown, byAddress]);
-  const countries = useMemo(() => [...new Map(listed.map((n) => [n.countryCode, n.country])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [listed]);
+  const countries = useMemo(() => [...new Map(listed.map((n) => [n.countryCode, countryName(n.countryCode)])).entries()].sort((a, b) => a[1].localeCompare(b[1], intlLocale(currentLanguage()))), [listed]);
   const protocols = useMemo(() => [...new Set(listed.flatMap((n) => n.protocolNames))].sort(), [listed]);
 
   const limitBase = (): string | null => {
@@ -210,7 +211,7 @@ export function NodeTest({ snap, preview }: { snap: AppSnapshot; preview?: NodeT
                 <label key={n.address} data-server-state={e?.state} className={`${PICK_COLS} h-12 border-b border-line px-4 text-sm last:border-0 ${ok ? 'cursor-pointer hover:bg-bg-hover' : 'opacity-60'}`}>
                   <input type="checkbox" checked={picked.includes(n.address)} onChange={() => toggle(n.address)} disabled={busy || !ok} />
                   <Flag code={n.countryCode} />
-                  <span className="truncate">{n.country}</span>
+                  <span className="truncate">{countryName(n.countryCode)}</span>
                   <span className="flex min-w-0 items-center justify-center gap-1 text-fg-dim"><ProtocolList names={n.protocolNames} /></span>
                   <span className="mono truncate text-center text-fg-muted">{short(n.address)}</span>
                   {/* UI-187: the last result, then the tally and speed on a second line; the whole sentence on hover. */}
@@ -266,8 +267,8 @@ export function NodeTest({ snap, preview }: { snap: AppSnapshot; preview?: NodeT
       {progress && (
         <div className="card mb-6" aria-live="polite" data-test-progress>
           <div className="mb-2 flex justify-between text-sm">
-            <span>{progressLine(progress, nodes.find((n) => n.address === progress.server)?.country)}</span>
-            <span className="num text-fg-muted">{progress.done < progress.total ? `${minutes(progress.secondsLeft)} left` : ''}</span>
+            <span>{progressLine(progress, storedCountry(nodes.find((n) => n.address === progress.server)?.country ?? '') || undefined)}</span>
+            <span className="num text-fg-muted">{progress.done < progress.total ? tr('{time} left', { time: minutes(progress.secondsLeft) }) : ''}</span>
           </div>
           <div className="mb-3 h-1.5 overflow-hidden rounded bg-bg-raised"><div className="h-full bg-sol transition-all" style={{ width: `${(progress.done / Math.max(1, progress.total)) * 100}%` }} /></div>
           {stageIndex >= 0 && (
@@ -291,7 +292,7 @@ export function NodeTest({ snap, preview }: { snap: AppSnapshot; preview?: NodeT
           <div className="mb-3 flex items-center gap-2">
             {FILTERS.map((v) => <button key={v} className={`tab ${filter === v ? 'tab-active' : ''}`} onClick={() => setFilter(v)}>{v === 'all' ? tr('All') : VERDICT_WORD()[v]}</button>)}
             <select className="input ms-auto w-40" value={sort} onChange={(e) => setSort(e.target.value as 'order' | 'speed')} aria-label={tr('Sort')}><option value="order">{tr('Test order')}</option><option value="speed">{tr('Fastest first')}</option></select>
-            <button className="btn-ghost" onClick={() => void call(window.api.IPC.COPY, JSON.stringify(run, null, 2)).then(() => useApp.getState().toast('success', 'Results copied.'))} title={tr('Copies this run as text you can paste into a report.')}>{tr('Copy results')}</button>
+            <button className="btn-ghost" onClick={() => void call(window.api.IPC.COPY, JSON.stringify(run, null, 2)).then(() => useApp.getState().toast('success', tr('Results copied.')))} title={tr('Copies this run as text you can paste into a report.')}>{tr('Copy results')}</button>
           </div>
           <div className="card mb-6 overflow-hidden p-0">
             {!rows.length ? <div className="empty-line">{tr('Nothing to show for this filter.')}</div> : rows.map((r) => <ResultRow key={`${r.server}:${r.protocol}`} r={r} open={open === `${r.server}:${r.protocol}`} onToggle={() => setOpen(open === `${r.server}:${r.protocol}` ? null : `${r.server}:${r.protocol}`)} />)}
@@ -348,7 +349,7 @@ function ResultRow({ r, open, onToggle }: { r: ServerTestResult; open: boolean; 
     <div className="border-b border-line last:border-0" data-test-row={r.server} data-verdict={r.verdict} data-code={r.code}>
       <button className={RESULT_COLS} onClick={onToggle} aria-expanded={open}>
         <span className={`text-sm font-semibold ${VERDICT_CLASS[r.verdict]}`}>{VERDICT_WORD()[r.verdict]}</span>
-        <span className="truncate">{r.country || '—'}</span>
+        <span className="truncate">{r.country ? storedCountry(r.country) : '—'}</span>
         <span className="text-fg-dim">{r.protocol ? <ProtocolTag protocol={r.protocol} /> : '—'}</span>
         <span className="mono truncate text-fg-muted">{short(r.server)}</span>
         <span className="truncate text-end text-meta text-fg-dim">{resultSentence(r)}</span>
@@ -358,10 +359,10 @@ function ResultRow({ r, open, onToggle }: { r: ServerTestResult; open: boolean; 
           <div>{resultSentence(r)}</div>
           {r.stages.map((s) => (
             <div key={s.stage} data-stage={s.stage} data-stage-ok={s.ok} className="flex flex-wrap items-center gap-1">
-              <Icon name={s.ok ? 'check' : 'x'} className={s.ok ? 'text-ok' : 'text-bad'} label={s.ok ? tr('Passed') : tr('Did not pass')} /> {STAGE_LABEL[s.stage]}
+              <Icon name={s.ok ? 'check' : 'x'} className={s.ok ? 'text-ok' : 'text-bad'} label={s.ok ? tr('Passed') : tr('Did not pass')} /> {STAGE_LABEL()[s.stage]}
               {/* UI-187: the stage, then what it found after a colon, then how long it took in brackets. */}
               {s.stage === 'exit-address' && r.exitIp ? <>: <span className="mono text-fg-muted">{r.exitIp}</span></> : null}
-              {s.stage === 'speed' && r.mbps !== null ? <>: <span className="num text-fg-muted">{r.speedBasis === 'transfer' ? 'at least ' : ''}{tr('{mbps} Mbps', { mbps: r.mbps })}</span></> : null}
+              {s.stage === 'speed' && r.mbps !== null ? <>: <span className="num text-fg-muted">{r.speedBasis === 'transfer' ? tr('at least {mbps} Mbps', { mbps: r.mbps }) : tr('{mbps} Mbps', { mbps: r.mbps })}</span></> : null}
               {s.ms !== null && s.ms >= 100 ? <span className="num text-fg-muted">{tr('(took {ms} s)', { ms: Math.round(s.ms / 100) / 10 })}</span> : null}
             </div>
           ))}

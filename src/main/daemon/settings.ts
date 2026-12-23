@@ -24,7 +24,7 @@ function home(): string {
 // read as 'no settings'; an Apply would render a whole config from nothing.
 let lastReadEmpty = false;
 export { EMPTY_SETTINGS_COPY } from '../../shared/settings-copy';
-import { EMPTY_SETTINGS_COPY } from '../../shared/settings-copy';
+import { emptySettingsCopy } from '../../shared/settings-copy';
 
 /** The ONE instance config.toml (cb33). null = not readable (no setup, or no read ACL for this user), or empty (Q0544). */
 function readLive(): string | null {
@@ -130,7 +130,7 @@ export function appliedAsStaged(live: string | null, staged: string): boolean {
 
 export async function applyDaemonSettings(next: DaemonSettings): Promise<{ ok: boolean; error?: string }> {
   // Q0544: an empty config first; validating against it gave unrelated errors ('Basis must be per_gb or per_hour.').
-  if (getDaemonSettings().empty) return { ok: false, error: EMPTY_SETTINGS_COPY };
+  if (getDaemonSettings().empty) return { ok: false, error: emptySettingsCopy() };
   // Q0468/Q0478: the stored http RPC gate is carried through; a newly typed RPC stays https-only.
   validateForApply(next, getDaemonSettings().settings);
   // Q0338: dvpnd caps the prepay without a word; say it once here.

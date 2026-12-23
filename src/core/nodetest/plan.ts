@@ -356,10 +356,10 @@ export function historyParts(s: ServerSummary, lastWord: string): { head: string
   const n = s.lastFive.length;
   const connected = s.lastFive.filter((v) => v === 'working' || v === 'slow').length;
   const judged = s.lastFive.filter((v) => v === 'working' || v === 'slow' || v === 'failed').length;
-  const tally = n > 1 && judged > 0 ? `connected ${connected} of ${judged} times` : null;
-  const speed = (s.lastVerdict === 'working' || s.lastVerdict === 'slow') && s.medianMbps !== null ? `typically ${s.medianMbps} Mbps` : null;
+  const tally = n > 1 && judged > 0 ? tr('connected {connected} of {judged} times', { connected, judged }) : null;
+  const speed = (s.lastVerdict === 'working' || s.lastVerdict === 'slow') && s.medianMbps !== null ? tr('typically {mbps} Mbps', { mbps: s.medianMbps }) : null;
   const rest = [tally, speed].filter(Boolean).join(', ');
-  return { head: `${lastWord} last time`, tally, speed, detail: rest ? rest[0].toUpperCase() + rest.slice(1) : null };
+  return { head: tr('{result} last time', { result: lastWord }), tally, speed, detail: rest ? rest[0].toUpperCase() + rest.slice(1) : null };
 }
 
 // ─── Selection (row 144: any number, by country, protocol, "failed last time", "never tested") ───

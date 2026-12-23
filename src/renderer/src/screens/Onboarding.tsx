@@ -147,7 +147,7 @@ function WelcomeBack({ snap, onContinue }: { snap: AppSnapshot; onContinue: () =
       </div>
       {confirmOut && (
         <ConfirmModal title={tr('Use a different wallet?')} confirmLabel={tr('Remove this wallet')} danger
-          lines={[`This removes the encrypted key from ${thisDevice()}.`,'You can restore it later only with its recovery phrase or key file.', 'Funds stay on chain; nothing is sent.']}
+          lines={[byPlatform(tr('This removes the encrypted key from this computer.'), tr('This removes the encrypted key from this phone.')),tr('You can restore it later only with its recovery phrase or key file.'), tr('Funds stay on chain; nothing is sent.')]}
           onClose={() => setConfirmOut(false)}
           onConfirm={async () => { setConfirmOut(false); await call(window.api.IPC.WALLET_LOGOUT); }} />
       )}
@@ -229,7 +229,7 @@ function WalletStep({ onCreated }: { onCreated: (phrase: string) => void }) {
           <button className="btn-primary" data-import-submit disabled={!input.trim() || busy} onClick={async () => {
             setBusy(true);
             setFailed(null);
-            try { await call(window.api.IPC.WALLET_IMPORT, input.trim(), { quiet: true }); setInput(''); } catch (err) { console.warn('import failed', err); setFailed(failText(err, 'That could not be imported. Check the phrase or key and try again.')); } finally { setBusy(false); }
+            try { await call(window.api.IPC.WALLET_IMPORT, input.trim(), { quiet: true }); setInput(''); } catch (err) { console.warn('import failed', err); setFailed(failText(err, tr('That could not be imported. Check the phrase or key and try again.'))); } finally { setBusy(false); }
           }}>{tr('Import')}</button>
         </div>
         <StepError text={failed} />
@@ -245,7 +245,7 @@ function WalletStep({ onCreated }: { onCreated: (phrase: string) => void }) {
         <button className="btn-primary" data-wallet-create disabled={busy} onClick={async () => {
           setBusy(true);
           setFailed(null);
-          try { const r = await call<{ mnemonic: string }>(window.api.IPC.WALLET_CREATE, undefined, { quiet: true }); onCreated(r.mnemonic); } catch (err) { console.warn('create failed', err); setFailed(failText(err, 'The wallet could not be created. Try again.')); } finally { setBusy(false); }
+          try { const r = await call<{ mnemonic: string }>(window.api.IPC.WALLET_CREATE, undefined, { quiet: true }); onCreated(r.mnemonic); } catch (err) { console.warn('create failed', err); setFailed(failText(err, tr('The wallet could not be created. Try again.'))); } finally { setBusy(false); }
         }}>{tr('Create a new wallet')}</button>
         <button className="btn-ghost" data-wallet-import onClick={() => setMode('import')}>{tr('Import a wallet')}</button>
       </div>
@@ -253,7 +253,7 @@ function WalletStep({ onCreated }: { onCreated: (phrase: string) => void }) {
         <button className="text-sm text-accent-ink underline-offset-2 hover:underline" data-import-keyfile disabled={busy} onClick={async () => {
           setBusy(true);
           setFailed(null);
-          try { await call(window.api.IPC.WALLET_IMPORT_FILE, undefined, { quiet: true }); } catch (err) { if ((err as { code?: string }).code !== 'picker-closed') setFailed(failText(err, 'That key file could not be imported.')); } finally { setBusy(false); }
+          try { await call(window.api.IPC.WALLET_IMPORT_FILE, undefined, { quiet: true }); } catch (err) { if ((err as { code?: string }).code !== 'picker-closed') setFailed(failText(err, tr('That key file could not be imported.'))); } finally { setBusy(false); }
         }}>{tr('Import a key file (devnet test wallet)…')}</button>
         <p className="mt-1 text-meta text-fg-muted">{keyFileLine()}</p>
       </div>
@@ -289,7 +289,7 @@ function DeviceStep({ snap }: { snap: AppSnapshot }) {
             <button className="btn-primary" disabled={busy} onClick={async () => {
               setBusy(true);
               setFailed(null);
-              try { await call(window.api.IPC.DAEMON_INIT, { step: 'adopt' }, { quiet: true }); } catch (err) { console.warn('detect failed', err); setFailed(failText(err, 'The address could not be read from the service. Enter it below.')); setManual(true); } finally { setBusy(false); }
+              try { await call(window.api.IPC.DAEMON_INIT, { step: 'adopt' }, { quiet: true }); } catch (err) { console.warn('detect failed', err); setFailed(failText(err, tr('The address could not be read from the service. Enter it below.'))); setManual(true); } finally { setBusy(false); }
             }}>{busy ? tr('Reading…') : tr('Read it from the service')}</button>
             <button className="btn-ghost" onClick={() => setManual(true)}>{tr('Enter it')}</button>
           </div>
@@ -297,7 +297,7 @@ function DeviceStep({ snap }: { snap: AppSnapshot }) {
           <div>
             <label className="label" htmlFor="dev">{tr('Payment address of the VPN service (shown when it was set up)')}</label>
             <input id="dev" className="input mono mb-3" value={addr} onChange={(e) => setAddr(e.target.value.trim())} spellCheck={false} />
-            <button className="btn-primary" disabled={!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)} onClick={() => { setFailed(null); call(window.api.IPC.DAEMON_INIT, { step: 'adopt', device: addr }, { quiet: true }).catch((err) => { console.warn('adopt failed', err); setFailed(failText(err, 'That address could not be used.')); }); }}>{tr('Use this address')}</button>
+            <button className="btn-primary" disabled={!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)} onClick={() => { setFailed(null); call(window.api.IPC.DAEMON_INIT, { step: 'adopt', device: addr }, { quiet: true }).catch((err) => { console.warn('adopt failed', err); setFailed(failText(err, tr('That address could not be used.'))); }); }}>{tr('Use this address')}</button>
           </div>
         )}
         <StepError text={failed} />
@@ -311,7 +311,7 @@ function DeviceStep({ snap }: { snap: AppSnapshot }) {
       <button className="btn-primary" disabled={busy} onClick={async () => {
         setBusy(true);
         setFailed(null);
-        try { await call(window.api.IPC.DAEMON_INIT, { step: 'init' }, { quiet: true }); } catch (err) { console.warn('device init failed', err); setFailed(failText(err, 'Payments could not be set up. Try again.')); } finally { setBusy(false); }
+        try { await call(window.api.IPC.DAEMON_INIT, { step: 'init' }, { quiet: true }); } catch (err) { console.warn('device init failed', err); setFailed(failText(err, tr('Payments could not be set up. Try again.'))); } finally { setBusy(false); }
       }}>{busy ? tr('Setting up…') : tr('Set up payments')}</button>
       <StepError text={failed} />
     </div>

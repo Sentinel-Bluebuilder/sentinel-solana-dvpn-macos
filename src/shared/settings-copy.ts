@@ -4,10 +4,11 @@
 
 import { tr } from './i18n';
 export const EMPTY_SETTINGS_COPY = 'The copy of the VPN service settings this app reads is empty (the computer stopped while it was being written). Run Install service (Settings) or `devnet-dvpn daemon install` to rewrite it; the service\'s own settings are unchanged.';
+export const emptySettingsCopy = (): string => tr('The copy of the VPN service settings this app reads is empty (the computer stopped while it was being written). Run Install service (Settings) or `{command}` to rewrite it; the service\'s own settings are unchanged.', { command: 'devnet-dvpn daemon install' });
 
 /** The banner when the service settings can't be shown: an empty copy says so; otherwise not installed yet. */
 export function unreadableSettingsCopy(empty: boolean | undefined): string {
-  return empty ? EMPTY_SETTINGS_COPY : tr('The VPN service settings can\'t be read yet. Install the service first.');
+  return empty ? emptySettingsCopy() : tr('The VPN service settings can\'t be read yet. Install the service first.');
 }
 
 /** What the Split tunnelling page says when its choices cannot be applied. Nothing chosen yet is said in the words of the

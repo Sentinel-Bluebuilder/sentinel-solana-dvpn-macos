@@ -710,6 +710,7 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
         // CODE-AUDIT E4: then the same Cancel checks and first-data wait as every other start (below); this
         // used to return at once, so a Cancel pressed during that retry left the session up.
         log.warn('stored ticket refused; requesting a new one', { err: (err as Error).message });
+        if (/invalid_ticket|ticket_invalid|credit_exhausted/.test((err as Error).message)) markReuseRefused(cred.ticketHash);
         if (isCancelled()) return stoppedByUser(tr('Connecting stopped. Nothing was paid.'), req.node);
         s = await startWithRetry(req.node, { ticketRequest: req.subscription }, true, undefined, { service: run.service });
       } else {
@@ -759,7 +760,7 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
     if (owner) log.info('connect failed; the tunnel running belongs to session', { session: owner });
     if (left.length) {
       log.warn('connect failed and left a tunnel service running', { left });
-      const message = `${copy.message} It also left a VPN tunnel running, which blocks your internet: press Restore network.`;
+      const message = `${copy.message} ${tr('It also left a VPN tunnel running, which blocks your internet: press Restore network.')}`;
       patch({ conn: { ...viewFor('error', message), restoreNetwork: true } });
       return { ok: false, error: message, code: 'tunnel-left', action: 'restore-network' };
     }
@@ -768,7 +769,7 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
     const rivals = await rivalVpns();
     // Row 79: a deposit open with this server is named with the failure, whatever the failure was.
     const kept = req.subscription ? null : await keptDeposit(req.node);
-    if (rivals.length) return fail(`${copy.message} Another VPN (${rivals.join(', ')}) is on and is probably blocking this: turn it off, then connect again.`, copy.code, copy.action, req.node, kept);
+    if (rivals.length) return fail(`${copy.message} ${tr('Another VPN ({names}) is on and is probably blocking this: turn it off, then connect again.', { names: rivals.join(', ') })}`, copy.code, copy.action, req.node, kept);
     return fail(copy.message, copy.code, copy.action, req.node, kept);
   } finally {
     stopRetryNote();

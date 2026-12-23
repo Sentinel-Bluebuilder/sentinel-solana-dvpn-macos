@@ -21,7 +21,7 @@ const DRIVER_NAMES = (): Record<string, string> => ({
   wireguard: 'WireGuard', amneziawg: 'AmneziaWG', openvpn: 'OpenVPN', 'openvpn-wintun': tr('OpenVPN Wintun adapter'),
   'openvpn-dco': tr('OpenVPN DCO adapter'), windows: tr('Windows (64-bit)'), 'deps.json': tr('Bundled driver list'),
   // macOS rows (the macOS app drivers check): the OS, the tool installer, the firewall and DNS backends
-  macos: 'macOS 12 or newer', homebrew: 'Homebrew', pf: 'pf (kill switch)', dns: tr('DNS (networksetup)'),
+  macos: tr('macOS 12 or newer'), homebrew: 'Homebrew', pf: 'pf (kill switch)', dns: tr('DNS (networksetup)'),
   // Linux rows (the Linux app drivers check)
   linux: tr('Linux (64-bit)'), nftables: 'nftables (kill switch)', resolvectl: tr('DNS (systemd-resolved or resolv.conf)'),
   // Android rows (the Android app): the engine and the protocol programs bundled with the app
@@ -203,10 +203,10 @@ export function Diagnostics({ snap }: { snap: AppSnapshot }) {
     <div>
       <PageHeader title={tr('Diagnostics')} subtitle={tr('Read-only checks, plus Restore network.')} />
       <StatStrip>
-        <StatCell label={tr('VPN service')} value={d.reachable ? 'Running' : 'Not reachable'} hint={d.reachable ? (d.version ? tr('Version {replace}', { replace: d.version.replace(/^fork-/, '') }) : undefined) : (d.error ?? undefined)} />
-        <StatCell label={tr('Network')} value={d.networkOk === false ? 'Mismatch' : d.networkOk ? 'Solana devnet' : '—'} hint={d.networkOk === false ? tr('Reinstall the VPN service') : tr('Test tokens only')} />
+        <StatCell label={tr('VPN service')} value={d.reachable ? tr('Running') : tr('Not reachable')} hint={d.reachable ? (d.version ? tr('Version {replace}', { replace: d.version.replace(/^fork-/, '') }) : undefined) : (d.error ?? undefined)} />
+        <StatCell label={tr('Network')} value={d.networkOk === false ? tr('Mismatch') : d.networkOk ? 'Solana devnet' : '—'} hint={d.networkOk === false ? tr('Reinstall the VPN service') : tr('Test tokens only')} />
         {/* UI-104: "Answering", not a block number. */}
-        <StatCell label={tr('Solana connection')} value={failed.rpc ? 'Not answering' : rpc?.slot ? 'Answering' : '—'} hint={rpc ? (rpc.latencyMs != null ? tr('{rpcHost} answers in {latencyMs} ms', { rpcHost: rpcHost(rpc.serving), latencyMs: rpc.latencyMs }) : rpcHost(rpc.serving)) : undefined} />
+        <StatCell label={tr('Solana connection')} value={failed.rpc ? tr('Not answering') : rpc?.slot ? tr('Answering') : '—'} hint={rpc ? (rpc.latencyMs != null ? tr('{rpcHost} answers in {latencyMs} ms', { rpcHost: rpcHost(rpc.serving), latencyMs: rpc.latencyMs }) : rpcHost(rpc.serving)) : undefined} />
       </StatStrip>
 
       {/* Wide windows: service and drivers left, live checks and the log right. */}
@@ -217,7 +217,7 @@ export function Diagnostics({ snap }: { snap: AppSnapshot }) {
         {!d.reachable && <div className="mb-3 flex items-center gap-3 text-sm" data-service-missing><span className="me-auto text-bad">{byPlatform(tr('The VPN service is not answering. If it was removed, install it again (one administrator prompt).'), tr('The VPN service is not answering. Start it again; it runs inside this app.'))}</span><InstallServiceButton /></div>}
         {/* Always there (one line of height), so a warning row arriving does not push the list down. */}
         <p className="mb-2 min-h-[16px] text-meta text-fg-muted" data-check-summary>{doctorSummary(doctor)}</p>
-        {failed.doctor && <OutcomeLine name="doctor" o={{ kind: 'bad', text: 'The VPN service did not answer the check. Run it again in a moment.' }} />}
+        {failed.doctor && <OutcomeLine name="doctor" o={{ kind: 'bad', text: tr('The VPN service did not answer the check. Run it again in a moment.') }} />}
         {!doctor ? (failed.doctor ? null : <RowsLoading rows={12} />) : doctor.map((r) => (
           <div key={r.name} data-check={r.name} data-level={r.level} className={ROW}>
             <Icon name={LEVEL_ICON[r.level]} className={`mt-0.5 ${checkMark(r.level).className}`} label={LEVEL_WORD()[r.level]} />
@@ -251,7 +251,7 @@ export function Diagnostics({ snap }: { snap: AppSnapshot }) {
       {drivers?.supported !== false && (
         <Section title={byPlatform(tr('VPN drivers'), tr('Protocol programs'))} right={<>
           <button className="btn-ghost btn-sm" disabled={isBusy('drivers') || isBusy('repair')} onClick={() => void loadDrivers()}>{tr('Check again')}</button>
-          {drivers?.live && !drivers.live.ok && <button className="btn-primary btn-sm" disabled={busy} onClick={() => void repair()}>{byPlatform('Repair drivers', 'Repair')}</button>}
+          {drivers?.live && !drivers.live.ok && <button className="btn-primary btn-sm" disabled={busy} onClick={() => void repair()}>{byPlatform(tr('Repair drivers'), tr('Repair'))}</button>}
         </>}>
         <div className="card">
           {!drivers ? <RowsLoading rows={7} /> : drivers.live ? drivers.live.deps.filter((r) => r.status !== 'on-demand').map((r) => {
@@ -260,10 +260,10 @@ export function Diagnostics({ snap }: { snap: AppSnapshot }) {
               <div key={r.name} data-driver={r.name} className="grid grid-cols-[1.25rem_8rem_1fr] gap-2 sm:grid-cols-[1.25rem_12rem_1fr] border-b border-line py-2 text-sm last:border-0">
                 <Icon name={good ? 'check' : 'x'} className={`mt-0.5 ${good ? 'text-ok' : 'text-bad'}`} label={good ? tr('Fine') : tr('Problem')} />
                 <span className="text-fg-dim">{DRIVER_NAMES()[r.name] ?? r.name}</span>
-                <span className="min-w-0 break-words text-fg-dim">{DRIVER_COPY()[r.status] ?? r.status}{r.found ? ` (version ${r.found})` : ''}{r.detail ? `: ${r.detail}` : ''}</span>
+                <span className="min-w-0 break-words text-fg-dim">{DRIVER_COPY()[r.status] ?? r.status}{r.found ? ` ${tr('(version {version})', { version: r.found })}` : ''}{r.detail ? `: ${r.detail}` : ''}</span>
               </div>
             );
-          }) : <OutcomeLine name="drivers-read" o={{ kind: 'bad', text: drivers.error ?? 'The drivers could not be checked.' }} />}
+          }) : <OutcomeLine name="drivers-read" o={{ kind: 'bad', text: drivers.error ?? tr('The drivers could not be checked.') }} />}
           {failed.drivers && <OutcomeLine name="drivers-read" o={{ kind: 'bad', text: failed.drivers }} />}
           <OutcomeLine name="drivers" o={driverOut} />
           <p className="mt-2 text-meta text-fg-muted">{byPlatform(tr('WireGuard, AmneziaWG and OpenVPN carry those protocols; V2Ray, Xray and Hysteria2 ship inside the app. Repair installs only what is missing.'), tr('All six protocols ship inside the app: WireGuard and AmneziaWG run in the VPN engine, the others as bundled programs. Repair re-links any that are missing.'))}</p>
@@ -277,18 +277,18 @@ export function Diagnostics({ snap }: { snap: AppSnapshot }) {
       <div className="card">
         <div className="mb-3 flex flex-wrap gap-2">
           <button className="btn-ghost" disabled={busy} onClick={() => void run('ip', async () => {
-            setIp({ kind: 'busy', text: 'Checking your public address…' });
+            setIp({ kind: 'busy', text: tr('Checking your public address…') });
             try {
               const r = await call<{ ip?: string; source?: string; error?: string }>(window.api.IPC.QUALITY_IP, undefined, QUIET);
-              setIp(r.error ? { kind: 'bad', text: r.error } : { kind: 'ok', text: `Your public address is ${r.ip} (seen by ${r.source}).${snap.session ? ' While connected it should be the server’s address.' : ''}` });
-            } catch (err) { setIp({ kind: 'bad', text: (err as Error).message || 'Your public address could not be read.' }); }
+              setIp(r.error ? { kind: 'bad', text: r.error } : { kind: 'ok', text: `${tr('Your public address is {address} (seen by {source}).', { address: r.ip, source: r.source })}${snap.session ? ` ${tr('While connected it should be the server’s address.')}` : ''}` });
+            } catch (err) { setIp({ kind: 'bad', text: (err as Error).message || tr('Your public address could not be read.') }); }
           })}>{tr('Check my IP')}</button>
           <button className="btn-ghost" disabled={busy} onClick={() => void run('speed', async () => {
-            setSpeed({ kind: 'busy', text: 'Measuring download speed…' });
+            setSpeed({ kind: 'busy', text: tr('Measuring download speed…') });
             try {
               const r = await call<{ mbps?: number; source?: string; error?: string }>(window.api.IPC.QUALITY_SPEED, undefined, QUIET);
-              setSpeed(r.error ? { kind: 'bad', text: r.error } : { kind: 'ok', text: `Download speed: ${r.mbps} Mbps (measured against ${r.source}).` });
-            } catch (err) { setSpeed({ kind: 'bad', text: (err as Error).message || 'The speed could not be measured.' }); }
+              setSpeed(r.error ? { kind: 'bad', text: r.error } : { kind: 'ok', text: tr('Download speed: {mbps} Mbps (measured against {source}).', { mbps: r.mbps, source: r.source }) });
+            } catch (err) { setSpeed({ kind: 'bad', text: (err as Error).message || tr('The speed could not be measured.') }); }
           })}>{tr('Speed test')}</button>
           <button className="btn-ghost" disabled={busy} onClick={() => void loadRpc()}>{tr('Check Solana connection')}</button>
           <span className="ms-auto" data-section="network"><RestoreNetworkButton /></span>

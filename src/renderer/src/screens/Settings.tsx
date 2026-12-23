@@ -7,7 +7,7 @@ import { useDaemonSettings } from '../lib/use-daemon-settings';
 import { ApplyBar, Banner, KeepsHeight, ConfirmModal, InlineError, PageHeader, Section, Switch } from '../components/ui';
 import { PollSettings } from '../components/PollSettings';
 import { GB_OPTIONS, HOUR_OPTIONS, countryName } from '../../../shared/format';
-import { DNS_CUSTOM, DNS_PRESETS, dnsAfterLoad, dnsSelectChange, dnsSelectValue, parseDnsList } from '../../../core/daemon/dns-presets';
+import { DNS_CUSTOM, DNS_PRESETS, dnsPresetLabel, dnsAfterLoad, dnsSelectChange, dnsSelectValue, parseDnsList } from '../../../core/daemon/dns-presets';
 import type { AppSettings } from '../../../shared/types';
 import { maskRpcKey, unmaskRpcUrls } from '../../../shared/rpc-mask';
 import { prepayHint } from '../../../shared/prepay-cap';
@@ -18,7 +18,7 @@ import { tdvpn, toBaseUnits } from '../../../core/chain/amounts';
 import { unreadableSettingsCopy } from '../../../shared/settings-copy';
 import { START_WITH_KILL_SWITCH_HINT } from '../../../shared/kill-switch-start';
 import { speedOriginProblems } from '../../../core/quality/speed-origin';
-import { tr } from '../../../shared/i18n';
+import { currentLanguage, intlLocale, tr, trPlural } from '../../../shared/i18n';
 import { LanguageSelect, menuLanguages } from '../components/LanguageSelector';
 import { trJsx } from '../lib/tr-jsx';
 
@@ -47,7 +47,7 @@ const CREDITS_WIN32 = (): Credit[] => ([
 const CREDITS_LINUX = (): Credit[] => ([
   { name: tr('AppImage runtime (type 2)'), license: 'MIT', url: 'https://github.com/AppImage/type2-runtime' },
 ]);
-const CREDITS: Credit[] = [...CREDITS_COMMON(), ...osPick<Credit[]>({ win32: CREDITS_WIN32(), linux: CREDITS_LINUX() }, [])];
+const CREDITS = (): Credit[] => [...CREDITS_COMMON(), ...osPick<Credit[]>({ win32: CREDITS_WIN32(), linux: CREDITS_LINUX() }, [])];
 /** A positive tDVPN amount -> base units, or null. */
 function escrowToBase(t: string): string | null {
   if (!/^\d{1,9}(\.\d{1,6})?$/.test(t) || Number(t) <= 0) return null;
@@ -159,7 +159,7 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
 
   if (!settings) return null;
   const set = async (patch: Partial<AppSettings>): Promise<void> => { setSettings(await call<AppSettings>(window.api.IPC.SETTINGS_SET, patch)); };
-  const countries = [...new Set(nodes.map((n) => n.countryCode).filter(Boolean))].sort((a, b) => countryName(a).localeCompare(countryName(b)));
+  const countries = [...new Set(nodes.map((n) => n.countryCode).filter(Boolean))].sort((a, b) => countryName(a).localeCompare(countryName(b), intlLocale(currentLanguage())));
   const presetKey = dnsSelectValue(draft.dnsServers, customDnsMode);
   const firstRpc = settings.rpcUrls[0] ?? '';
   const sameAsApp = firstRpc.startsWith('https://') && maskRpcKey(firstRpc) === firstRpc ? firstRpc : '';
@@ -202,7 +202,7 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
           <div className="flex flex-col items-end gap-1">
             <div className="flex items-center gap-2 text-sm">
               {/* UI-097: a wrong amount is said under the field and the typed text stays, so it can be corrected. */}
-              <input className="input mono w-24 text-end" inputMode="decimal" value={allowanceText} aria-invalid={!!allowanceError} onChange={(e) => { setAllowanceText(e.target.value.replace(/[^\d.]/g, '')); setAllowanceError(''); }} onBlur={() => { if (!escrowToBase(allowanceText)) { setAllowanceError('Use an amount above 0, for example 50.'); return; } setAllowanceError(''); if (allowanceText !== settings.allowanceTdvpn) void set({ allowanceTdvpn: allowanceText }); }} aria-label={tr('Device spending limit, tDVPN')} /> tDVPN
+              <input className="input mono w-24 text-end" inputMode="decimal" value={allowanceText} aria-invalid={!!allowanceError} onChange={(e) => { setAllowanceText(e.target.value.replace(/[^\d.]/g, '')); setAllowanceError(''); }} onBlur={() => { if (!escrowToBase(allowanceText)) { setAllowanceError(tr('Use an amount above 0, for example 50.')); return; } setAllowanceError(''); if (allowanceText !== settings.allowanceTdvpn) void set({ allowanceTdvpn: allowanceText }); }} aria-label={tr('Device spending limit, tDVPN')} /> tDVPN
             </div>
             {allowanceError && <span className="text-meta text-bad" role="alert" data-field-error="allowance">{allowanceError}</span>}
           </div>
@@ -260,7 +260,7 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
           const next = await call<AppSettings>(window.api.IPC.SETTINGS_SET, { rpcUrls: urls });
           setSettings(next);
           const dropped = urls.filter((u) => !next.rpcUrls.includes(u));
-          useApp.getState().toast(dropped.length ? 'warn' : 'success', dropped.length ? `${dropped.length === 1 ? '1 address was' : `${dropped.length} addresses were`} not valid and left out.` : 'Solana connection saved.');
+          useApp.getState().toast(dropped.length ? 'warn' : 'success', dropped.length ? trPlural({ one: '{n} address was not valid and left out.', other: '{n} addresses were not valid and left out.' }, dropped.length) : tr('Solana connection saved.'));
         }}>{tr('Save')}</button>
       </div>
       </Section>
@@ -282,7 +282,7 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
           if (speedProblems.origin || speedProblems.pin) return;
           const pin = { speedPin: speedPin.trim() }; // the pair is saved in one call: half a pair is refused
           await set({ speedOrigin: speedOrigin.trim(), ...pin });
-          useApp.getState().toast('success', speedOrigin.trim() ? 'Speed test server saved.' : 'Speed tests use the public hosts.');
+          useApp.getState().toast('success', speedOrigin.trim() ? tr('Speed test server saved.') : tr('Speed tests use the public hosts.'));
         }}>{tr('Save')}</button>
       </div>
       </Section>
@@ -295,7 +295,7 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
           <Row label={tr('DNS while connected')} hint={tr('Handshake resolves decentralised names as well as normal ones.')}>
             <div className="flex flex-col items-end gap-2">
               <select className="input w-auto min-w-48 max-w-full" aria-label={tr('DNS while connected')} value={presetKey} onChange={(e) => { const next = dnsSelectChange(e.target.value, draft.dnsServers); setCustomDnsMode(next.customMode); setCustomDns(next.customMode ? next.dnsServers.join(', ') : ''); setDraft({ ...draft, dnsServers: next.dnsServers }); }}>
-                {Object.entries(DNS_PRESETS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
+                {Object.entries(DNS_PRESETS).map(([k]) => <option key={k} value={k}>{dnsPresetLabel(k)}</option>)}
                 <option value={DNS_CUSTOM}>{tr('Custom')}</option>
               </select>
               {presetKey === DNS_CUSTOM && <input className="input mono w-48" placeholder="1.1.1.1, 9.9.9.9" value={customDns} onChange={(e) => { setCustomDns(e.target.value); setDraft({ ...draft, dnsServers: parseDnsList(e.target.value) }); }} aria-label={tr('Custom DNS servers')} />}
@@ -335,7 +335,7 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
       {daemon?.readable && dirty && (
         <div className="mt-3">
           <ApplyBar hook={{ 'data-settings-apply': '' }} busy={applying} onApply={() => void apply()} onDiscard={() => { reset(); syncText(daemon.settings, { customMode: false, text: '' }); }}
-            note={<><span className="block" data-pending-areas>{tr('Not applied yet: {join}.', { join: pending.join(', ') })}</span>{snap?.session ? 'Disconnects you first.' : byPlatform('Asks for administrator once.', 'Restarts the VPN service.')}</>} />
+            note={<><span className="block" data-pending-areas>{tr('Not applied yet: {join}.', { join: pending.join(', ') })}</span>{snap?.session ? tr('Disconnects you first.') : byPlatform(tr('Asks for administrator once.'), tr('Restarts the VPN service.'))}</>} />
         </div>
       )}
       </Section>
@@ -348,7 +348,7 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
         <p className="mb-2 text-sm" data-attribution>{tr('Built on Sentinel.')} <button className="text-accent-ink underline" onClick={() => void call(window.api.IPC.OPEN_EXTERNAL, 'https://sentinel.co')}>https://sentinel.co</button></p>
         <p className="mb-3 text-meta text-fg-muted">{tr('It bundles open-source software, unmodified, each under its own license:')}</p>
         <ul className="mb-3 space-y-1 text-meta text-fg-muted">
-          {CREDITS.map((c) => (
+          {CREDITS().map((c) => (
             <li key={c.name}>
               <span className="text-fg">{c.name}</span> — {c.license}
               {c.url && <>. <button className="text-accent-ink underline" onClick={() => void call(window.api.IPC.OPEN_EXTERNAL, c.url!)}>{tr('Source code')}</button></>}
@@ -370,9 +370,9 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
       {confirmReset && (
         <ConfirmModal
           title={tr('Restore default settings?')}
-          lines={['Pricing, amounts, preferred country, start-up, tray, notifications, checks, theme, background refresh and the device spending limit go back to their defaults.', 'Favourites and RPC endpoints are kept. VPN service settings are not changed.']}
+          lines={[tr('Pricing, amounts, preferred country, start-up, tray, notifications, checks, theme, background refresh and the device spending limit go back to their defaults.'), tr('Favourites and RPC endpoints are kept. VPN service settings are not changed.')]}
           confirmLabel={tr('Restore defaults')}
-          onConfirm={async () => { setSettings(await call<AppSettings>(window.api.IPC.SETTINGS_RESET)); useApp.getState().toast('success', 'App settings restored to defaults.'); }}
+          onConfirm={async () => { setSettings(await call<AppSettings>(window.api.IPC.SETTINGS_RESET)); useApp.getState().toast('success', tr('App settings restored to defaults.')); }}
           onClose={() => setConfirmReset(false)}
         />
       )}

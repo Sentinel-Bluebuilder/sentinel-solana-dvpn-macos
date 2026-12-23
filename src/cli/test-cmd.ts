@@ -106,7 +106,7 @@ export async function testCmd(a: Args, o: Out): Promise<void> {
           : p.step === 'baseline' ? 'Measuring your speed without VPN…'
             : p.step === 'closing-deposits' ? 'Closing the test deposits…'
               : p.step === 'waiting-for-refunds' ? 'Waiting for refunds before the next batch…'
-                : `${STAGE_LABEL[p.step]}…`;
+                : `${STAGE_LABEL()[p.step]}…`;
         process.stdout.write(consoleText(`[${p.done}/${p.total}] ${where}${what}\n`));
       });
       if (!r.ok || !r.data) throw Object.assign(new Error(r.error ?? 'Test run failed.'), { code: r.code });

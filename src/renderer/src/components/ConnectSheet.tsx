@@ -24,6 +24,7 @@ import type { NodeView, Basis, AppSnapshot } from '../../../shared/types';
 import { byPlatform, rendererPlatform, thisDevice } from '../lib/platform';
 import { walletSwitchFrom } from '../../../shared/wallet-switch';
 import { tr } from '../../../shared/i18n';
+import { countryName } from '../../../shared/format';
 
 /** The limit a first connect sets: the Settings value, raised to cover this deposit (display tDVPN). */
 /** The limit Connect signs, the same rule as main (device-limit.ts): room for several deposits. */
@@ -106,7 +107,7 @@ export function ConnectSheet({ node, snap, onClose, subscription, protocol: pref
   const switching = snap.conn.phase === 'connected' && !!snap.session && (!sameServer || !!protocol);
   const feeMax = tdvpn(((BigInt(preview.escrow) * BigInt(PROTOCOL_FEE_BPS)) / 10_000n).toString());
   const fundsShort = !!w && (!!setupBlocker || (!subscription && !reusing && funds < BigInt(preview.escrow)));
-  const place = node.probe?.city || node.country || tr('Unknown location');
+  const place = node.probe?.city || (node.countryCode ? countryName(node.countryCode) : tr('Unknown location'));
   // UI-044: the button says what pressing it does. A deposit you already have, or a plan, adds nothing to pay.
   // One whole sentence per case (never a translated piece joined to another).
   const noDeposit = subscription || reusing;
@@ -125,7 +126,7 @@ export function ConnectSheet({ node, snap, onClose, subscription, protocol: pref
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-display text-title leading-tight">{place}</h2>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-meta text-fg-muted">
-              <span title={tr('Self-declared by the operator')}>{node.probe?.city && node.country ? tr('{country}. Location reported by the operator.', { country: node.country }) : tr('Location reported by the operator.')}</span>
+              <span title={tr('Self-declared by the operator')}>{node.probe?.city && node.country ? tr('{country}. Location reported by the operator.', { country: countryName(node.countryCode) }) : tr('Location reported by the operator.')}</span>
             </p>
             <p className="mt-2 text-meta text-fg-muted">{tr('Server')} <CopyAddr text={node.address} /></p>
           </div>

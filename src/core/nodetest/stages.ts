@@ -16,7 +16,7 @@ export const STAGE_DOING = (): Record<Stage, string> => ({
   reachable: tr('Asking the server to answer…'),
   verified: tr('Checking the server\'s details…'),
   paid: tr('Paying the test deposit…'),
-  connected: 'Connecting…',
+  connected: tr('Connecting…'),
   'exit-address': tr('Checking that traffic leaves through the server…'),
   dns: tr('Checking that names resolve…'),
   speed: tr('Measuring speed for about 10 seconds…'),
@@ -24,17 +24,17 @@ export const STAGE_DOING = (): Record<Stage, string> => ({
 });
 
 /** Short label per stage for the stage dots and the result drawer. */
-export const STAGE_LABEL: Record<Stage, string> = {
-  found: 'On the network',
-  reachable: 'Answers',
-  verified: 'Details verified',
-  paid: 'Deposit paid',
-  connected: 'Connected',
-  'exit-address': 'Traffic leaves through it',
-  dns: 'Names resolve',
-  speed: 'Speed',
-  closed: 'Deposit closed',
-};
+export const STAGE_LABEL = (): Record<Stage, string> => ({
+  found: tr('On the network'),
+  reachable: tr('Answers'),
+  verified: tr('Details verified'),
+  paid: tr('Deposit paid'),
+  connected: tr('Connected'),
+  'exit-address': tr('Traffic leaves through it'),
+  dns: tr('Names resolve'),
+  speed: tr('Speed'),
+  closed: tr('Deposit closed'),
+});
 
 /** server = counts against the server; app = our side or the network, never against the server; user = stopped or a limit the user set. */
 export type Fault = 'server' | 'app' | 'user';

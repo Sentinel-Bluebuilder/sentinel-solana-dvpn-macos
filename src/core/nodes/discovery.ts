@@ -10,7 +10,7 @@ import { fetchConfig } from '../chain/program';
 import { PERM_SIGN_NODE_METADATA, PROGRAM_ID, STATUS_LISTED } from '../chain/idl';
 import { httpsRequest, parseUri, signedPayload, verifySignedMetadata } from './nodeapi';
 import { isLocalAddress, publicLookup } from './public-address';
-import { countryName, continentOf, countryNameToCode } from './country';
+import { countryNameEn, continentOf, countryNameToCode } from './country';
 
 export interface NodeRecord {
   address: string;
@@ -43,7 +43,7 @@ export function enrich(n: Record<string, unknown>, ttlSeconds: number, now: numb
     listingFresh: listed && expiresAt > now,
     uri: String(n.uri ?? ''),
     countryCode: code,
-    country: countryName(code),
+    country: countryNameEn(code),
     continent: continentOf(code),
     protocols: Number(n.protocols ?? 0),
     protocolNames: (n.protocolNames as string[]) ?? [],

@@ -22,7 +22,7 @@ export function prepayHint(bytes?: string | null, seconds?: string | null): stri
   // Q0338 (DIR): this sizes the deposit a session needs; the service signs ahead only a small lead.
   const base = tr('The deposit a session needs: a new or reused deposit must cover at least this much. It is not paid ahead; the service pays the server as you use data, a few seconds ahead.');
   const cap = tr('Max 268 MB and 15 min; larger values are capped to protect you.');
-  return prepayOverCap(bytes, seconds).length ? `${base} ${cap}` : `${base} Max 268 MB and 15 min.`;
+  return prepayOverCap(bytes, seconds).length ? `${base} ${cap}` : `${base} ${tr('Max 268 MB and 15 min.')}`;
 }
 
 /**

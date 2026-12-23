@@ -18,7 +18,7 @@ export function tallyText(r: { working: number; slow: number; failed: number; no
 
 /** "Passed: On the network, Answers, Traffic leaves through it (203.0.113.10). Did not pass: Names resolve." */
 export function stagesText(r: Pick<ServerTestResult, 'stages' | 'exitIp'>): string {
-  const name = (s: ServerTestResult['stages'][number]): string => `${STAGE_LABEL[s.stage]}${s.stage === 'exit-address' && r.exitIp ? ` (${r.exitIp})` : ''}`;
+  const name = (s: ServerTestResult['stages'][number]): string => `${STAGE_LABEL()[s.stage]}${s.stage === 'exit-address' && r.exitIp ? ` (${r.exitIp})` : ''}`;
   const passed = r.stages.filter((s) => s.ok).map(name);
   const failed = r.stages.filter((s) => !s.ok).map(name);
   return [passed.length ? `Passed: ${passed.join(', ')}.` : '', failed.length ? tr('Did not pass: {join}.', { join: failed.join(', ') }) : ''].filter(Boolean).join(' ');

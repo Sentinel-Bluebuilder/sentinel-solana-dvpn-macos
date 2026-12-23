@@ -2,22 +2,26 @@
 // Seconds. Defaults follow FEATURE-PLAN F5; min/max keep a user from hammering the RPC
 // (public devnet rate-limits) or leaving data stale for hours.
 
+import { tr } from './i18n';
+
 export const POLL_JOBS = {
-  wallet: { label: 'Wallet balances', def: 60, min: 15, max: 3600 },
-  nodes: { label: 'Node list', def: 300, min: 60, max: 3600 },
-  plans: { label: 'Plans', def: 600, min: 60, max: 7200 },
-  subscriptions: { label: 'Subscriptions', def: 600, min: 60, max: 7200 },
-  settlements: { label: 'Pending refunds', def: 60, min: 15, max: 3600 },
-  ip: { label: 'Public IP while connected', def: 30, min: 10, max: 600 },
-  dns: { label: 'DNS label', def: 15, min: 5, max: 600 },
-  rpc: { label: 'RPC health', def: 60, min: 15, max: 3600 },
-  session: { label: 'Session check (finds a session started elsewhere; fallback when the live stream drops)', def: 5, min: 2, max: 60 },
+  wallet: { label: () => tr('Wallet balances'), def: 60, min: 15, max: 3600 },
+  nodes: { label: () => tr('Node list'), def: 300, min: 60, max: 3600 },
+  plans: { label: () => tr('Plans'), def: 600, min: 60, max: 7200 },
+  subscriptions: { label: () => tr('Subscriptions'), def: 600, min: 60, max: 7200 },
+  settlements: { label: () => tr('Pending refunds'), def: 60, min: 15, max: 3600 },
+  ip: { label: () => tr('Public IP while connected'), def: 30, min: 10, max: 600 },
+  dns: { label: () => tr('DNS label'), def: 15, min: 5, max: 600 },
+  rpc: { label: () => tr('RPC health'), def: 60, min: 15, max: 3600 },
+  session: { label: () => tr('Session check (finds a session started elsewhere; fallback when the live stream drops)'), def: 5, min: 2, max: 60 },
 } as const;
 
 export type PollJob = keyof typeof POLL_JOBS;
 export type PollSettings = Record<PollJob, number>;
 
 export const POLL_JOB_NAMES = Object.keys(POLL_JOBS) as PollJob[];
+/** The job in the words of the current language. */
+export const pollLabel = (job: PollJob): string => POLL_JOBS[job].label();
 
 export const DEFAULT_POLL: PollSettings = Object.fromEntries(POLL_JOB_NAMES.map((k) => [k, POLL_JOBS[k].def])) as PollSettings;
 

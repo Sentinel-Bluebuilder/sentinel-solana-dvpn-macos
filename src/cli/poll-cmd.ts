@@ -14,7 +14,7 @@ function table(): string {
   const p = getSettings().poll;
   return POLL_JOB_NAMES.map((k) => {
     const j = POLL_JOBS[k];
-    return `${k.padEnd(14)} ${String(p[k]).padStart(5)} s   default ${String(j.def).padStart(4)}   range ${j.min}-${j.max}   ${j.label}`;
+    return `${k.padEnd(14)} ${String(p[k]).padStart(5)} s   default ${String(j.def).padStart(4)}   range ${j.min}-${j.max}   ${j.label()}`;
   }).join('\n');
 }
 

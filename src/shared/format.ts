@@ -1,6 +1,7 @@
 // ─── Browser-safe formatting shared by renderer, main and CLI ───
 // Nothing here may import web3.js, node: modules or the IDL.
 import { tdvpn } from '../core/chain/amounts';
+import { tr, trPlural } from './i18n';
 export { tdvpn, toBaseUnits, TOKEN_DECIMALS } from '../core/chain/amounts';
 export { countryName, continentOf } from '../core/nodes/country';
 export { closeReasonCopy, viewFor } from '../core/session/state';
@@ -10,7 +11,7 @@ export function formatCountdown(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  return h > 0 ? `${h} h ${m} min` : m > 0 ? `${m} min` : `${s % 60} s`;
+  return h > 0 ? tr('{h} h {m} min', { h, m }) : m > 0 ? tr('{m} min', { m }) : tr('{s} s', { s: s % 60 });
 }
 
 /** Balance for display: thousands separators; 2 decimals once the whole part reaches 1,000. Exact values stay in tdvpn(). */
@@ -67,18 +68,18 @@ export const plural = (n: number, word: string): string => `${n} ${word}${n === 
 /** A plan length in words: "1 day", "12 hours", "30 minutes" (never "24 h 0 min"). */
 export function formatPeriod(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
-  if (s >= 86400 && s % 86400 === 0) return plural(s / 86400, 'day');
-  if (s >= 3600) return s % 3600 === 0 ? plural(s / 3600, 'hour') : plural(Math.round(s / 3600), 'hour');
-  return plural(Math.max(1, Math.round(s / 60)), 'minute');
+  if (s >= 86400 && s % 86400 === 0) return trPlural({ one: '{n} day', other: '{n} days' }, s / 86400);
+  if (s >= 3600) return s % 3600 === 0 ? trPlural({ one: '{n} hour', other: '{n} hours' }, s / 3600) : trPlural({ one: '{n} hour', other: '{n} hours' }, Math.round(s / 3600));
+  return trPlural({ one: '{n} minute', other: '{n} minutes' }, Math.max(1, Math.round(s / 60)));
 }
 
 
 /** "10 years", "1 month", "7 days", "1 day", "12 hours": a plan length the way people say it. */
 export function planLength(seconds: number): string {
   const d = seconds / 86_400;
-  if (d >= 365 && Number.isInteger(d / 365)) return plural(d / 365, 'year');
-  if (d >= 30 && Number.isInteger(d / 30)) return plural(d / 30, 'month');
-  if (d >= 7 && Number.isInteger(d / 7) && d < 30) return plural(d / 7, 'week');
-  if (d >= 1 && Number.isInteger(d)) return plural(d, 'day');
+  if (d >= 365 && Number.isInteger(d / 365)) return trPlural({ one: '{n} year', other: '{n} years' }, d / 365);
+  if (d >= 30 && Number.isInteger(d / 30)) return trPlural({ one: '{n} month', other: '{n} months' }, d / 30);
+  if (d >= 7 && Number.isInteger(d / 7) && d < 30) return trPlural({ one: '{n} week', other: '{n} weeks' }, d / 7);
+  if (d >= 1 && Number.isInteger(d)) return trPlural({ one: '{n} day', other: '{n} days' }, d);
   return formatPeriod(seconds);
 }

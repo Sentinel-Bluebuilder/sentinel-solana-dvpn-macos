@@ -337,7 +337,7 @@ export function App() {
           <Banner key="service" kind="info"><span data-setup-lost="relogin">{osPick({ win32: tr('One last step: press Connect and Windows asks once to finish setting up the VPN service.') }, tr('One last step: press Connect and your system asks once to finish setting up the VPN service.'))}</span></Banner>
         ) : lost && (
           // One banner per lost step (the 276e46e Android merge had added a second copy of this one).
-          <Banner key="service" kind="warn" action={step === 'service' ? <InstallServiceButton label={tr('Start the VPN service')} /> : screen !== lost.screen ? <button className="btn-ghost btn-sm" onClick={() => setScreen(lost.screen)}>{lost.screen === 'wallet' ? 'Wallet' : lost.screen === 'settings' ? 'Settings' : 'Diagnostics'}</button> : undefined}>
+          <Banner key="service" kind="warn" action={step === 'service' ? <InstallServiceButton label={tr('Start the VPN service')} /> : screen !== lost.screen ? <button className="btn-ghost btn-sm" onClick={() => setScreen(lost.screen)}>{lost.screen === 'wallet' ? tr('Wallet') : lost.screen === 'settings' ? tr('Settings') : tr('Diagnostics')}</button> : undefined}>
             <span data-setup-lost={step}>{lost.text}</span>
           </Banner>
         )}

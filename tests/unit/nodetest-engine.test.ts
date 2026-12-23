@@ -87,7 +87,7 @@ const result = (over: Partial<ServerTestResult> = {}): ServerTestResult => ({
 describe('stages and result codes', () => {
   it('the nine stages, in the plan\'s order, each with a label', () => {
     expect([...STAGES]).toEqual(['found', 'reachable', 'verified', 'paid', 'connected', 'exit-address', 'dns', 'speed', 'closed']);
-    for (const s of STAGES) expect(STAGE_LABEL[s].length).toBeGreaterThan(3);
+    for (const s of STAGES) expect(STAGE_LABEL()[s].length).toBeGreaterThan(3);
   });
 
   it('every code names a real stage and a glossary-clean sentence', () => {

@@ -3,16 +3,16 @@
 // into Node and Chromium) instead of a hand-kept map. Continent grouping is
 // ported from the Sentinel JS SDK app-helpers.js CONTINENT_BY_CODE idea.
 
-import { tr } from '../../shared/i18n';
+import { currentLanguage, intlLocale, tr } from '../../shared/i18n';
 let regionNames: Intl.DisplayNames | null = null;
 // Short common names (Sentinel SDK COUNTRY-FLAGS standard) where Intl's CLDR name is
 // long or political ("Hong Kong SAR China", "Myanmar (Burma)", "Congo - Kinshasa").
-const DISPLAY = (): Record<string, string> => ({
-  HK: tr('Hong Kong'), MO: 'Macau', CD: tr('DR Congo'), CG: tr('Republic of the Congo'), MM: 'Myanmar', PS: 'Palestine',
-  KR: tr('South Korea'), KP: tr('North Korea'), RU: 'Russia', TR: 'Turkey', CZ: tr('Czech Republic'), VN: 'Vietnam',
+const DISPLAY: Record<string, string> = {
+  HK: 'Hong Kong', MO: 'Macau', CD: 'DR Congo', CG: 'Republic of the Congo', MM: 'Myanmar', PS: 'Palestine',
+  KR: 'South Korea', KP: 'North Korea', RU: 'Russia', TR: 'Turkey', CZ: 'Czech Republic', VN: 'Vietnam',
   IR: 'Iran', SY: 'Syria', LA: 'Laos', MD: 'Moldova', TZ: 'Tanzania', BO: 'Bolivia', VE: 'Venezuela',
-  XK: 'Kosovo', CI: tr('Côte d\'Ivoire'), BA: tr('Bosnia and Herzegovina'), MK: tr('North Macedonia'), US: tr('United States'), GB: tr('United Kingdom'),
-});
+  XK: 'Kosovo', CI: 'Côte d\'Ivoire', BA: 'Bosnia and Herzegovina', MK: 'North Macedonia', US: 'United States', GB: 'United Kingdom',
+};
 
 // Names and variants a node operator (or a metadata field) may report, lower-case → ISO (F6.8).
 const VARIANTS: Record<string, string> = {
@@ -52,10 +52,11 @@ export function countryNameToCode(input: string): string {
   return byName().get(k) ?? '';
 }
 
-export function countryName(code: string): string {
+/** The English name: for stored data and the command line, which are the same in every language. */
+export function countryNameEn(code: string): string {
   const c = String(code ?? '').toUpperCase();
   if (!/^[A-Z]{2}$/.test(c)) return 'Unknown';
-  if (DISPLAY()[c]) return DISPLAY()[c];
+  if (DISPLAY[c]) return DISPLAY[c];
   try {
     regionNames ??= new Intl.DisplayNames(['en'], { type: 'region' });
     return regionNames.of(c) ?? c;
@@ -63,6 +64,34 @@ export function countryName(code: string): string {
     console.warn(`[country] no display name for ${c}: ${(err as Error).message}`);
     return c;
   }
+}
+
+// The long style names these four politically ("Hong Kong SAR China"); the short style does not.
+const SHORT = new Set(['HK', 'MO', 'PS', 'MM']);
+const localNames = new Map<string, Intl.DisplayNames | null>();
+function namesIn(locale: string, style: 'long' | 'short'): Intl.DisplayNames | null {
+  const key = `${locale}/${style}`;
+  if (!localNames.has(key)) {
+    // A language that Intl does not know would come out in the computer's own language, not in English.
+    const known = Intl.DisplayNames.supportedLocalesOf([locale]).length > 0;
+    localNames.set(key, known ? new Intl.DisplayNames([locale], { type: 'region', style }) : null);
+  }
+  return localNames.get(key) ?? null;
+}
+
+/** The name in the language of the screens. A name read from a record goes through countryNameToCode first. */
+export function countryName(code: string): string {
+  const language = currentLanguage();
+  if (language === 'en') return countryNameEn(code);
+  const c = String(code ?? '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) return tr('Unknown location');
+  return namesIn(intlLocale(language), SHORT.has(c) ? 'short' : 'long')?.of(c) ?? countryNameEn(c);
+}
+
+/** A stored English name, as the screens show it; a name nobody knows stays as it is. */
+export function storedCountry(name: string): string {
+  const code = countryNameToCode(name);
+  return code || name === 'Unknown' ? countryName(code) : name;
 }
 
 const CONTINENTS: Record<string, string[]> = {

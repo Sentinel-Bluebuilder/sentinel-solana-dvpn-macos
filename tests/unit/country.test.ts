@@ -1,6 +1,8 @@
 // F6.8: whatever a node reports, the app shows one ISO code, one flag, one name.
-import { describe, expect, it } from 'vitest';
-import { countryName, countryNameToCode, continentOf, flagEmoji } from '../../src/core/nodes/country';
+import { afterEach, describe, expect, it } from 'vitest';
+import { countryName, countryNameEn, storedCountry, countryNameToCode, continentOf, flagEmoji } from '../../src/core/nodes/country';
+import { applyLanguage } from '../../src/shared/i18n/catalogs';
+import { setLanguage } from '../../src/shared/i18n';
 
 describe('country normalisation (F6.8)', () => {
   it.each([
@@ -21,5 +23,24 @@ describe('display names (SDK short names)', () => {
     expect(continentOf('in')).toBe('Asia');
     expect(flagEmoji('DE')).toBe('🇩🇪');
     expect(flagEmoji('x')).toBe('');
+  });
+});
+
+describe('names on the screens follow the language; stored names stay English', () => {
+  afterEach(() => setLanguage('en'));
+  it('German: names in German, no political long forms, and the stored name can be read back', async () => {
+    expect(await applyLanguage('de')).toBe('de');
+    expect(countryName('DE')).toBe('Deutschland');
+    expect(countryName('US')).toBe('Vereinigte Staaten');
+    expect(countryName('HK')).toBe('Hongkong');
+    expect(countryNameEn('US')).toBe('United States');
+    for (const c of ['US', 'HK', 'KR', 'GB', 'CZ', 'DE']) expect(countryNameToCode(countryNameEn(c))).toBe(c);
+    expect(storedCountry('United States')).toBe('Vereinigte Staaten');
+    expect(storedCountry('Atlantis')).toBe('Atlantis');
+    expect(countryName('???')).not.toBe('Unknown');
+  });
+  it('a language Intl does not know shows English, not the computer\'s own', () => {
+    setLanguage('xx-none' as never);
+    expect(countryName('DE')).toBe('Germany');
   });
 });

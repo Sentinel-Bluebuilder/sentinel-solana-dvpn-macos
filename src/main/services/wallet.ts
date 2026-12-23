@@ -115,9 +115,9 @@ export async function ensureDevicePermission(minAllowanceBase = '0', opts: { con
     }
     // A new device key is only in the staging home: the service switches to it with one admin prompt.
     if (installPending()) {
-      patch({ conn: viewFor('preflight', `${process.platform === 'win32' ? tr('Windows asks') : tr('Your system asks')} once to switch the VPN service to this wallet…`) });
+      patch({ conn: viewFor('preflight', process.platform === 'win32' ? tr('Windows asks once to switch the VPN service to this wallet…') : tr('Your system asks once to switch the VPN service to this wallet…')) });
       const inst = await installService();
-      if (!inst.ok) throw new Error(inst.error ?? 'The VPN service could not be switched to this wallet.');
+      if (!inst.ok) throw new Error(inst.error ?? tr('The VPN service could not be switched to this wallet.'));
       log.info('service switched to this wallet', { owner: w.owner, device: w.device });
       patch({ serviceSwitchPending: false });
     }
@@ -181,9 +181,9 @@ export async function switchWallet(owner: string, recorded: string, minAllowance
     // The key stays in the scratch folder (it may hold what the setup sent it); nothing else changed.
     return { error: tr('Could not set up payments for this wallet: {errText}', { errText: errText(err) }), action: 'Retry', code: 'device-permission' };
   }
-  patch({ conn: viewFor('preflight', `${process.platform === 'win32' ? tr('Windows asks') : tr('Your system asks')} once to switch the VPN service to this wallet…`) });
+  patch({ conn: viewFor('preflight', process.platform === 'win32' ? tr('Windows asks once to switch the VPN service to this wallet…') : tr('Your system asks once to switch the VPN service to this wallet…')) });
   const inst = await installService(switchHome());
-  if (!inst.ok) return { error: `${inst.error ?? tr('The VPN service could not be switched to this wallet.')} This computer stays set up for the other wallet; the next Connect finishes the switch.`, action: 'Retry', code: 'device-permission' };
+  if (!inst.ok) return { error: `${inst.error ?? tr('The VPN service could not be switched to this wallet.')} ${tr('This computer stays set up for the other wallet; the next Connect finishes the switch.')}`, action: 'Retry', code: 'device-permission' };
   // (from what was staged, not the scratch file: the installer may have moved the folder)
   commitSwitch({ device: staged.device, owner, at: Date.now() });
   log.info('service switched to this wallet', { owner, device: staged.device, was: recorded });
@@ -213,7 +213,7 @@ export async function deviceSetupPlan(allowanceTdvpn: string, refresh = false): 
   // Name the exact missing step: on a fresh machine "set up the service first" sent CLI users in
   // a loop (daemon install asks for device setup, which needs the device key from daemon init).
   if (!owner) return { ok: false, error: tr('Create or import a wallet first (wallet create / wallet import).') };
-  if (!device) return { ok: false, error: `${isAndroid() ? tr('This phone') : tr('This computer')} has no device key yet. Create it on the Welcome screen first.` };
+  if (!device) return { ok: false, error: isAndroid() ? tr('This phone has no device key yet. Create it on the Welcome screen first.') : tr('This computer has no device key yet. Create it on the Welcome screen first.') };
   if (owner === device) return { ok: false, error: sameKeyMessage(device), code: 'wallet-is-device' };
   if (refresh) await refreshWallet();
   const p: SetupPlan = await planDeviceSetup(owner, device, toBaseUnits(allowanceTdvpn));
