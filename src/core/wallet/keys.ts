@@ -82,6 +82,17 @@ export function keypairToJson(kp: Keypair): string {
   return JSON.stringify(Array.from(kp.secretKey));
 }
 
+/** True for any Solana address, also one of a program (a deposit): 32 bytes in base58. Never for "who gets the money". */
+export function isAddress(addr: string): boolean {
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) return false;
+  try {
+    return new PublicKey(addr).toBytes().length === 32;
+  } catch (err) {
+    console.warn(`[keys] not an address: ${(err as Error).message}`);
+    return false;
+  }
+}
+
 /** True for a base58 public key on the ed25519 curve (a wallet, not a PDA). */
 export function isWalletAddress(addr: string): boolean {
   // Ordinary bad input (typos, wrong length) is answered without throwing or logging.

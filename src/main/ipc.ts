@@ -39,7 +39,7 @@ import { launchBrowser } from './system/browser';
 import { listApps, APP_PICK_DIALOG, resolvePickedApp } from './system/apps';
 import { splitApps, splitGet, splitRoutesSet, splitSet } from './android/split-apps';
 import { createWallet, importWallet, logout, ownerAddress } from './wallet/vault';
-import { isWalletAddress } from '../core/wallet/keys';
+import { isAddress, isWalletAddress } from '../core/wallet/keys';
 import { costPreview, type Basis } from '../core/pricing/cost';
 import { getRpcState } from '../core/chain/rpc';
 import { publicIp, speedTest } from '../core/quality/quality';
@@ -307,7 +307,7 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
     if (device && !isWalletAddress(device)) return { ok: false, error: tr('That is not a device address.'), code: 'bad-device' } satisfies Result;
     // CODE-AUDIT (UI-LEAD, C): only an array of up to 64 address-like strings reaches the settle run.
     const channels = p.channels === undefined ? undefined
-      : Array.isArray(p.channels) && p.channels.length <= 64 && p.channels.every((c) => typeof c === 'string' && c.length <= 64 && isWalletAddress(c)) ? p.channels : null;
+      : Array.isArray(p.channels) && p.channels.length <= 64 && p.channels.every((c) => typeof c === 'string' && c.length <= 64 && isAddress(c)) ? p.channels : null;
     if (channels === null) return { ok: false, error: tr('Those are not deposit addresses.'), code: 'bad-channels' } satisfies Result;
     const r = await runSettlement(channels, device);
     refreshNow('wallet', 'settlements');
