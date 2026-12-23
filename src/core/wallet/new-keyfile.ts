@@ -56,7 +56,13 @@ export function createKeyfile(file: string, gen: () => Keypair = () => Keypair.g
   if (fs.existsSync(abs)) {
     throw new KeyfileExistsError(`${abs} already exists, so nothing was written: a key file is never replaced. Choose a new path, or use this file with --keyfile to sign in with it.`);
   }
-  const madeDir = fs.mkdirSync(path.dirname(abs), { recursive: true, mode: 0o700 });
+  let madeDir: string | undefined;
+  try {
+    madeDir = fs.mkdirSync(path.dirname(abs), { recursive: true, mode: 0o700 });
+  } catch (err) {
+    // A folder this account may not write in: not the bare "ENOENT ... mkdir".
+    throw Object.assign(new Error(`Could not write the key file ${abs}: its folder could not be made (${(err as NodeJS.ErrnoException).code ?? (err as Error).message}). Choose another path. Nothing was written.`), { code: 'keyfile-not-written' });
+  }
   const kp = gen();
   const secret = JSON.stringify(Array.from(kp.secretKey));
   if (platform !== 'win32') {

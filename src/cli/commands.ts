@@ -159,7 +159,7 @@ const wallet: Cmd = async (a, o) => {
     o.print(`Imported ${importWallet(text).address}`, { address: ownerAddress(), next: `${CLI_NAME} agent status --json` });
   } else if (sub === 'receive') {
     const addr = ownerAddress();
-    if (!addr) throw new UsageError('no wallet');
+    if (!addr) throw walletMissingError();
     const qr = await QRCode.toString(addr, { type: 'terminal', small: true });
     o.print(`${addr}
 ${qr}Devnet SOL: https://faucet.solana.com/`, { address: addr });
@@ -569,7 +569,8 @@ const plans: Cmd = async (a, o) => {
     o.print(lines.join('\n') || 'Empty roster.', { roster: r, held, maxConnections: plan.maxConnections });
   } else if (sub === 'subscribe') {
     const plan = (await refreshPlans()).find((p) => p.address === a._[2]);
-    if (!plan) throw new UsageError('plans subscribe <plan> --yes');
+    if (!a._[2]) throw new UsageError('plans subscribe <plan> --yes');
+    if (!plan) throw cliErr('plan-gone', `${CLI_NAME} plans list --json`, 'That plan is not listed any more.');
     confirm(a, o, `Subscribe for ${tdvpn(plan.price)} tDVPN, paid now. Cancelling later refunds nothing.`, plan);
     // CODE-AUDIT E11: the price printed above is the most paid; a higher one is refused ('price-changed', nothing paid).
     const r = await subscribe({ plan: plan.address, confirmed: true, shownPrice: plan.price });
@@ -598,6 +599,9 @@ const settle: Cmd = async (a, o) => {
   if ((sub === 'list' || sub === 'run' || sub === 'withdraw') && !ownerAddress()) {
     throw walletMissingError();
   }
+  // A typing error was taken as "a device with nothing to settle", or as one deposit to settle.
+  if (other && !isWalletAddress(other)) throw new UsageError(`"${other}" is not a device address`);
+  if (str(a, 'channel') && !isWalletAddress(str(a, 'channel')!)) throw new UsageError(`"${str(a, 'channel')}" is not a deposit address (settle list shows them)`);
   if (sub === 'list') {
     const l = await readSettlements(other);
     o.print(l.map(settleRow).join('\n') || 'Nothing to settle.', l);

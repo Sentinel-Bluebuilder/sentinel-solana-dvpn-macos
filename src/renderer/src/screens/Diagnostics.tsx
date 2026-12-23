@@ -12,6 +12,7 @@ import { checkMark, type CheckLevel } from '../../../shared/check-level';
 
 import type { RpcState } from '../../../core/chain/rpc';
 import { tr, trPlural } from '../../../shared/i18n';
+import { trJsx } from '../lib/tr-jsx';
 
 interface DoctorRow { name: string; ok: boolean; level: CheckLevel; detail: string }
 interface DriverRow { name: string; found: string; status: string; detail: string }
@@ -198,6 +199,12 @@ export function Diagnostics({ snap }: { snap: AppSnapshot }) {
   });
   useEffect(() => { void loadDoctor(); void loadRpc(); void loadDrivers(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The app's own version was on no screen of the desktop app: a person who asks for help could not name it.
+  const [appVersion, setAppVersion] = useState('');
+  useEffect(() => {
+    call<{ version: string }>(window.api.IPC.APP_INFO, undefined, { quiet: true }).then((i) => setAppVersion(i.version)).catch((err) => console.warn('app info failed', err));
+  }, []);
+
   const d = snap.daemon;
   return (
     <div>
@@ -208,6 +215,8 @@ export function Diagnostics({ snap }: { snap: AppSnapshot }) {
         {/* UI-104: "Answering", not a block number. */}
         <StatCell label={tr('Solana connection')} value={failed.rpc ? tr('Not answering') : rpc?.slot ? tr('Answering') : '—'} hint={rpc ? (rpc.latencyMs != null ? tr('{rpcHost} answers in {latencyMs} ms', { rpcHost: rpcHost(rpc.serving), latencyMs: rpc.latencyMs }) : rpcHost(rpc.serving)) : undefined} />
       </StatStrip>
+
+      {appVersion && <p className="mb-4 text-meta text-fg-muted" data-app-version>{trJsx('Devnet dVPN <v/>, on Solana devnet', { v: () => <span className="num">{appVersion}</span> })}</p>}
 
       {/* Wide windows: service and drivers left, live checks and the log right. */}
       <div className="grid grid-cols-1 gap-x-6 xl:grid-cols-2 [&>*]:min-w-0">

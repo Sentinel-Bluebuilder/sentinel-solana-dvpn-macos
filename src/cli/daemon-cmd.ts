@@ -44,7 +44,7 @@ import { dnsDoctorRow, probeDns, dnsProbeProblem } from '../main/system/dns-prob
 import { rivalVpnRow } from '../main/system/tunnels';
 import { isAdminAccount } from '../main/system/admin-check';
 import { ownerAddress } from '../main/wallet/vault';
-import { DNS_PRESETS, validateSettings, redactRpcUrl, type DaemonSettings, type SplitMode } from '../core/daemon/config';
+import { DNS_PRESETS, dnsModesFor, validateSettings, redactRpcUrl, type DaemonSettings, type SplitMode } from '../core/daemon/config';
 import { tdvpn } from '../core/chain/amounts';
 import { chainClockSkew, clockSkewBlocker, CLOCK_SKEW_REFUSE_S } from '../core/chain/clock';
 import { boolFlag, escrowFlag, wholeFlag, FlagError } from '../core/daemon/flags';
@@ -227,6 +227,8 @@ export const daemonCmd: Cmd = async (a, o) => {
     // otherwise skip it so a KS/DNS-only set does not die re-validating a stored (http gate) RPC.
     const rpcTouched = !!(str(a, 'rpc') || str(a, 'rpc-ws'));
     if (dns && !DNS_PRESETS[dns] && /[g-z]/i.test(dns)) throw new UsageError(`unknown DNS preset "${dns}": use ${Object.keys(DNS_PRESETS).join(', ')} or IP addresses`);
+    const mode = str(a, 'dns-mode');
+    if (mode && !dnsModesFor().includes(mode)) throw new UsageError(`--dns-mode ${mode} does not work on this computer: use ${dnsModesFor().join(' or ')}`);
     const next = {
       ...cur.settings,
       ...(str(a, 'kill-switch') ? { killSwitch: str(a, 'kill-switch') } : {}),

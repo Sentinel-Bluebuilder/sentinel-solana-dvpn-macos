@@ -32,15 +32,15 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | `subscriptions:refresh` | readonly | ipc.ts:102 `refreshSubscriptions` | `plans subscriptions` | **no CLI test** | Plans:64 |
 | `plans:roster` | readonly | ipc.ts:103 `roster` | `plans roster` | **no CLI test** | Plans:54 |
 | `cost:preview` | readonly | ipc.ts:104 `findNode` `ShownError` `costPreview` | `cost` | **no CLI test** | **not used by the app** |
-| `rpc:state` | readonly | ipc.ts:109 `getRpcState` | `rpc state` | **no CLI test** | Diagnostics:293 |
-| `daemon:doctor` | readonly | ipc.ts:110 `all` `runDoctor` `rivalVpnRow` | `daemon doctor` | agent-cmd.test.ts, agent-no-dead-end.test.ts, audit-final-cli.test.ts, cli-action-hint.test.ts | Diagnostics:215, Diagnostics:230, Diagnostics:242, Diagnostics:254, KillSwitch:208, android/KillSwitchAndroid:179 |
-| `drivers:status` | readonly | ipc.ts:117 `driversStatus` `split` | `daemon drivers` | agent-cmd.test.ts | Diagnostics:253, Diagnostics:254 |
+| `rpc:state` | readonly | ipc.ts:109 `getRpcState` | `rpc state` | **no CLI test** | Diagnostics:302 |
+| `daemon:doctor` | readonly | ipc.ts:110 `all` `runDoctor` `rivalVpnRow` | `daemon doctor` | agent-cmd.test.ts, agent-no-dead-end.test.ts, audit-final-cli.test.ts, cli-action-hint.test.ts | Diagnostics:224, Diagnostics:239, Diagnostics:251, Diagnostics:263, KillSwitch:208, android/KillSwitchAndroid:179 |
+| `drivers:status` | readonly | ipc.ts:117 `driversStatus` `split` | `daemon drivers` | agent-cmd.test.ts | Diagnostics:262, Diagnostics:263 |
 | `history:list` | readonly | ipc.ts:154 `listHistory` | `history list` | **no CLI test** | no button: loaded by a screen |
 | `wallet:qr` | readonly | ipc.ts:155 `ownerAddress` `toDataURL` | `wallet receive` | **no CLI test** | no button: loaded by a screen |
 | `daemon-settings:get` | readonly | ipc.ts:160 `getDaemonSettings` `redactUrls` | `daemon settings` | agent-no-dead-end.test.ts, cli-action-hint.test.ts | no button: loaded by a screen |
-| `quality:ip` | readonly | ipc.ts:167 `getSettings` `publicIp` `snapshot` | `quality ip` | cli-fresh-agent-wording.test.ts | Diagnostics:279 |
-| `quality:speed` | readonly | ipc.ts:168 `getSettings` `speedTest` `snapshot` | `quality speed` | **no CLI test** | Diagnostics:286 |
-| `log:tail` | readonly | ipc.ts:169 `tailLog` | `logs` | **no CLI test** | Diagnostics:306 |
+| `quality:ip` | readonly | ipc.ts:167 `getSettings` `publicIp` `snapshot` | `quality ip` | cli-fresh-agent-wording.test.ts | Diagnostics:288 |
+| `quality:speed` | readonly | ipc.ts:168 `getSettings` `speedTest` `snapshot` | `quality speed` | **no CLI test** | Diagnostics:295 |
+| `log:tail` | readonly | ipc.ts:169 `tailLog` | `logs` | **no CLI test** | Diagnostics:315 |
 | `cli:run` | privileged | ipc.ts:171 `runCliLine` | none: is the CLI: runs any command line inside the app | — | Cli:153, Cli:179 |
 | `cli:powershell` | local | ipc.ts:172 `openPowerShell` `getAppPath` `getHost` | none: opens a shell for the CLI | — | Cli:110 |
 | `activity:lists` | readonly | ipc.ts:173 `daemonLists` | `sessions`, `channels`, `tickets` | cli-audit-u23.test.ts, other-device-rows.test.ts | Plans:54 |
@@ -65,11 +65,11 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | `wallet:logout` | local | ipc.ts:235 `logout` `refreshWallet` | `wallet logout` | **no CLI test** | Onboarding:152, Wallet:177 |
 | `node-test:stop` | local | ipc.ts:179 `stopNodeTest` | `test stop` | **no CLI test** | NodeTest:246 |
 | `daemon-settings:apply` | privileged | ipc.ts:237 `getDaemonSettings` `redactUrls` `some` | `daemon set` | agent-cmd.test.ts | no button: loaded by a screen |
-| `daemon:init` | privileged | ipc.ts:249 `ownerAddress` `tr` `button` | `daemon init`, `daemon install`, `device register` | cli-device-hint.test.ts, agent-cmd.test.ts, cli-press-service.test.ts, market-defaults.test.ts | App:131, components/InstallServiceButton:25, Diagnostics:230, Onboarding:289, Onboarding:300, Onboarding:311 |
+| `daemon:init` | privileged | ipc.ts:249 `ownerAddress` `tr` `button` | `daemon init`, `daemon install`, `device register` | cli-device-hint.test.ts, agent-cmd.test.ts, cli-press-service.test.ts, market-defaults.test.ts | App:131, components/InstallServiceButton:25, Diagnostics:239, Onboarding:289, Onboarding:300, Onboarding:311 |
 | `daemon:restore-network` | privileged | ipc.ts:284 `restoreNetwork` `call` `success` | `daemon restore-network` | agent-cmd.test.ts, cli-action-hint.test.ts, cli-disconnect-ks-persist.test.ts, cli-keyfile-missing.test.ts | no button: loaded by a screen |
-| `drivers:repair` | privileged | ipc.ts:289 `repairDrivers` `broadcast` `removal` | `daemon repair-drivers` | agent-cmd.test.ts, agent-no-dead-end.test.ts, cli-action-hint.test.ts | Diagnostics:254 |
-| `daemon:uninstall` | privileged | ipc.ts:291 `uninstallService` | `daemon uninstall` | **no CLI test** | Diagnostics:319 |
-| `device:discard-setup` | local | ipc.ts:294 `discardSetup` `refreshWallet` | `device discard-setup` | cli-device-switch.test.ts | Diagnostics:242 |
+| `drivers:repair` | privileged | ipc.ts:289 `repairDrivers` `broadcast` `removal` | `daemon repair-drivers` | agent-cmd.test.ts, agent-no-dead-end.test.ts, cli-action-hint.test.ts | Diagnostics:263 |
+| `daemon:uninstall` | privileged | ipc.ts:291 `uninstallService` | `daemon uninstall` | **no CLI test** | Diagnostics:328 |
+| `device:discard-setup` | local | ipc.ts:294 `discardSetup` `refreshWallet` | `device discard-setup` | cli-device-switch.test.ts | Diagnostics:251 |
 | `session:connect` | spend | ipc.ts:296 `connect` `toLowerCase` | `connect`, `connect --plan`, `connect --switch` | agent-cmd.test.ts, cli-action-hint.test.ts, cli-args-strict.test.ts, cli-audit-u23.test.ts | components/ConnectSheet:277, android/SplitTunnelAndroid:148, android/SplitTunnelAndroid:148, android/SplitTunnelAndroid:149 |
 | `session:disconnect` | spend | ipc.ts:297 `cancelConnect` `disconnect` | `disconnect`, `disconnect` | cli-disconnect-ks-persist.test.ts, cli-fresh-agent-wording.test.ts, reconcile-shown-session.test.ts, state-matrix.test.ts | Home:212, Home:213 |
 | `device:setup` | spend | ipc.ts:299 `deviceSetup` `refreshNow` `wallet` | `device setup` | agent-cmd.test.ts, agent-commands-doc-c3.test.ts, agent-contract.test.ts, cli-audit-u23.test.ts | Wallet:161 |
@@ -200,20 +200,20 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | screens/Cli.tsx:179 | form onSubmit | $ setInput(e.target.value)} onKeyDown= placeholder= Running… / Type a  |  | `cli:run` |
 | screens/Cli.tsx:185 | input onChange | (no label) |  | local |
 | screens/Cli.tsx:186 | input onKeyDown | (no label) |  | local |
-| screens/Diagnostics.tsx:215 | button onClick | Run again |  | `daemon:doctor` |
-| screens/Diagnostics.tsx:230 | button onClick | Update the VPN service |  | `daemon:doctor`, `daemon:init` |
-| screens/Diagnostics.tsx:239 | button onClick | Remove half-finished setup | `data-discard-setup` | local |
-| screens/Diagnostics.tsx:242 | button onClick | Yes, remove it |  | `daemon:doctor`, `device:discard-setup` |
-| screens/Diagnostics.tsx:243 | button onClick | Cancel |  | local |
-| screens/Diagnostics.tsx:253 | button onClick | Check again |  | `drivers:status` |
-| screens/Diagnostics.tsx:254 | button onClick | Repair drivers / Repair |  | `daemon:doctor`, `drivers:repair`, `drivers:status` |
-| screens/Diagnostics.tsx:279 | button onClick | Check my IP |  | `quality:ip` |
-| screens/Diagnostics.tsx:286 | button onClick | Speed test |  | `quality:speed` |
-| screens/Diagnostics.tsx:293 | button onClick | Check Solana connection |  | `rpc:state` |
-| screens/Diagnostics.tsx:306 | button onClick | Load |  | `log:tail` |
-| screens/Diagnostics.tsx:318 | button onClick | Remove the VPN service… |  | local |
-| screens/Diagnostics.tsx:319 | button onClick | Yes, remove it |  | `daemon:uninstall` |
-| screens/Diagnostics.tsx:319 | button onClick | Cancel |  | local |
+| screens/Diagnostics.tsx:224 | button onClick | Run again |  | `daemon:doctor` |
+| screens/Diagnostics.tsx:239 | button onClick | Update the VPN service |  | `daemon:doctor`, `daemon:init` |
+| screens/Diagnostics.tsx:248 | button onClick | Remove half-finished setup | `data-discard-setup` | local |
+| screens/Diagnostics.tsx:251 | button onClick | Yes, remove it |  | `daemon:doctor`, `device:discard-setup` |
+| screens/Diagnostics.tsx:252 | button onClick | Cancel |  | local |
+| screens/Diagnostics.tsx:262 | button onClick | Check again |  | `drivers:status` |
+| screens/Diagnostics.tsx:263 | button onClick | Repair drivers / Repair |  | `daemon:doctor`, `drivers:repair`, `drivers:status` |
+| screens/Diagnostics.tsx:288 | button onClick | Check my IP |  | `quality:ip` |
+| screens/Diagnostics.tsx:295 | button onClick | Speed test |  | `quality:speed` |
+| screens/Diagnostics.tsx:302 | button onClick | Check Solana connection |  | `rpc:state` |
+| screens/Diagnostics.tsx:315 | button onClick | Load |  | `log:tail` |
+| screens/Diagnostics.tsx:327 | button onClick | Remove the VPN service… |  | local |
+| screens/Diagnostics.tsx:328 | button onClick | Yes, remove it |  | `daemon:uninstall` |
+| screens/Diagnostics.tsx:328 | button onClick | Cancel |  | local |
 | screens/Home.tsx:38 | button onClick | Wallet |  | local |
 | screens/Home.tsx:39 | button onClick | Plans |  | local |
 | screens/Home.tsx:40 | button onClick | Servers |  | local |

@@ -23,7 +23,7 @@ const NONE: readonly string[] = [
   // R2 (the agent tools rc.7): commands that sign nothing on failure (device, daemon, nodes, plans, settings, test, key store)
   'device-home-gone', 'no-plan', 'driver-repair-failed', 'no-device-key', 'migrate-failed', 'device-not-ready',
   'install-failed', 'daemon-settings-empty', 'daemon-settings-unreadable', 'dns-no-answer', 'uninstall-failed', 'checks-off', 'test-plan-failed',
-  'no-test-run', 'keystore-unavailable', 'keyfile-read-only', 'keyfile-unreadable', 'needs-admin', 'device-key-unreadable', 'setting-rejected', 'keyfile-lock-failed', // AUD-2 M12; WIN-W1
+  'no-test-run', 'keystore-unavailable', 'keyfile-read-only', 'keyfile-unreadable', 'needs-admin', 'device-key-unreadable', 'setting-rejected', 'keyfile-lock-failed', 'keyfile-not-written', 'plan-gone', // AUD-2 M12; WIN-W1
   'not-confirmed', 'no-wallet', 'keyfile-missing', 'keyfile-mode', 'wallet-switch-needed', 'clock-skew', 'no-device', 'device-permission',
   'plan-limit', 'busy', 'test-running', 'unsupported', 'daemon-missing', 'daemon-relogin', 'daemon-restarting',
   'daemon-unavailable', 'network-mismatch', 'kill-switch-held', 'switch-reconnecting', 'kill-switch-remote', // rc9-e: refused before any change

@@ -41,6 +41,7 @@ export const MONEY_COMMANDS: readonly string[] = ['agent', 'connect', 'switch', 
  *  `onPlan`: the command connects on a plan (--plan), which never opens a deposit, so nothing can have been paid (L28). */
 export function errorOutput(err: unknown, json: boolean, command: string, onPlan = false): { stream: 'stdout' | 'stderr'; text: string; code: string | null } {
   const e = plainError(err, command);
+  if (e.code === 'session-active' && !e.action) e.action = `${CLI_NAME} agent status --json`; // connect gave no next step
   const money = MONEY_COMMANDS.includes(command) ? (onPlan ? MONEY_WORDS.none : moneyNote(e.code, command)) : null;
   if (json) return { stream: 'stdout', code: e.code ?? null, text: JSON.stringify({ ok: false, error: redact(cliMessage(e.message)), code: e.code ?? null, action: e.action ?? null, next: commandNext(e.action, e.message), ...((e as { alsoNext?: unknown }).alsoNext ? { alsoNext: (e as { alsoNext?: unknown }).alsoNext } : {}), ...(e.code ? { docUrl: docUrlFor(e.code) } : {}), ...(money ? { money } : {}) }) + '\n' };
   // Q0430 (the Linux app TLX 0.1.12): the action is the app's button label; on the command line, name the command to type.
