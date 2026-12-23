@@ -44,7 +44,8 @@ describe('the end screen after a dead path with the kill switch on (Q0366)', () 
     expect(v.restoreNetwork).toBe(true);
     expect(String(v.detail || v.title)).toMatch(/^The connection to this server stopped working\. The kill switch is still blocking the internet/);
     const src = readFileSync(join(__dirname, '../../src/main/services/connection.ts'), 'utf8');
-    expect(src).toContain("endedHeldView(android, android ? ks !== 'off' : ks === 'persist', dropped, copy)");
+    expect(src).toContain("endedHeldView(android, android ? ks !== 'off' : ks === 'persist', dropped, heldCopy)");
+    expect(src).toContain("const heldCopy = again ? { ...copy, message: `${copy.message} "); // the reason stays, one sentence more while the app keeps trying (L7)
   });
 
   it('that screen carries ONE message: the header alert is dropped and Restore network sits in the panel (TAN q0366m)', async () => {
