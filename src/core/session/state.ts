@@ -290,7 +290,7 @@ export function connectErrorCopy(errText: string): ConnectError {
 // Every code connect() can answer with (main/services/connection.ts and connectErrorCopy above). A caller that
 // maps codes (the server test, the CLI) tests itself against this list; tests/unit/connect-codes.test.ts fails
 // when a code is used that is not here.
-export const PREFLIGHT_CODES = ['session-active', 'node-gone', 'node-stale', 'node-offline', 'protocol-blocked', 'driver-missing', 'basis-unavailable', 'not-enough-tdvpn', 'spending-limit', 'device-sol', 'preflight'] as const;
+export const PREFLIGHT_CODES = ['session-active', 'node-gone', 'node-stale', 'node-offline', 'protocol-blocked', 'protocol-not-offered', 'protocol-choice-unsupported', 'driver-missing', 'basis-unavailable', 'not-enough-tdvpn', 'spending-limit', 'device-sol', 'preflight'] as const;
 export type PreflightCode = typeof PREFLIGHT_CODES[number];
 
 /** The zero-cost check before paying (connect-checks preflight) names its blocker in words; this is its code.
@@ -322,7 +322,7 @@ export const CONNECT_CODES: readonly string[] = [
   // after the start was asked of the service
   'waiting-for-network', 'ticket-other-owner', 'approval-revoked', 'service-stopped-connecting',
   'node-identity', 'node-ledger', 'node-price', 'node-error', 'kill-switch-failed',
-  'tunnel-failed', 'tunnel-dead', 'tunnel-mtu', 'tunnel-closing', 'port-in-use', 'dns-apply', 'protocol-missing',
+  'tunnel-failed', 'tunnel-dead', 'tunnel-mtu', 'tunnel-closing', 'port-in-use', 'dns-apply', 'protocol-missing', 'protocol-mismatch',
   'deposit-pending', 'deposit-unusable', 'price-changed', 'deposits-unread', 'rpc-network', 'rpc-timeout', 'rpc-quota', 'rpc-busy', 'rpc-unavailable', 'rpc-ws', 'timeout', 'chain-encoding',
   // a node's own refusal (NODE_ERRORS)
   'credit_exhausted', 'peer_limit_reached', 'lease_insufficient', 'subscription_invalid', 'ticket_request_stale',

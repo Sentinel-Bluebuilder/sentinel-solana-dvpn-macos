@@ -293,7 +293,7 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
   // The snapshot's halfFinishedSetup is set on refreshWallet, so refresh before answering: the button goes away.
   [IPC.DISCARD_SETUP]: async () => { const out = discardSetup(); await refreshWallet(); return ok(out); },
   // spend
-  [IPC.CONNECT]: (req: ConnectRequest) => connect({ ...req, node: str(req.node, 64), units: Math.max(1, Math.min(1000, Number(req.units) || 1)), switch: req.switch === true, confirmWalletSwitch: req.confirmWalletSwitch === true }),
+  [IPC.CONNECT]: (req: ConnectRequest) => connect({ ...req, node: str(req.node, 64), protocol: req.protocol ? str(req.protocol, 16).toLowerCase() : undefined, units: Math.max(1, Math.min(1000, Number(req.units) || 1)), switch: req.switch === true, confirmWalletSwitch: req.confirmWalletSwitch === true }),
   [IPC.DISCONNECT]: async (p: { cancel?: boolean } | undefined) => { if (p?.cancel) { await cancelConnect(); return ok(); } return disconnect(); },
   [IPC.DEVICE_SETUP_PLAN]: (p: { allowance: string; refresh?: boolean }) => deviceSetupPlan(str(p?.allowance ?? getSettings().allowanceTdvpn, 20), p?.refresh === true),
   [IPC.DEVICE_SETUP]: async (p: { allowance: string }) => { const r = await deviceSetup(str(p.allowance, 20)); refreshNow('wallet'); return r; },

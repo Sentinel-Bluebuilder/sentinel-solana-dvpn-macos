@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "Cette série de tests paie {needs} tDVPN de dépôts de garantie, un serveur après l'autre, et il reste {left} tDVPN au plafond de dépenses de cet ordinateur. Un dépôt clôturé ne rend pas ce plafond. Relevez le plafond de dépenses dans « Portefeuille » à au moins {needs} tDVPN, puis relancez. Rien n'a été payé.",
   "This server does not sell per GB.": "Ce serveur ne vend pas au Go.",
   "This server does not sell per hour.": "Ce serveur ne vend pas à l'heure.",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "Ce serveur a démarré {got} au lieu de {protocol}, la connexion a donc été arrêtée. Votre dépôt non utilisé est remboursé automatiquement.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "Cette session n'a pas de point d'accès SOCKS (seules les sessions V2Ray/Xray en ont). Rien n'a été modifié.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "Cette session n'a pas de point d'accès SOCKS (seules les sessions V2Ray/Xray en ont). Rien n'a été ouvert.",
   "Those are not deposit addresses.": "Ce ne sont pas des adresses de dépôt de garantie.",

@@ -6,7 +6,7 @@ import type { Coverage } from '../../../core/session/coverage';
 import type { AppSnapshot, NodeView } from '../../../shared/types';
 
 const now = Date.now();
-const ADDR = ['GalleryFrankfurt1111111111111111111111111111', 'GallerySingapore1111111111111111111111111111', 'GalleryToronto111111111111111111111111111111'];
+const ADDR = ['GalleryFrankfurt1111111111111111111111111111', 'GallerySingapore1111111111111111111111111111', 'GalleryToronto111111111111111111111111111111', 'GalleryMumbai1111111111111111111111111111111'];
 
 function server(i: number, code: string, country: string, city: string, proto: string, ms: number, ok: boolean): NodeView {
   return {
@@ -21,6 +21,7 @@ export const GALLERY_NODES: NodeView[] = [
   server(0, 'DE', 'Germany', 'Frankfurt', 'wireguard', 42, true),
   server(1, 'SG', 'Singapore', 'Singapore', 'v2ray', 180, true),
   server(2, 'CA', 'Canada', 'Toronto', 'openvpn', 0, false),
+  { ...server(3, 'IN', 'India', 'Mumbai', 'wireguard', 96, true), protocolNames: ['wireguard', 'v2ray', 'openvpn', 'amneziawg', 'xray', 'hysteria2'] } as NodeView,
 ];
 
 export interface Preview { id: string; name: string; snap: AppSnapshot }

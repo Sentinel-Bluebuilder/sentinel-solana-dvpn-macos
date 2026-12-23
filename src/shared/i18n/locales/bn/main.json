@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "এই পরীক্ষা এক এক করে সার্ভারগুলোতে মোট {needs} tDVPN সিকিউরিটি ডিপোজিট হিসেবে দেয়, কিন্তু এই কম্পিউটারের খরচের সীমায় মাত্র {left} tDVPN বাকি আছে। বন্ধ করা ডিপোজিট সীমা ফেরত দেয় না। ওয়ালেটে খরচের সীমা অন্তত {needs} tDVPN করুন, তারপর আবার শুরু করুন। কিছুই পেমেন্ট করা হয়নি।",
   "This server does not sell per GB.": "এই সার্ভার GB হিসেবে বিক্রি করে না।",
   "This server does not sell per hour.": "এই সার্ভার ঘণ্টা হিসেবে বিক্রি করে না।",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "এই সার্ভার {protocol}-এর বদলে {got} চালু করেছে, তাই সংযোগ বন্ধ করা হয়েছে। আপনার অব্যবহৃত জমা স্বয়ংক্রিয়ভাবে ফেরত দেওয়া হয়।",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "এই সেশনে কোনো SOCKS এন্ডপয়েন্ট নেই (শুধু V2Ray/Xray সেশনে থাকে)। কিছুই বদলানো হয়নি।",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "এই সেশনে কোনো SOCKS এন্ডপয়েন্ট নেই (শুধু V2Ray/Xray সেশনে থাকে)। কিছুই খোলা হয়নি।",
   "Those are not deposit addresses.": "এগুলো সিকিউরিটি ডিপোজিটের অ্যাড্রেস নয়।",

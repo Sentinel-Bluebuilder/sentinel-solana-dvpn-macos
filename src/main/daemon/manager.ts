@@ -355,6 +355,7 @@ async function attach(target: string): Promise<void> {
     const v = await client.getVersion();
     info.reachable = true;
     info.version = v.tag || v.commit || 'unknown';
+    info.features = v.features ?? [];
     info.networkOk = networkMatches(v);
     lastFault = 'none';
     osState = { installed: true, running: true, startPending: false };

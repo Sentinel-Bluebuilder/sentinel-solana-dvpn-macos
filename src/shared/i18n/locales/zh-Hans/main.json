@@ -151,6 +151,7 @@
   "This plan's provider is not answering right now, so its server list can't be shown. Try again later or pick another plan.": "此套餐的提供商当前没有响应，因此无法显示其服务器列表。请稍后再试或选择其他套餐。",
   "This run pays {tdvpn} tDVPN in deposits, one server after another, and this computer's spending limit has {tdvpn2} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {tdvpn} tDVPN, then start again. Nothing was paid.": "本次运行会逐台服务器支付共 {tdvpn} tDVPN 的押金，而此电脑的消费限额只剩 {tdvpn2} tDVPN。关闭的押金不会归还限额。请在“钱包”中将消费限额提高到至少 {tdvpn} tDVPN，然后重新开始。未支付任何费用。",
   "This server does not sell {value}.": "此服务器不出售{value}。",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "此服务器启动的是 {got} 而不是 {protocol}，因此连接已停止。未使用的押金会自动退还。",
   "This server's price changed since the list was read. Nothing was paid. Connect again to see the new price.": "自读取列表以来，此服务器的价格已变更。未支付任何费用。请再次连接查看新价格。",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "本次会话没有 SOCKS 地址（只有 V2Ray/Xray 会话才有）。未做任何更改。",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "本次会话没有 SOCKS 地址（只有 V2Ray/Xray 会话才有）。未打开任何内容。",

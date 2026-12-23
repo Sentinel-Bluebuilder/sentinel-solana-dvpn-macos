@@ -10,7 +10,7 @@ import { connectActionButton } from '../../src/shared/connect-action';
 const src = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'connection.ts'), 'utf8');
 
 describe('switch while the current session reconnects under the kill switch (Q0560)', () => {
-  const at = src.indexOf('const blocker = await preflight(req, owner, d.device);');
+  const at = src.indexOf('const blocker = await preflight(req, owner, d.device, run);');
   const body = src.slice(at, at + 2600);
 
   it('a failed check of the new server on a switch, kill switch on, session reconnecting: says so, nothing paid', () => {

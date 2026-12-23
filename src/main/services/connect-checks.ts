@@ -22,6 +22,7 @@ import { log } from '../logger';
 import { getDaemonSettings } from '../daemon/settings';
 import { topUpDeviceIfLow } from './device-topup';
 import { amneziawgBlocker, driversStatus, openvpnAdapterMissing, recreateOpenvpnAdapter, type DriverReport } from '../system/drivers';
+import { chooseProtocol } from '../../core/session/protocol-choice';
 import { tr } from '../../shared/i18n';
 
 /** The daemon prepays this much up front (client config prepay_bytes / prepay_seconds; defaults 1 GB / 1 h). */
@@ -80,7 +81,7 @@ export function programBlocker(serviceType: string, dirOf: (name: string) => str
  */
 export function adapterMissingIn(report: DriverReport | null, arch: string = process.arch): boolean {
   const key = arch === 'arm64' ? 'openvpn-dco' : 'openvpn-wintun';
-  return report?.deps.some((d) => d.name === key && d.status === 'missing') === true;
+  return report?.deps.some((d) => d.name === key && (d.status === 'missing' || d.status === 'on-demand')) === true;
 }
 
 async function protocolBlocker(serviceType: string): Promise<{ blocker: { error: string; action: string; code: string } | null; report: DriverReport | null }> {
@@ -98,8 +99,9 @@ async function protocolBlocker(serviceType: string): Promise<{ blocker: { error:
 }
 
 /** Zero-cost checks; returns the first blocker. Each carries its code: the error is translated, so the code is never
- *  read back from its words (state.ts preflightCode is the fallback for callers that give none). action = routing key, English. */
-export async function preflight(req: ConnectRequest, owner: string, device: string): Promise<{ error: string; action?: string; code?: string } | null> {
+ *  read back from its words (state.ts preflightCode is the fallback for callers that give none). action = routing key, English.
+ *  `run.service` is set to the protocol the start must name (unset = this dvpnd takes none). */
+export async function preflight(req: ConnectRequest, owner: string, device: string, run: { service?: string } = {}): Promise<{ error: string; action?: string; code?: string } | null> {
   if (snapshot().session && !req.switch) return { error: tr('Disconnect the current session first.'), code: 'session-active' };
   // rc.4 E-22: the chain's time against this computer's, read beside the rest; a wrong clock is refused
   // before any deposit (servers refuse it as "unauthorized" after the deposit opened). Unreadable = skipped.
@@ -116,11 +118,17 @@ export async function preflight(req: ConnectRequest, owner: string, device: stri
   const probe = await probeNode(node);
   // probe.error stays English at its source (census reads its words), so it goes in as the reason
   if (!probe.ok) return { error: probe.error ? tr('The server check failed: {reason}. Nothing was paid.', { reason: probe.error }) : tr('The server check failed. Nothing was paid.'), action: 'Pick another server', code: 'node-offline' };
-  const blocked = killSwitchBlocksProtocol(process.platform, getDaemonSettings().settings.killSwitch, probe.serviceType, daemonInfo().version);
+  // Everything below is about the protocol that will run, not the server's main one: a missing driver for the
+  // chosen one would otherwise show only after the deposit was paid.
+  const choice = chooseProtocol({ asked: req.protocol, listed: node.protocolNames, main: probe.serviceType, features: daemonInfo().features });
+  if ('error' in choice) return { error: choice.error, action: 'Pick another server', code: choice.code };
+  const service = choice.service;
+  run.service = choice.send ? service : undefined;
+  const blocked = killSwitchBlocksProtocol(process.platform, getDaemonSettings().settings.killSwitch, service, daemonInfo().version);
   if (blocked) return { error: blocked, action: 'Open settings', code: 'protocol-blocked' };
-  const checked = await protocolBlocker(String(probe.serviceType ?? ''));
+  const checked = await protocolBlocker(service);
   if (checked.blocker) return checked.blocker;
-  if (probe.serviceType === 'openvpn' && (adapterMissingIn(checked.report) || await openvpnAdapterMissing())) {
+  if (service === 'openvpn' && (adapterMissingIn(checked.report) || await openvpnAdapterMissing())) {
     // An AmneziaWG session removes it (gap #27): put it back ourselves instead of refusing.
     const fixed = await recreateOpenvpnAdapter();
     if (!fixed.ok) {
@@ -129,7 +137,7 @@ export async function preflight(req: ConnectRequest, owner: string, device: stri
   }
   // Linux: the AmneziaWG kernel module / tools come from the distribution; refuse before paying when they are missing.
   // Platform export on every OS (Windows/macOS/Android return null: their AWG is bundled or embedded).
-  if (probe.serviceType === 'amneziawg') {
+  if (service === 'amneziawg') {
     const awg = await amneziawgBlocker();
     if (awg) return { error: awg, action: 'Open diagnostics', code: 'driver-missing' };
   }

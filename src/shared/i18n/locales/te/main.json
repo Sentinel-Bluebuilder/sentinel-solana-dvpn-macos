@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "ఈ టెస్ట్ ఒక్కో సర్వర్‌కు వరుసగా మొత్తం {needs} tDVPN సెక్యూరిటీ డిపాజిట్‌లుగా చెల్లిస్తుంది, కానీ ఈ కంప్యూటర్ ఖర్చు పరిమితిలో {left} tDVPN మాత్రమే మిగిలి ఉంది. మూసిన డిపాజిట్ పరిమితిని తిరిగి ఇవ్వదు. వాలెట్‌లో ఖర్చు పరిమితిని కనీసం {needs} tDVPNకు పెంచి, మళ్లీ ప్రారంభించండి. ఏమీ చెల్లించలేదు.",
   "This server does not sell per GB.": "ఈ సర్వర్ GB చొప్పున అమ్మదు.",
   "This server does not sell per hour.": "ఈ సర్వర్ గంట చొప్పున అమ్మదు.",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "ఈ సర్వర్ {protocol} బదులు {got} ప్రారంభించింది, కాబట్టి కనెక్షన్ ఆపివేయబడింది. మీరు ఉపయోగించని డిపాజిట్ ఆటోమేటిక్‌గా తిరిగి వస్తుంది.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "ఈ సెషన్‌కు SOCKS ఎండ్‌పాయింట్ లేదు (V2Ray/Xray సెషన్‌లకు మాత్రమే ఉంటుంది). ఏదీ మార్చలేదు.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "ఈ సెషన్‌కు SOCKS ఎండ్‌పాయింట్ లేదు (V2Ray/Xray సెషన్‌లకు మాత్రమే ఉంటుంది). ఏదీ తెరవలేదు.",
   "Those are not deposit addresses.": "అవి సెక్యూరిటీ డిపాజిట్ అడ్రస్‌లు కావు.",

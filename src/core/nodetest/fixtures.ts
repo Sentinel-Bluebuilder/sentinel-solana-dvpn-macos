@@ -1,6 +1,7 @@
 // ─── Node test page: made-up states for the gallery (screenshots without a service) ───
 // Every address, amount and speed here is invented. Times are built from `now`, so the check
 // results never age out while a preview is on screen.
+import { PROTOCOLS } from '../../shared/protocols';
 import type { NodeView, ProbeResult } from '../../shared/types';
 import { jobsFor, newRun, planRun, recordHistory, runRow, type PlanReply, type RunRow, type ServerHistory, type TestProgress, type TestRun } from './plan';
 import { RESULT_CODES, STAGES, verdictOf, type ResultCode, type ServerTestResult, type Stage } from './stages';
@@ -43,7 +44,9 @@ function probe(now: number, state: 'ok' | 'offline' | 'full', latencyMs: number,
 function servers(now: number): NodeView[] {
   return SPEC().map((s, i) => ({
     address: ADDR[i], owner: ADDR[(i + 1) % ADDR.length], listed: true, listedAt: Math.floor(now / 1000) - 600, expiresAt: Math.floor(now / 1000) + 3000, listingFresh: true,
-    uri: `https://203.0.113.${10 + i}:8443`, countryCode: s.code, country: s.country, continent: '', protocols: 1, protocolNames: [s.protocol],
+    uri: `https://203.0.113.${10 + i}:8443`, countryCode: s.code, country: s.country, continent: '', protocols: 1,
+    // Singapore serves all six, its own first: the row of logos is in every picture.
+    protocolNames: s.code === 'SG' ? [s.protocol, ...PROTOCOLS.filter((p) => p !== s.protocol)] : [s.protocol],
     pricePerGb: '0', pricePerHour: s.hour, probe: probe(now, s.state, 40 + i * 35, s.protocol), favourite: false,
   }));
 }

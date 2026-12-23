@@ -5,7 +5,7 @@
 // skipped. Voucher: start_close, then close after the grace. Stream: close now.
 // Refunds land in User.balance; withdraw moves them back to the wallet.
 import type { PendingSettlement, Result } from '../../shared/types';
-import { channelsByOwner, userByOwner } from '../../core/chain/accounts';
+import { channelsByAddress, channelsByOwner, userByOwner } from '../../core/chain/accounts';
 import { fetchConfig } from '../../core/chain/program';
 import type { TransactionInstruction } from '@solana/web3.js';
 import { overLimitState } from '../../core/chain/rpc';
@@ -91,19 +91,44 @@ function recordFor(owner: string | null): { device: string } | null {
   }
 }
 
+// ─── Background reads of known deposits ───
+// The timer runs every minute while a deposit exists, and finding deposits is a program scan (10x the price of a
+// plain read). So the timer re-reads the ones it knows and scans every DEPOSIT_SCAN_MS. Every other caller (the
+// screens, the CLI, anything that moves money) still scans.
+export const DEPOSIT_SCAN_MS = 10 * 60_000;
+let known: { owner: string; at: number; addresses: string[] } | null = null;
+/** The next background read scans again (after a transaction, a refresh, a session start or end). */
+export function rescanDeposits(): void { known = null; scanAsked += 1; }
+let scanAsked = 0;
+
+async function depositsOf(owner: string, background: boolean, live: () => Promise<{ channels: string[] }>): Promise<Record<string, unknown>[]> {
+  const k = known;
+  if (background && k && k.owner === owner && k.addresses.length && Date.now() - k.at < DEPOSIT_SCAN_MS) {
+    const using = [...(await live()).channels, ...(snapshot().session?.channel ? [snapshot().session!.channel] : [])];
+    if (using.every((c) => k.addresses.includes(c))) return channelsByAddress(k.addresses);
+  }
+  const at = Date.now();
+  const asked = scanAsked;
+  const chans = await channelsByOwner(owner);
+  // Asked for a new scan while this one ran: its answer may miss what just happened, so it is not remembered.
+  if (asked === scanAsked) known = { owner, at, addresses: chans.map((c) => String(c.address)) };
+  return chans;
+}
+
 /**
  * The loaded wallet's deposits on chain, with what settling each needs. `other` = only that device's (gap #95).
  * rc.3.1 F1 (after rc.4 E-17/E-55): every device's deposits are listed, not only this computer's. A wallet switch
  * there and back left the first wallet's deposits of its replaced device out of every list. A row of another
  * device carries `device`; its open deposits are `unverified` while that device can still spend.
  */
-export async function readSettlements(other?: string): Promise<PendingSettlement[]> {
+export async function readSettlements(other?: string, { background = false } = {}): Promise<PendingSettlement[]> {
   const owner = ownerAddress();
   if (!owner) return [];
   if (other && other === daemonInfo().device) throw new Error(`That is ${isAndroid() ? 'this phone' : 'this computer'}'s device: leave out --device.`);
   // This computer's device, when its record is the loaded wallet's (a record naming another wallet: none is).
   const mine = recordFor(owner)?.device ?? null;
-  const [chans, cfg, live] = await Promise.all([channelsByOwner(owner), fetchConfig(), other ? Promise.resolve({ channels: [], cumulative: new Map<string, string>() }) : liveFromDaemon()]);
+  const liveRead = other ? Promise.resolve({ channels: [], cumulative: new Map<string, string>() }) : liveFromDaemon();
+  const [chans, cfg, live] = await Promise.all([depositsOf(owner, background, () => liveRead), fetchConfig(), liveRead]);
   const others = [...new Set(chans.map((raw) => toChain(raw).opener).filter((d) => d !== mine && (!other || d === other)))];
   const spends = new Map(await Promise.all(others.map(async (d) => [d, await canStillSpend(owner, d)] as const)));
   const now = Math.floor(Date.now() / 1000);

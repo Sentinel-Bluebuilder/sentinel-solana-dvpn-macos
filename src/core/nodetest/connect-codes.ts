@@ -34,6 +34,9 @@ export const CONNECT_CODE_TO_RESULT: Readonly<Record<string, ResultCode>> = {
   'dns-apply': 'SERVICE_NOT_READY',
   'waiting-for-network': 'SERVICE_NOT_READY',
   'protocol-missing': 'PROTOCOL_UNSUPPORTED',
+  'protocol-not-offered': 'PROTOCOL_UNSUPPORTED',
+  'protocol-choice-unsupported': 'SERVICE_NOT_READY', // this computer's dvpnd is too old to choose
+  'protocol-mismatch': 'PROTOCOL_UNSUPPORTED',
   busy: 'SERVICE_NOT_READY',
   'test-running': 'SERVICE_NOT_READY',
   unsupported: 'SERVICE_NOT_READY',

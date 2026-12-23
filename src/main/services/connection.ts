@@ -4,6 +4,8 @@
 // the tunnel up, signs vouchers every 60 s and reconnects on its own (D6).
 // Never show "Disconnected" before StopSession returns (docs/29 §3).
 import type { ConnectRequest, LiveSession, Result } from '../../shared/types';
+import { protocolLabel } from '../../shared/protocols';
+import { canChooseProtocol } from '../../core/session/protocol-choice';
 import { fetchOne } from '../../core/chain/accounts';
 import type { DaemonClient, DaemonSession, DaemonChannel, Credential } from '../../core/daemon/client';
 import { stopLiveOrCurrent } from './stop-session';
@@ -292,7 +294,7 @@ function stoppedByUser<T = never>(message: string, node: string): Result<T> {
 
 /** quiet: a server test's start, nothing on the Connect screen. onDeposit: called the moment a deposit paid for
  *  this start is known (the service names it after a busy read, or its list shows it), before the tunnel is up. */
-async function startWithRetry(node: string, firstCred: Credential, isTicket: boolean, basis?: 'per_gb' | 'per_hour', opts: { quiet?: boolean; onDeposit?: (channel: string) => void } = {}): Promise<DaemonSession> {
+async function startWithRetry(node: string, firstCred: Credential, isTicket: boolean, basis?: 'per_gb' | 'per_hour', opts: { quiet?: boolean; service?: string; onDeposit?: (channel: string) => void } = {}): Promise<DaemonSession> {
   let cred = firstCred;
   const delays = isTicket ? [0, ...TICKET_RETRY_DELAYS_MS] : [0];
   // The public RPC rate-limits dvpnd (429) while it reads an existing deposit or ticket. Nothing
@@ -315,7 +317,7 @@ async function startWithRetry(node: string, firstCred: Credential, isTicket: boo
     if (delays[i]) await new Promise((r) => setTimeout(r, delays[i]));
     try {
       // Q0357: dvpnd answers only after its tunnel check (up to ~13 s); say so meanwhile.
-      return await withCheckingWatch(daemon().startSession(node, cred, isTicket ? undefined : basis), {
+      return await withCheckingWatch(daemon().startSession(node, cred, isTicket ? undefined : basis, opts.service), {
         listSessions: () => daemon().listSessions(),
         onChecking: () => { if (!opts.quiet && !isCancelled()) patch({ conn: viewFor('checking') }); },
       });
@@ -433,7 +435,8 @@ async function testConnect(req: ConnectRequest, hooks: ConnectHooks): Promise<Re
     try { return (await daemon().listChannels()).filter((c) => c.node === req.node).map((c) => c.address); } catch (err) { log.warn('server test: could not list deposits', { err: (err as Error).message }); return []; }
   };
   try {
-    const refused = await preflight(req, owner, d.device);
+    const run: { service?: string } = {};
+    const refused = await preflight(req, owner, d.device, run);
     if (refused) { testRun = null; return no(refused.error, refused.code ?? preflightCode(refused.error)); }
     const mode = req.basis === 'per_hour' ? MODE_STREAM : MODE_VOUCHER;
     const node = await discoverNode(req.node);
@@ -448,7 +451,7 @@ async function testConnect(req: ConnectRequest, hooks: ConnectHooks): Promise<Re
     const before = new Set(await listed());
     let s: DaemonSession;
     try {
-      s = await startWithRetry(req.node, open ? { channel: open } : { newChannel: { mode, escrow: cost.escrow } }, false, req.basis, { quiet: true, onDeposit: tell });
+      s = await startWithRetry(req.node, open ? { channel: open } : { newChannel: { mode, escrow: cost.escrow } }, false, req.basis, { quiet: true, service: run.service, onDeposit: tell });
     } catch (err) {
       // It may have paid before it failed: a deposit with this server that was not there before is this start's.
       if (!open) { const fresh = (await listed()).find((a) => !before.has(a)); if (fresh) tell(fresh); }
@@ -608,7 +611,8 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
     patch({ conn: viewFor(phase, tr('Waiting for the Solana network to answer…')) });
   });
   try {
-    const blocker = await preflight(req, owner, d.device);
+    const run: { service?: string } = {};
+    const blocker = await preflight(req, owner, d.device, run);
     if (blocker) {
       // Q0540 (DVPN-WIN): after a crash under the kill switch the kept block also stops our server check and the
       // chain, so every other server read 'Node is not reachable' (blaming the server). Lifting the block here would
@@ -699,7 +703,7 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
     if (isCancelled()) return stoppedByUser(tr('Connecting stopped. Nothing was paid.'), req.node);
     let s: DaemonSession;
     try {
-      s = await startWithRetry(req.node, cred, !!req.subscription, req.basis);
+      s = await startWithRetry(req.node, cred, !!req.subscription, req.basis, { service: run.service });
     } catch (err) {
       if ('ticketHash' in cred && req.subscription) {
         // The stored ticket was refused (data cap used, or expired early): ask the provider for a new one.
@@ -707,7 +711,7 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
         // used to return at once, so a Cancel pressed during that retry left the session up.
         log.warn('stored ticket refused; requesting a new one', { err: (err as Error).message });
         if (isCancelled()) return stoppedByUser(tr('Connecting stopped. Nothing was paid.'), req.node);
-        s = await startWithRetry(req.node, { ticketRequest: req.subscription }, true);
+        s = await startWithRetry(req.node, { ticketRequest: req.subscription }, true, undefined, { service: run.service });
       } else {
         if (!('channel' in cred)) throw err;
         const msg = (err as Error).message;
@@ -725,6 +729,7 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
       }
     }
     if (isCancelled()) return await stopAfterStart(s, req.node, country);
+    if (req.protocol && s.service && s.service.toLowerCase() !== req.protocol.toLowerCase()) return await stopWrongProtocol(s, req);
     await firstData(s);
     if (isCancelled()) return await stopAfterStart(s, req.node, country);
     return sessionStarted(s, country);
@@ -840,6 +845,22 @@ async function stopAfterStart(s: DaemonSession, node: string, country: string): 
     return sessionStarted(s, country);
   }
   return stoppedByUser(tr('Connecting stopped. Your unused deposit is refunded automatically.'), node);
+}
+
+/** The service runs another protocol than the one asked for: never left up as if it were the chosen one. */
+async function stopWrongProtocol(s: DaemonSession, req: ConnectRequest): Promise<Result<LiveSession>> {
+  log.warn('the session runs another protocol than the one asked for; stopping it', { id: s.id, asked: req.protocol, got: s.service });
+  const names = { protocol: protocolLabel(req.protocol ?? ''), got: protocolLabel(s.service) };
+  try {
+    const r = await stopLiveOrCurrent(s.id, daemon());
+    await ended(r.session ? toLive(r.session) : toLive(s), 'closed by client');
+  } catch (err) {
+    log.error('could not stop the session with the wrong protocol', err);
+    const text = tr('Your internet may not work.');
+    patch({ conn: { ...viewFor('error', text), restoreNetwork: true } });
+    return { ok: false, error: text, code: 'stop-failed', action: 'Restore network' };
+  }
+  return fail(tr('This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.', names), 'protocol-mismatch', 'Pick another server', req.node);
 }
 
 // ─── Live updates: WatchSession stream, GetSession poll fallback ───
@@ -1117,7 +1138,8 @@ function reconnectHeld(live: LiveSession, copy: Copy): void {
       if (!claimForReuse(channel)) return false;
       let s: DaemonSession;
       try {
-        s = await daemon().startSession(live.node, { channel }, mode === undefined ? undefined : mode === MODE_STREAM ? 'per_hour' : 'per_gb');
+        s = await daemon().startSession(live.node, { channel }, mode === undefined ? undefined : mode === MODE_STREAM ? 'per_hour' : 'per_gb',
+          canChooseProtocol(daemonInfo().features) ? live.service : undefined); // the same protocol, not the server's main one
       } catch (err) {
         settleChannelSoon(channel); // a per-hour deposit is refunded as before when nothing uses it
         throw err;

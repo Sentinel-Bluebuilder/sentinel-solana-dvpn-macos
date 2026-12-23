@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "이번 테스트는 서버를 하나씩 돌며 보증금으로 {needs} tDVPN을 내는데, 이 컴퓨터의 지출 한도는 {left} tDVPN만 남아 있어요. 닫힌 보증금은 한도를 되돌려 주지 않아요. '지갑'에서 지출 한도를 {needs} tDVPN 이상으로 올린 뒤 다시 시작하세요. 결제된 금액은 없어요.",
   "This server does not sell per GB.": "이 서버는 GB당 판매하지 않아요.",
   "This server does not sell per hour.": "이 서버는 시간당 판매하지 않아요.",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "이 서버가 {protocol} 대신 {got}을(를) 시작하여 연결을 중지했습니다. 사용하지 않은 보증금은 자동으로 환불됩니다.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "이 세션에는 SOCKS 엔드포인트가 없어요(V2Ray/Xray 세션에만 있어요). 아무것도 바뀌지 않았어요.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "이 세션에는 SOCKS 엔드포인트가 없어요(V2Ray/Xray 세션에만 있어요). 아무것도 열리지 않았어요.",
   "Those are not deposit addresses.": "보증금 주소가 아니에요.",

@@ -64,6 +64,8 @@ export interface DaemonInfo {
   reachable: boolean;
   bridge: 'running' | 'stopped' | 'missing' | 'error';
   version: string | null;
+  /** What dvpnd says it can do (core/session/protocol-choice.ts). Absent = an older dvpnd. */
+  features?: string[];
   networkOk: boolean | null; // daemon program_id/mint == app constants
   error: string | null;
   home: string | null;
@@ -193,6 +195,8 @@ export interface ConnectRequest {
   basis: Basis;
   units: number;
   confirmed: true;
+  /** The protocol to use on this server (shared/protocols.ts id). None = the server's main one. */
+  protocol?: string;
   subscription?: { provider: string; subscription: string };
   /** Server switch (F11.6): check the new server first, then stop the current session. */
   switch?: boolean;

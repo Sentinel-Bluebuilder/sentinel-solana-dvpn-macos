@@ -254,7 +254,7 @@ export function Diagnostics({ snap }: { snap: AppSnapshot }) {
           {drivers?.live && !drivers.live.ok && <button className="btn-primary btn-sm" disabled={busy} onClick={() => void repair()}>{byPlatform('Repair drivers', 'Repair')}</button>}
         </>}>
         <div className="card">
-          {!drivers ? <RowsLoading rows={7} /> : drivers.live ? drivers.live.deps.map((r) => {
+          {!drivers ? <RowsLoading rows={7} /> : drivers.live ? drivers.live.deps.filter((r) => r.status !== 'on-demand').map((r) => {
             const good = r.status === 'present' || r.status === 'installed' || r.status === 'upgraded';
             return (
               <div key={r.name} data-driver={r.name} className="grid grid-cols-[1.25rem_8rem_1fr] gap-2 sm:grid-cols-[1.25rem_12rem_1fr] border-b border-line py-2 text-sm last:border-0">

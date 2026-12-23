@@ -142,6 +142,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.",
   "This server does not sell per GB.": "This server does not sell per GB.",
   "This server does not sell per hour.": "This server does not sell per hour.",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.",
   "This server's price changed since the list was read. Nothing was paid. Connect again to see the new price.": "This server's price changed since the list was read. Nothing was paid. Connect again to see the new price.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.",

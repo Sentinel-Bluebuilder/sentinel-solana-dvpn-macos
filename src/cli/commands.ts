@@ -10,6 +10,7 @@ import { lanRanges } from '../core/net/lan';
 import { tailLog, log } from '../main/logger';
 import type { Args } from './args';
 import { flag, str, whole, UsageError, requireValues } from './args';
+import { PROTOCOLS } from '../shared/protocols';
 import { isWalletAddress } from '../core/wallet/keys';
 import { plural, formatPeriod, formatBytes } from '../shared/format';
 import type { Result, PendingSettlement } from '../shared/types';
@@ -400,7 +401,10 @@ const connectCmd: Cmd = async (a, o) => {
   const node = a._[1];
   if (!node) throw new UsageError('connect <node> [--basis] [--units N] [--plan <subscription>] --yes');
   // E-21 (money): `--plan` with nothing after it read as "no plan" and paid a deposit.
-  requireValues(a, ['plan', 'basis', 'units']);
+  requireValues(a, ['plan', 'basis', 'units', 'protocol']);
+  const asked = str(a, 'protocol')?.toLowerCase();
+  if (asked && asked !== 'any' && !(PROTOCOLS as readonly string[]).includes(asked)) throw new UsageError(`--protocol must be any, ${PROTOCOLS.join(', ')}`);
+  const protocol = asked === 'any' ? undefined : asked;
   // Inputs first: a bad value is a usage error before anything runs (linux edge: --units 0 --yes paid for 1 unit).
   whole(a, 'units', 1, 1, 1000);
   await adoptRunningSession();
@@ -429,7 +433,7 @@ const connectCmd: Cmd = async (a, o) => {
       // null in a fresh CLI process, so the raise was skipped and the preflight refused. Read it first, as agent up does.
       await refreshWallet();
     }
-    const r = await connect({ node, basis, units, confirmed: true, subscription, switch: flag(a, 'switch'), ...(shownEscrow ? { shownEscrow } : {}) });
+    const r = await connect({ node, basis, units, confirmed: true, subscription, protocol, switch: flag(a, 'switch'), ...(shownEscrow ? { shownEscrow } : {}) });
     need(r);
     // E-27: name the wallet that paid (from the deposit account); say so when it is not the loaded one.
     const paid = payerNote(r.data!.payer, ownerAddress());

@@ -41,7 +41,7 @@ const OPEN: readonly string[] = [
   // after the start was asked of the service
   'cancelled', 'switch-offline', 'ticket-other-owner', 'approval-revoked', 'service-stopped-connecting',
   'node-identity', 'node-ledger', 'node-price', 'node-error', 'kill-switch-failed',
-  'tunnel-failed', 'tunnel-dead', 'tunnel-mtu', 'tunnel-closing', 'port-in-use', 'dns-apply', 'protocol-missing',
+  'tunnel-failed', 'tunnel-dead', 'tunnel-mtu', 'tunnel-closing', 'port-in-use', 'dns-apply', 'protocol-missing', 'protocol-mismatch',
   'deposit-pending', 'rpc-network', 'rpc-timeout', 'rpc-quota', 'timeout', 'chain-encoding',
   // a node's own refusal (it comes after the deposit)
   'credit_exhausted', 'peer_limit_reached', 'lease_insufficient', 'subscription_invalid', 'ticket_request_stale',

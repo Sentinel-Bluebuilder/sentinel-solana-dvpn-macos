@@ -12,13 +12,16 @@ import { costPreview, GB_OPTIONS, HOUR_OPTIONS, WIRE_OVERHEAD_NOTE, tdvpn, forma
 import { PROTOCOL_FEE_BPS } from '../../../core/pricing/cost';
 import { CopyAddr, Flag, Help, Sheet } from './ui';
 import { Term, TERMS } from './Term';
+import { ProtocolMark, ProtocolTag } from './ProtocolMark';
+import { protocolLabel } from '../../../shared/protocols';
+import { canChooseProtocol, offeredProtocols } from '../../../core/session/protocol-choice';
 import { ownerSolForSetup } from '../../../core/session/setup-gate';
 import { openDepositFor, closingDepositFor } from '../../../core/session/open-deposit';
 import { deviceLimitFor } from '../../../core/session/device-limit';
 import { toBaseUnits } from '../../../shared/format';
 import { aboutTime } from '../../../core/session/refund-copy';
 import type { NodeView, Basis, AppSnapshot } from '../../../shared/types';
-import { byPlatform, thisDevice } from '../lib/platform';
+import { byPlatform, rendererPlatform, thisDevice } from '../lib/platform';
 import { walletSwitchFrom } from '../../../shared/wallet-switch';
 import { tr } from '../../../shared/i18n';
 
@@ -28,16 +31,31 @@ export function firstConnectLimit(settingTdvpn: string, escrowBase: string): str
   return formatTdvpnShort(deviceLimitFor(BigInt(toBaseUnits(settingTdvpn || '0')), BigInt(escrowBase || '0')).toString());
 }
 
-export function ConnectSheet({ node, snap, onClose, subscription }: {
+export function ConnectSheet({ node, snap, onClose, subscription, protocol: preferred }: {
   node: NodeView; snap: AppSnapshot; onClose: () => void;
   subscription?: { provider: string; subscription: string };
+  /** The protocol the server list is filtered by: offered first here too. */
+  protocol?: string;
 }) {
   const settings = useApp((s) => s.settings);
+  // Protocol: the server's own list. '' = automatic (the server's main one). On the server in use, picking another
+  // one leaves the session and starts again there; its deposit belongs to the server, so it is used again.
+  const sameServer = snap.conn.phase === 'connected' && snap.session?.node === node.address;
+  const main = node.probe?.serviceType?.toLowerCase() ?? '';
+  const canChoose = canChooseProtocol(snap.daemon?.features);
+  // A service that cannot choose runs the server's main protocol: only that one is shown, not a row of dead buttons.
+  const offered = canChoose || !main ? offeredProtocols(node.protocolNames, main) : [main];
+  const notReady = useDriversNotReady();
+  const why = (p: string): string | null => sameServer && snap.session?.service.toLowerCase() === p ? tr('In use now')
+    : notReady.has(p) ? tr('Not ready on this computer. Open Diagnostics.')
+      : !canChoose && p !== main ? tr('Update the app to use this one') : null;
+  const [picked, setProtocol] = useState<string>(preferred && offered.length > 1 && offered.includes(preferred) ? preferred : '');
+  const protocol = picked && !why(picked) ? picked : '';
   const hasGb = BigInt(node.pricePerGb || '0') > 0n;
   const hasHour = BigInt(node.pricePerHour || '0') > 0n;
   // An open deposit with this server is used before any new one (owner 2026-11-12: a per-hour deposit
   // was left unused while a per-GB one was paid to the same server). Its pricing is the one offered.
-  const openDep = subscription ? null : openDepositFor(snap.settlements, node, snap.session?.channel ?? null);
+  const openDep = subscription ? null : openDepositFor(snap.settlements, node, sameServer ? null : snap.session?.channel ?? null);
   // A deposit that is already closing cannot be reused (the program refuses it); say so instead of
   // leaving the owner to wonder why the locked tokens are not used.
   const closingDep = subscription || openDep ? null : closingDepositFor(snap.settlements, node);
@@ -85,7 +103,7 @@ export function ConnectSheet({ node, snap, onClose, subscription }: {
   const opts = basis === 'per_hour' ? HOUR_OPTIONS : GB_OPTIONS;
   const unit = basis === 'per_hour' ? 'h' : 'GB';
   // Connected elsewhere: the button switches (new server checked first, then the old session stops).
-  const switching = snap.conn.phase === 'connected' && !!snap.session && snap.session.node !== node.address;
+  const switching = snap.conn.phase === 'connected' && !!snap.session && (!sameServer || !!protocol);
   const feeMax = tdvpn(((BigInt(preview.escrow) * BigInt(PROTOCOL_FEE_BPS)) / 10_000n).toString());
   const fundsShort = !!w && (!!setupBlocker || (!subscription && !reusing && funds < BigInt(preview.escrow)));
   const place = node.probe?.city || node.country || tr('Unknown location');
@@ -93,6 +111,7 @@ export function ConnectSheet({ node, snap, onClose, subscription }: {
   // One whole sentence per case (never a translated piece joined to another).
   const noDeposit = subscription || reusing;
   const confirmText = switchFrom ? tr('Set up for this wallet')
+    : sameServer ? tr('Switch protocol')
     : switching
       ? (noDeposit ? tr('Switch server') : tr('Switch server and deposit {amount}', { amount: preview.escrowText }))
       : (noDeposit ? tr('Connect') : tr('Connect and deposit {amount}', { amount: preview.escrowText }));
@@ -113,6 +132,30 @@ export function ConnectSheet({ node, snap, onClose, subscription }: {
         </header>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          {offered.length > 0 && (
+            <section data-connect-protocol={protocol || 'auto'}>
+              <div className="label">{tr('Protocol')}</div>
+              {offered.length === 1 ? <div className="text-sm"><ProtocolTag protocol={offered[0]} /></div> : (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={tr('Protocol')}>
+                  {(sameServer ? offered : ['', ...offered]).map((p) => {
+                    const off = p ? why(p) : null;
+                    const on = protocol === p;
+                    return (
+                      <button key={p || 'auto'} role="radio" aria-checked={on} disabled={!!off} data-protocol-option={p || 'auto'}
+                        title={off ?? undefined} onClick={() => setProtocol(p)}
+                        className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-start text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${on ? 'border-sol-green/60 bg-sol-soft ring-1 ring-sol-green/40' : 'border-line bg-bg-input hover:border-line-strong hover:bg-bg-hover'}`}>
+                        {p && <ProtocolMark protocol={p} size={20} />}
+                        <span className="min-w-0">
+                          <span className="block">{p ? protocolLabel(p) : tr('Automatic')}</span>
+                          {(off || (!p && main)) && <span className="block text-meta text-fg-muted">{off ?? protocolLabel(main)}</span>}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
           {subscription ? (
             <div className="rounded-xl border border-line bg-bg-input p-4 text-sm text-fg-dim">{tr('Connect with your plan. Usage is covered by the plan; nothing new is paid.')}</div>
           ) : (
@@ -196,7 +239,7 @@ export function ConnectSheet({ node, snap, onClose, subscription }: {
               {byPlatform(tr('This deposit is more than this computer may spend now ({allowance} tDVPN). Connect raises the limit to {limit} tDVPN in the same step. Change this any time in Settings.', { allowance: tdvpn(w.grant.allowance), limit }), tr('This deposit is more than this phone may spend now ({allowance} tDVPN). Connect raises the limit to {limit} tDVPN in the same step. Change this any time in Settings.', { allowance: tdvpn(w.grant.allowance), limit }))}
             </Callout>
           )}
-          {switching && <Callout tone="info" title={tr('Switching servers')}>{tr('You leave your current server. Its unused deposit is refunded automatically.')}</Callout>}
+          {switching && !sameServer && <Callout tone="info" title={tr('Switching servers')}>{tr('You leave your current server. Its unused deposit is refunded automatically.')}</Callout>}
         </div>
 
         {/* Why the button is off. Outside the scrolling part, so it is in view the moment the sheet
@@ -230,14 +273,14 @@ export function ConnectSheet({ node, snap, onClose, subscription }: {
           <span className="num text-meta text-fg-muted">{w ? tr('Wallet {ownerTdvpn} tDVPN and {ownerLamports} SOL', { ownerTdvpn: formatTdvpn(w.ownerTdvpn), ownerLamports: sol(w.ownerLamports) }) : tr('Wallet loading…')}</span>
           <div className="flex gap-2">
             <button className="btn-ghost" onClick={onClose} disabled={busy}>{tr('Cancel')}</button>
-            <button data-connect-confirm data-autofocus {...(switchFrom ? { 'data-wallet-switch-go': true } : {})} className="btn-primary whitespace-nowrap" disabled={!!blocker || busy || (!snap.conn.canConnect && !switching)} onClick={async () => {
+            <button data-connect-confirm data-autofocus {...(switchFrom ? { 'data-wallet-switch-go': true } : {})} className="btn-primary whitespace-nowrap" disabled={!!blocker || busy || (sameServer && !protocol) || (!snap.conn.canConnect && !switching)} onClick={async () => {
               setBusy(true);
               onClose();
               // UI-022: after confirming you are on the Connect screen, where the progress is shown.
               useApp.getState().connectAsked();
               window.dispatchEvent(new CustomEvent('dvpn:go', { detail: 'home' }));
               try {
-                await call(window.api.IPC.CONNECT, { node: node.address, basis, units, confirmed: true, subscription, switch: switching, ...(switchFrom ? { confirmWalletSwitch: true } : {}), ...(subscription || reusing ? {} : { shownEscrow: preview.escrow }) }, { quiet: true });
+                await call(window.api.IPC.CONNECT, { node: node.address, basis, units, confirmed: true, subscription, ...(protocol ? { protocol } : {}), switch: switching, ...(switchFrom ? { confirmWalletSwitch: true } : {}), ...(subscription || reusing ? {} : { shownEscrow: preview.escrow }) }, { quiet: true });
               } catch (err) {
                 // UI-018: the Connect screen owns a failed or stopped connect (its text and its one button).
                 // Only a failure that carries no code, which that screen cannot explain, is said here.
@@ -257,6 +300,22 @@ export function ConnectSheet({ node, snap, onClose, subscription }: {
         </footer>
     </Sheet>
   );
+}
+
+/** Protocols whose driver is missing or broken on this computer. A report that cannot be read disables nothing:
+ *  the check before paying still refuses a missing one. */
+function useDriversNotReady(): Set<string> {
+  const [bad, setBad] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (rendererPlatform() !== 'win32') return;
+    let gone = false;
+    call<{ live: { deps: Array<{ name: string; status: string }> } | null }>(window.api.IPC.DRIVERS_STATUS, undefined, { quiet: true }).then((v) => {
+      if (gone || !v?.live) return;
+      setBad(new Set(v.live.deps.filter((d) => ['wireguard', 'amneziawg', 'openvpn'].includes(d.name) && ['missing', 'failed', 'incompatible'].includes(d.status)).map((d) => d.name)));
+    }, (err: unknown) => console.warn('drivers not read for the protocol list', err));
+    return () => { gone = true; };
+  }, []);
+  return bad;
 }
 
 /** A titled note inside the sheet: info or error, with a dot that carries the tone. */

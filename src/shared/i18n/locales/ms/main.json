@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "Ujian ini membayar {needs} tDVPN dalam wang cagaran, satu pelayan demi satu, dan had perbelanjaan komputer ini tinggal {left} tDVPN. Wang cagaran yang ditutup tidak memulangkan had itu. Naikkan had perbelanjaan dalam Dompet kepada sekurang-kurangnya {needs} tDVPN, kemudian mulakan semula. Tiada apa-apa dibayar.",
   "This server does not sell per GB.": "Pelayan ini tidak menjual setiap GB.",
   "This server does not sell per hour.": "Pelayan ini tidak menjual setiap jam.",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "Pelayan ini memulakan {got} dan bukannya {protocol}, jadi sambungan dihentikan. Deposit anda yang tidak digunakan dikembalikan secara automatik.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "Sesi ini tiada titik akhir SOCKS (hanya sesi V2Ray/Xray yang ada). Tiada apa-apa diubah.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "Sesi ini tiada titik akhir SOCKS (hanya sesi V2Ray/Xray yang ada). Tiada apa-apa dibuka.",
   "Those are not deposit addresses.": "Itu bukan alamat wang cagaran.",

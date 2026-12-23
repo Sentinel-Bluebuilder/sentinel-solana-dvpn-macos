@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "இந்தச் சோதனை ஒவ்வொரு சேவையகமாக மொத்தம் {needs} tDVPN பாதுகாப்பு வைப்புத்தொகையாகச் செலுத்தும், ஆனால் இந்தக் கணினியின் செலவு வரம்பில் {left} tDVPN மட்டுமே மீதம் உள்ளது. மூடப்பட்ட வைப்புத்தொகை வரம்பைத் திருப்பித் தராது. வாலட்டில் செலவு வரம்பைக் குறைந்தது {needs} tDVPN ஆக உயர்த்தி, பிறகு மீண்டும் தொடங்கவும். எதுவும் செலுத்தப்படவில்லை.",
   "This server does not sell per GB.": "இந்தச் சேவையகம் GB அடிப்படையில் விற்பதில்லை.",
   "This server does not sell per hour.": "இந்தச் சேவையகம் மணிநேர அடிப்படையில் விற்பதில்லை.",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "இந்தச் சேவையகம் {protocol} க்குப் பதிலாக {got} தொடங்கியது, எனவே இணைப்பு நிறுத்தப்பட்டது. பயன்படுத்தாத உங்கள் வைப்புத்தொகை தானாகத் திருப்பித் தரப்படும்.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "இந்த அமர்வுக்கு SOCKS எண்ட்பாயிண்ட் இல்லை (V2Ray/Xray அமர்வுகளுக்கு மட்டுமே உண்டு). எதுவும் மாற்றப்படவில்லை.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "இந்த அமர்வுக்கு SOCKS எண்ட்பாயிண்ட் இல்லை (V2Ray/Xray அமர்வுகளுக்கு மட்டுமே உண்டு). எதுவும் திறக்கப்படவில்லை.",
   "Those are not deposit addresses.": "அவை பாதுகாப்பு வைப்புத்தொகை முகவரிகள் அல்ல.",

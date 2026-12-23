@@ -40,7 +40,7 @@ export interface DaemonSession {
 }
 export interface DaemonChannel { address: string; node: string; mode: number; escrow: string; cumulative: string; openedAt: string; status: string }
 export interface DaemonTicket { hash: string; provider: string; node: string; subscription: string; expiresAt: string; dataCapBytes: string }
-export interface DaemonVersion { commit: string; tag: string; network: string; programId: string; mint: string }
+export interface DaemonVersion { commit: string; tag: string; network: string; programId: string; mint: string; features?: string[] }
 
 export type Credential =
   | { channel: string }
@@ -105,9 +105,10 @@ export class DaemonClient {
 
   /** `basis`: what the user chose for a deposit. dvpnd otherwise uses the basis in its config file, which may
    *  be left from another session (Q0283: a per-GB connect ran on per-hour terms). Older dvpnd ignores it. */
-  async startSession(node: string, credential: Credential, basis?: 'per_gb' | 'per_hour'): Promise<DaemonSession> {
+  async startSession(node: string, credential: Credential, basis?: 'per_gb' | 'per_hour', service?: string): Promise<DaemonSession> {
     const req: Record<string, unknown> = { node, credential };
     if (basis) req.terms = { basis: startTermsBasis(basis) };
+    if (service) req.service = service; // the protocol; an older dvpnd ignores it (core/session/protocol-choice.ts)
     const r = await this.unary<{ session: DaemonSession }>(this.clientSvc, 'StartSession', req, START_DEADLINE_MS);
     return r.session;
   }

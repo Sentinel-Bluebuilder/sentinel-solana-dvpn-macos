@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "این آزمون سرور به سرور در مجموع {needs} tDVPN ودیعه می‌پردازد، اما از سقف هزینهٔ این رایانه فقط {left} tDVPN مانده است. ودیعهٔ بسته‌شده سقف را برنمی‌گرداند. سقف هزینه را در «کیف پول» دست‌کم به {needs} tDVPN برسانید و دوباره شروع کنید. هیچ پرداختی انجام نشد.",
   "This server does not sell per GB.": "این سرور به‌ازای هر GB نمی‌فروشد.",
   "This server does not sell per hour.": "این سرور به‌ازای هر ساعت نمی‌فروشد.",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "این سرور به‌جای {protocol}، {got} را شروع کرد، بنابراین اتصال متوقف شد. سپرده استفاده‌نشده شما خودکار بازگردانده می‌شود.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "این نشست نقطه پایانی SOCKS ندارد (فقط نشست‌های V2Ray/Xray دارند). چیزی تغییر نکرد.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "این نشست نقطه پایانی SOCKS ندارد (فقط نشست‌های V2Ray/Xray دارند). چیزی باز نشد.",
   "Those are not deposit addresses.": "این‌ها نشانی ودیعه نیستند.",

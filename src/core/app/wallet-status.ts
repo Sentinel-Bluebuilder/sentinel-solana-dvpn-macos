@@ -3,12 +3,11 @@
 // the shared Token-2022 delegate (Config PDA) amount, refundable User.balance,
 // the device grant allowance, and the device's SOL for fees + channel rent.
 import { PublicKey } from '@solana/web3.js';
-import { getAccount, TOKEN_2022_PROGRAM_ID, TokenAccountNotFoundError } from '@solana/spl-token';
-import { rpcCall } from '../chain/rpc';
+import { TOKEN_2022_PROGRAM_ID, unpackAccount } from '@solana/spl-token';
 import { ata, pda } from '../chain/program';
 import { PERMS_CLIENT } from '../chain/idl';
 import { DEVICE_MIN_LAMPORTS } from '../session/setup-gate';
-import { grantOf, userByOwner } from '../chain/accounts';
+import { decodeInfo, readAccounts } from '../chain/accounts';
 import { tr } from '../../shared/i18n';
 
 export interface WalletStatus {
@@ -31,20 +30,19 @@ export interface WalletStatus {
 
 export async function readWalletStatus(owner: string, device: string | null): Promise<WalletStatus> {
   const ownerPk = new PublicKey(owner);
-  const [lamports, tokenAcct, user, grant, deviceLamports] = await Promise.all([
-    rpcCall((c) => c.getBalance(ownerPk, 'confirmed'), { label: 'owner:sol' }),
-    rpcCall(async (c) => {
-      try {
-        return await getAccount(c, ata(ownerPk), 'confirmed', TOKEN_2022_PROGRAM_ID);
-      } catch (err) {
-        if (err instanceof TokenAccountNotFoundError) return null;
-        throw err;
-      }
-    }, { label: 'owner:ata' }),
-    userByOwner(ownerPk),
-    device ? grantOf(ownerPk, device) : Promise.resolve(null),
-    device ? rpcCall((c) => c.getBalance(new PublicKey(device), 'confirmed'), { label: 'device:sol' }) : Promise.resolve(0),
-  ]);
+  // One request for all five (RPC review 2026-12-14; it was five every minute), so they are also from one slot.
+  const ownerAta = ata(ownerPk);
+  const userPda = pda.user(ownerPk);
+  const keys = [ownerPk, ownerAta, userPda];
+  const devicePk = device ? new PublicKey(device) : null;
+  const grantPda = devicePk ? pda.grant(ownerPk, devicePk) : null;
+  if (devicePk && grantPda) keys.push(devicePk, grantPda);
+  const [ownerInfo, ataInfo, userInfo, deviceInfo, grantInfo] = await readAccounts(keys, 'wallet');
+  const lamports = ownerInfo?.lamports ?? 0;
+  const tokenAcct = ataInfo ? unpackAccount(ownerAta, ataInfo, TOKEN_2022_PROGRAM_ID) : null;
+  const user = decodeInfo('user', userPda, userInfo);
+  const grant = grantPda ? decodeInfo('grant', grantPda, grantInfo ?? null) : null;
+  const deviceLamports = deviceInfo?.lamports ?? 0;
   const delegated = tokenAcct && tokenAcct.delegate && tokenAcct.delegate.equals(pda.config()) ? tokenAcct.delegatedAmount.toString() : '0';
   const status: WalletStatus = {
     owner,

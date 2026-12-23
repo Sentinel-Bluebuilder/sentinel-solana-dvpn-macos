@@ -16,6 +16,7 @@ const st = vi.hoisted(() => ({
   session: null as Record<string, unknown> | null,
   publicIp: null as Record<string, unknown> | null,
   nodes: [] as Record<string, unknown>[],
+  features: undefined as string[] | undefined,
   wallet: null as Record<string, unknown> | null,
   walletAfter: null as Record<string, unknown> | null,
   allowanceTdvpn: null as string | null,
@@ -76,7 +77,7 @@ vi.mock('../../src/main/services/plans', () => ({
   roster: async () => [{ node: 'NodeB', live: true }, { node: 'NodeC', live: false }],
 }));
 vi.mock('../../src/main/daemon/manager', () => ({
-  daemonInfo: () => ({ reachable: st.reachable, device: st.device }),
+  daemonInfo: () => ({ reachable: st.reachable, device: st.device, features: st.features }),
   initDevice: async () => { st.calls.init++; st.device = 'DevNew'; return { ok: true, device: 'DevNew' }; },
   deviceRecord: () => null, // E-18: no device record, so no-wallet keeps the plain create step
 }));
@@ -114,6 +115,7 @@ const funded = { owner: OWNER, ready: true, ownerLamports: 50_000_000, ownerTdvp
 const live = { id: 'S1', node: 'NodeA', service: 'v2ray', channel: 'Chan1', proxyEndpoint: '127.0.0.1:1080', spent: '250000' };
 
 beforeEach(() => {
+  st.features = undefined;
   st.owner = OWNER; st.session = null; st.publicIp = null; st.wallet = { ...funded }; st.walletAfter = null; st.device = 'Dev1111'; st.reachable = true; st.allowanceTdvpn = null;
   st.nodes = [node('NodeA', { probe: { ok: true, latencyMs: 90 } }), node('NodeB', { countryCode: 'NL', protocolNames: ['wireguard'], probe: { ok: true, latencyMs: 20 } }), node('NodeD', { probe: { ok: false, latencyMs: 5 } })];
   st.connectResult = { ok: true, data: { ...live } };
@@ -199,7 +201,7 @@ describe('agent up', () => {
     st.publicIp = { ip: '203.0.113.9', sid: 'S1', viaProxy: true, directIp: '198.51.100.7' };
     const r = await run('agent up --protocol v2ray --country DE --yes');
     expect(r.error).toBeNull();
-    expect(st.calls.connect).toEqual([{ node: 'NodeA', basis: 'per_gb', units: 1, confirmed: true, subscription: undefined, shownEscrow: '1000000' }]);
+    expect(st.calls.connect).toEqual([{ node: 'NodeA', basis: 'per_gb', units: 1, confirmed: true, subscription: undefined, protocol: 'v2ray', shownEscrow: '1000000' }]);
     // The app shows 'Agentic connection is on' from this marker (agent-marker.ts, connect-5e).
     expect(st.marker).toEqual([{ session: 'S1', node: 'NodeA', protocol: 'v2ray' }]);
     expect(r.data).toHaveLength(1);
@@ -239,9 +241,29 @@ describe('agent up', () => {
   });
   it('already connected to the asked node: reused, no switch', async () => {
     st.session = { ...live };
+    for (const line of ['agent up --node NodeA --yes', 'agent up --node NodeA --protocol v2ray --yes']) {
+      const r = await run(line);
+      expect(st.calls.connect).toEqual([]);
+      expect(r.data[0]).toMatchObject({ reused: true, country: 'DE' });
+    }
+  });
+  it('the same node with another protocol it offers: one switch on that node, never "reused"', async () => {
+    st.session = { ...live };
+    st.features = ['start-service'];
+    st.nodes = st.nodes.map((n) => (n.address === 'NodeA' ? { ...n, protocolNames: ['v2ray', 'wireguard'] } : n));
+    await run('agent up --node NodeA --protocol wireguard --yes');
+    expect(st.calls.disconnect).toBe(0);
+    expect(st.calls.connect).toHaveLength(1);
+    expect(st.calls.connect[0]).toMatchObject({ node: 'NodeA', protocol: 'wireguard', switch: true });
+  });
+  it('the same node with a protocol it does not offer: refused, the session and the money are left alone', async () => {
+    st.session = { ...live };
+    st.features = ['start-service'];
+    st.nodes = st.nodes.map((n) => (n.address === 'NodeA' ? { ...n, protocolNames: ['v2ray'] } : n));
     const r = await run('agent up --node NodeA --protocol wireguard --yes');
+    expect(r.error?.message).toMatch(/does not offer wireguard/);
     expect(st.calls.connect).toEqual([]);
-    expect(r.data[0]).toMatchObject({ reused: true, country: 'DE' });
+    expect(st.calls.disconnect).toBe(0);
   });
   it('connected elsewhere than asked: one connect() through the switch path (kill switch kept), never disconnect', async () => {
     st.session = { ...live };

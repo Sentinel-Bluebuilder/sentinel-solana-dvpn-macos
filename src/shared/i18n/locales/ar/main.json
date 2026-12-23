@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "يدفع هذا الاختبار {needs} tDVPN مبالغ تأمين، خادمًا بعد خادم، لكن حد الإنفاق على هذا الكمبيوتر لم يبقَ منه سوى {left} tDVPN. مبلغ التأمين المُغلق لا يُعيد الحد. ارفع حد الإنفاق في المحفظة إلى {needs} tDVPN على الأقل، ثم ابدأ من جديد. لم يُدفع أي شيء.",
   "This server does not sell per GB.": "لا يبيع هذا الخادم بالجيجابايت.",
   "This server does not sell per hour.": "لا يبيع هذا الخادم بالساعة.",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "شغّل هذا الخادم {got} بدلًا من {protocol}، لذلك أُوقف الاتصال. يُعاد إيداعك غير المستخدم تلقائيًا.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "هذه الجلسة ليس لها نقطة اتصال SOCKS (جلسات V2Ray/Xray فقط لها ذلك). لم يتغير شيء.",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "هذه الجلسة ليس لها نقطة اتصال SOCKS (جلسات V2Ray/Xray فقط لها ذلك). لم يُفتح شيء.",
   "Those are not deposit addresses.": "هذه ليست عناوين مبالغ تأمين.",

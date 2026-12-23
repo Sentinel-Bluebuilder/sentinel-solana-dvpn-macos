@@ -12,6 +12,8 @@ message Version {
   string network = 3;
   string program_id = 4;
   string mint = 5;
+  // "start-service": StartSessionRequest.service is honoured.
+  repeated string features = 6;
 }
 
 message GetVersionRequest {}
@@ -84,6 +86,8 @@ message StartSessionRequest {
   string node = 1;
   Credential credential = 2;
   Terms terms = 3;
+  // The protocol to connect with, e.g. "wireguard". Empty: the client picks.
+  string service = 4;
 }
 
 message StartSessionResponse {

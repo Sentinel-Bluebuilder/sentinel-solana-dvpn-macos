@@ -13,7 +13,7 @@ import { log } from '../logger';
 import { runElevated } from './elevate';
 import { scriptPath, loginName } from '../daemon/manager';
 
-export type DriverStatus = 'present' | 'installed' | 'upgraded' | 'missing' | 'failed' | 'incompatible';
+export type DriverStatus = 'present' | 'installed' | 'upgraded' | 'on-demand' | 'missing' | 'failed' | 'incompatible';
 export interface DriverRow { name: string; wanted: string; found: string; status: DriverStatus; detail: string }
 export interface DriverReport { at: string; ok: boolean; rebootRequired: boolean; deps: DriverRow[] }
 export interface DriversView {

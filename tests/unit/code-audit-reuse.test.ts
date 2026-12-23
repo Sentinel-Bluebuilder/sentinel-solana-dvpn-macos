@@ -121,7 +121,7 @@ describe('E4: a refreshed plan ticket runs the same Cancel checks and first-data
     const src = fs.readFileSync('src/main/services/connection.ts', 'utf8');
     const refused = src.indexOf("log.warn('stored ticket refused; requesting a new one'");
     const check = src.indexOf("if (isCancelled()) return stoppedByUser(tr('Connecting stopped. Nothing was paid.'), req.node);", refused);
-    const retry = src.indexOf('s = await startWithRetry(req.node, { ticketRequest: req.subscription }, true);', refused);
+    const retry = src.indexOf('s = await startWithRetry(req.node, { ticketRequest: req.subscription }, true, undefined, { service: run.service });', refused);
     expect(refused).toBeGreaterThan(0);
     expect(check).toBeGreaterThan(refused);
     expect(retry).toBeGreaterThan(check);

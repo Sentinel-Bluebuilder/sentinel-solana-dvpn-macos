@@ -157,7 +157,7 @@ export function Nodes({ snap }: { snap: AppSnapshot; go: (s: Screen) => void }) 
                         <div className="hidden min-w-0 items-center justify-center gap-1 text-fg-dim min-[1100px]:flex"><ProtocolList names={n.protocolNames} /></div>
                         <div className="num flex flex-col items-center text-center text-meta leading-tight"><span className="text-fg">{priceLabel(n.pricePerGb, 'per_gb')}</span><span className="text-fg-muted">{priceLabel(n.pricePerHour, 'per_hour')}</span></div>
                         <div className={`num flex items-center justify-center gap-1.5 text-meta ${st.tone}`} title={st.title}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden />{st.label}</div>
-                        <button data-connect={n.address} className="btn-ghost btn-sm" disabled={entry?.state !== 'usable' || (!snap.conn.canConnect && snap.conn.phase !== 'connected') || snap.session?.node === n.address} title={entry?.state !== 'usable' ? (entry?.sentence ?? undefined) : undefined} onClick={() => setSheet(n)}>{tr('Connect')}</button>
+                        <button data-connect={n.address} className="btn-ghost btn-sm" disabled={entry?.state !== 'usable' || (!snap.conn.canConnect && snap.conn.phase !== 'connected') || (snap.session?.node === n.address && n.protocolNames.length < 2)} title={entry?.state !== 'usable' ? (entry?.sentence ?? undefined) : undefined} onClick={() => setSheet(n)}>{tr('Connect')}</button>
                       </div>
                       {detail === n.address && <NodeDetail n={n} entry={entry} />}
                     </div>
@@ -168,7 +168,7 @@ export function Nodes({ snap }: { snap: AppSnapshot; go: (s: Screen) => void }) 
           })}
         </div>
       )}
-      {sheet && <ConnectSheet node={sheet} snap={snap} onClose={() => setSheet(null)} />}
+      {sheet && <ConnectSheet node={sheet} snap={snap} protocol={proto || undefined} onClose={() => setSheet(null)} />}
     </div>
   );
 }

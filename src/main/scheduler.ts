@@ -5,7 +5,7 @@ import { getRpcState } from '../core/chain/rpc';
 import { refreshWallet } from './services/wallet';
 import { refreshNodes, nodesAge, findNode, recheckDue } from './services/nodes';
 import { sessionsKnown, adoptRunningSession, checkLeftoverBlock, connectRunningElsewhere, reconcileShownSession } from './services/connection';
-import { autoRefundIdle, readSettlements } from './services/settlement';
+import { autoRefundIdle, readSettlements, rescanDeposits } from './services/settlement';
 import { refreshSubscriptions, refreshPlans } from './services/plans';
 import { daemonInfo, onDaemonChange } from './daemon/manager';
 import { onTransitionBegan, onTransitionSettled, serviceInTransition } from './services/service-transition';
@@ -73,7 +73,7 @@ const jobs: Job[] = [
   { name: 'nodes', whenHidden: false, run: () => refreshNodes(), last: 0, busy: false },
   { name: 'plans', whenHidden: false, run: refreshPlans, last: 0, busy: false },
   { name: 'subscriptions', whenHidden: false, run: refreshSubscriptions, last: 0, busy: false },
-  { name: 'settlements', whenHidden: true, run: async () => { await readSettlements(); await autoRefundIdle(); }, last: 0, busy: false },
+  { name: 'settlements', whenHidden: true, run: async () => { await readSettlements(undefined, { background: true }); await autoRefundIdle(); }, last: 0, busy: false },
   {
     // F5.9: public IP every poll.ip s while connected (and right after a session changes), once when idle.
     // The job itself is looked at every 5 s; it decides whether a check is due.
@@ -191,7 +191,7 @@ async function tick(): Promise<void> {
   const now = Date.now();
   // Q0339: connect, then open Activity: the new deposit (and its Top up) was missing for up to 60 s.
   const sid = snapshot().session?.id ?? null;
-  if (newSessionStarted(settleForSession, sid) || sessionEnded(settleForSession, sid)) { const s = jobs.find((x) => x.name === 'settlements'); if (s) s.last = 0; }
+  if (newSessionStarted(settleForSession, sid) || sessionEnded(settleForSession, sid)) { const s = jobs.find((x) => x.name === 'settlements'); if (s) s.last = 0; rescanDeposits(); }
   settleForSession = sid;
   // Row 145 (UI-SCREENS): a server check that has aged out (10 min) is redone within a minute while the window
   // is visible, and at most once a minute when the network read keeps failing.
@@ -241,6 +241,7 @@ export function setHidden(h: boolean): void {
 
 /** Run named jobs now (after a transaction, on login). */
 export function refreshNow(...names: string[]): void {
+  if (!names.length || names.includes('settlements')) rescanDeposits();
   for (const j of jobs) if (!names.length || names.includes(j.name)) j.last = 0;
   void tick();
 }

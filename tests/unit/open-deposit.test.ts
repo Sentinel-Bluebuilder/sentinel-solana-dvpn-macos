@@ -32,7 +32,7 @@ describe('right after a disconnect', () => {
   it('the list refreshes when a session ends, not only when one starts', () => {
     const s = readFileSync('src/main/scheduler.ts', 'utf8');
     expect(s).toContain('newSessionStarted(settleForSession, sid) || sessionEnded(settleForSession, sid)');
-    expect(readFileSync('src/renderer/src/components/ConnectSheet.tsx', 'utf8')).toContain('openDepositFor(snap.settlements, node, snap.session?.channel ?? null)');
+    expect(readFileSync('src/renderer/src/components/ConnectSheet.tsx', 'utf8')).toContain('openDepositFor(snap.settlements, node, sameServer ? null : snap.session?.channel ?? null)');
   });
 });
 

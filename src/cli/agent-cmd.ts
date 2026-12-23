@@ -38,6 +38,7 @@ import type { WalletStatus } from '../core/app/wallet-status';
 import { daemonErrorCopy } from '../core/daemon/link-copy';
 import { rpcUnavailableCopy } from '../core/chain/rpc';
 import { PROTOCOLS } from '../shared/protocols';
+import { canChooseProtocol } from '../core/session/protocol-choice';
 import { pickQuickNode, cheapestBand } from '../shared/quick-pick';
 import { isAndroid } from '../shared/is-android';
 import type { LiveSession, NodeView, PendingSettlement } from '../shared/types';
@@ -201,7 +202,9 @@ export const SWEEP1_NEXT: Record<string, string> = {
   // B-UP (the agent tools rc.8): another run holds the session (often a second `agent up` started at once): look, never end it.
   'session-active': `${CLI} agent status --json`,
   'node-gone': PICK_OTHER, 'node-stale': PICK_OTHER, 'node-offline': PICK_OTHER, 'node-identity': PICK_OTHER, 'node-ledger': PICK_OTHER,
-  'protocol-blocked': OTHER_PROTOCOL,
+  'protocol-blocked': OTHER_PROTOCOL, 'protocol-mismatch': OTHER_PROTOCOL,
+  'protocol-not-offered': `${CLI} nodes list --online --json (protocolNames lists what each server offers), then ${CLI} agent up --node <node> --protocol <one it offers> --yes`,
+  'protocol-choice-unsupported': `${CLI} agent up --yes (without --protocol: the server's main one), or update the app`,
   'driver-missing': `${CLI} daemon repair-drivers --yes, then ${CLI} agent up --yes`,
   'basis-unavailable': `${CLI} agent up --basis <the other one: per_gb or per_hour> --yes`,
   'not-enough-tdvpn': `send tDVPN to the wallet address (${CLI} agent status shows it), then ${CLI} agent up --yes`,
@@ -272,14 +275,14 @@ export function pickPool(pool: NodeView[], inp: { maxPrice?: string; basis: Basi
 }
 
 /** The plain filter before pickQuickNode. A plan session pays nothing per node, so `only` (its live roster) replaces the price rules. */
-export function filterNodes(list: NodeView[], f: { basis: Basis; protocol?: string; country?: string; maxPrice?: string; only?: string[] }): NodeView[] {
+export function filterNodes(list: NodeView[], f: { basis: Basis; protocol?: string; country?: string; maxPrice?: string; only?: string[]; canChoose?: boolean }): NodeView[] {
   // P4 (the agent tools): a malformed price counts as unpriced (left out), as in cheapestBand; BigInt('1.5') threw out of agent up.
   const price = (n: NodeView): bigint => { const v = String((f.basis === 'per_gb' ? n.pricePerGb : n.pricePerHour) ?? ''); return /^\d+$/.test(v) ? BigInt(v) : 0n; };
   const out = list.filter((n) => (!f.protocol || n.protocolNames.includes(f.protocol))
     && (!f.country || n.countryCode === f.country)
     && (f.only ? f.only.includes(n.address) : price(n) > 0n && (!f.maxPrice || price(n) <= BigInt(f.maxPrice))));
   // dvpnd picks the service on a node that offers several: prefer nodes that offer only the asked protocol.
-  const exact = f.protocol ? out.filter((n) => n.protocolNames.length === 1) : [];
+  const exact = f.protocol && !f.canChoose ? out.filter((n) => n.protocolNames.length === 1) : [];
   return exact.some((n) => n.probe?.ok) ? exact : out;
 }
 
@@ -434,7 +437,7 @@ const upOnce: Cmd = async (a, o) => {
     const countryOf = (): string | null => nodeViews().find((n) => n.address === already.node)?.countryCode ?? null;
     if (inp.country && !countryOf()) await refreshNodes({ probe: false });
     const liveCountry = countryOf();
-    if (inp.node === already.node || ((!inp.node) && (!inp.protocol || already.service === inp.protocol) && (!inp.country || liveCountry === inp.country))) {
+    if ((inp.node === already.node && (!inp.protocol || already.service === inp.protocol)) || ((!inp.node) && (!inp.protocol || already.service === inp.protocol) && (!inp.country || liveCountry === inp.country))) {
       const r = { ...upAnswer(already, liveCountry, null, liveIp, homeIp(), sessionWholeDevice(already)), reused: true };
       // The desktop app shows 'Agentic connection is on' while this marker names the live session (agent-marker.ts).
       writeAgentMarker({ session: already.id, node: already.node, protocol: already.service });
@@ -453,6 +456,9 @@ const upOnce: Cmd = async (a, o) => {
     const d = await initDevice(owner!);
     if (!d.ok) fail(d.error ?? 'Could not create the device key.', 'no-device', `${CLI} daemon doctor`);
   }
+  const canChoose = canChooseProtocol(daemonInfo().features);
+  // The server this computer is on, asked for by name with another protocol: a switch on that same server.
+  const sameServer = !!already && !dead && inp.node === already.node;
   let only: string[] | undefined;
   let subscription: { provider: string; subscription: string } | undefined;
   if (inp.plan) {
@@ -463,20 +469,20 @@ const upOnce: Cmd = async (a, o) => {
   }
   const [wallet] = await Promise.all([refreshWallet(), refreshNodes({ probe: true })]);
   // A switch never re-picks the live server (Q0559: re-picking the same server can fail late and lift the kill switch).
-  const pool = filterNodes(nodeViews(), { ...inp, only }).filter((n) => !already || n.address !== already.node);
+  const pool = filterNodes(nodeViews(), { ...inp, canChoose, only }).filter((n) => !already || n.address !== already.node || sameServer);
   // The server that failed within 10 min is left out of the quick pick (never when --node names a server).
   const picked = inp.node ? null : withoutFailed(pickPool(pool, inp, !!subscription), recentFailed());
   const skipped = picked?.skipped ?? null;
   const node = inp.node ? pool.find((n) => n.address === inp.node && n.probe?.ok) ?? null : pickQuickNode(picked!.pool, null);
   // R7: the market = every online priced node that matches the request, the --max-price filter left out.
   const unitPrice = (n: NodeView): string => String((inp.basis === 'per_gb' ? n.pricePerGb : n.pricePerHour) ?? '');
-  const matching = filterNodes(nodeViews(), { ...inp, maxPrice: undefined, only }).filter((n) => n.probe?.ok !== false);
+  const matching = filterNodes(nodeViews(), { ...inp, canChoose, maxPrice: undefined, only }).filter((n) => n.probe?.ok !== false);
   const market = subscription ? null : readMarket(matching.map(unitPrice));
   if (!node) {
     // K2-T (the agent tools rc.8, Windows R4): under a kill-switch block every probe fails, so no node is picked whatever the
     // price; the refusal named a price under the cap and its next lowered the cap. No matching node answering its check
     // and no internet = the block: its own code, next = the one way out.
-    const anyAnswered = filterNodes(nodeViews(), { ...inp, maxPrice: undefined, only }).some((n) => n.probe?.ok === true);
+    const anyAnswered = filterNodes(nodeViews(), { ...inp, canChoose, maxPrice: undefined, only }).some((n) => n.probe?.ok === true);
     if (!anyAnswered && await noInternet()) fail('No server answered its check, and this computer has no internet: the kill switch is holding the block. Nothing was paid.', 'kill-switch-held', `${CLI} daemon restore-network`);
     // R7 rule 5: a refusal names the number and the flag (FRICTION-LOG F4: --max-price 0.01 left nothing, unexplained).
     // A-NODES (the agent tools rc.8, T-C edge pass): the price named here and its next come from the SAME test as the pick
@@ -488,7 +494,7 @@ const upOnce: Cmd = async (a, o) => {
     const cap = inp.maxPrice !== undefined ? BigInt(inp.maxPrice) : null;
     const per = `tDVPN/${inp.basis === 'per_gb' ? 'GB' : 'hour'}`;
     const pickable = (f: { country?: string; protocol?: string; maxPrice?: string }): NodeView[] =>
-      filterNodes(nodeViews(), { ...inp, ...f, only }).filter((n) => n.probe?.ok && n.listingFresh !== false && (!already || n.address !== already.node));
+      filterNodes(nodeViews(), { ...inp, canChoose, ...f, only }).filter((n) => n.probe?.ok && n.listingFresh !== false && (!already || n.address !== already.node || sameServer));
     const priceOf = (n: NodeView): bigint => BigInt(/^\d+$/.test(unitPrice(n)) ? unitPrice(n) : '0');
     const upLine = (f: { node?: string; protocol?: string; country?: string; maxPrice?: string }): string =>
       `${CLI} agent up${f.node ? ` --node ${f.node}` : ''}${f.protocol ? ` --protocol ${f.protocol}` : ''}${f.country ? ` --country ${f.country}` : ''} --basis ${inp.basis} --units ${inp.units}${f.maxPrice !== undefined ? ` --max-price ${tdvpn(f.maxPrice)}` : ''} --yes`;
@@ -498,7 +504,7 @@ const upOnce: Cmd = async (a, o) => {
     if (!inp.node) {
       if (cap !== null) {
         const above = pickable({ maxPrice: undefined }).map(priceOf).filter((p) => p > 0n && p > cap).sort((x, y) => (x < y ? -1 : 1))[0];
-        const refused = filterNodes(nodeViews(), { ...inp, only }).length; // match the price, but do not answer or lapsed
+        const refused = filterNodes(nodeViews(), { ...inp, canChoose, only }).length; // match the price, but do not answer or lapsed
         if (above !== undefined) fail(`No online node matches${atCap}.${refused ? ` ${nodesWord(refused)} at or under it ${refused === 1 ? 'does' : 'do'} not answer ${refused === 1 ? 'its check or its listing' : 'their check or their listing'} lapsed.` : ''} The cheapest matching node above your --max-price: ${tdvpn(above.toString())} ${per}. Nothing was paid.`, 'no-nodes', upLine({ protocol: proto, country: inp.country, maxPrice: above.toString() }));
       }
       // Price is not the blocker (nothing answers above it either): the country or the protocol is.
@@ -516,7 +522,7 @@ const upOnce: Cmd = async (a, o) => {
       const pin = { node: inp.node, protocol: proto, country: inp.country, maxPrice: inp.maxPrice };
       const LIST = `${CLI} nodes list --online --json`;
       const [why, next] = !v ? ['it is not on the network', LIST]
-        : already && v.address === already.node ? ['it is the server this computer is on now', `${CLI} agent status --json`]
+        : already && v.address === already.node && !sameServer ? ['it is the server this computer is on now', `${CLI} agent status --json`]
         : inp.protocol && !v.protocolNames.includes(inp.protocol) ? [`it does not offer ${inp.protocol} (it offers ${v.protocolNames.join(', ') || 'none'})`, upLine({ ...pin, protocol: undefined })]
         : inp.country && v.countryCode !== inp.country ? [`it is in ${v.countryCode || 'an unknown country'}, not ${inp.country}`, upLine({ ...pin, country: undefined })]
         : !(priceOf(v) > 0n) ? [`it has no ${inp.basis === 'per_gb' ? 'per-GB' : 'per-hour'} price (try the other --basis)`, LIST]
@@ -594,7 +600,7 @@ const upOnce: Cmd = async (a, o) => {
   }
   // M13: an agent that reconnected out of a held block is told so (connect() itself refuses a block it cannot lift).
   const blockedBefore = !already && await noInternet();
-  const r = await connect({ node: node!.address, basis: inp.basis, units: inp.units, confirmed: true, subscription, ...(already ? { switch: true } : {}), ...(subscription ? {} : { shownEscrow: c.escrow }) });
+  const r = await connect({ node: node!.address, basis: inp.basis, units: inp.units, confirmed: true, subscription, protocol: inp.protocol, ...(already ? { switch: true } : {}), ...(subscription ? {} : { shownEscrow: c.escrow }) });
   // 'preflight' carries the same shortfall by text (cost.ts fundingBlocker).
   if (!r.ok) {
     if (serverFailed(r.code)) recordFailed(node!.address, r.code!);

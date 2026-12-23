@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "การทดสอบรอบนี้ชำระเงินมัดจำรวม {needs} tDVPN ทีละเซิร์ฟเวอร์ แต่วงเงินใช้จ่ายของคอมพิวเตอร์เครื่องนี้เหลือ {left} tDVPN เงินมัดจำที่ปิดแล้วไม่ได้คืนวงเงินให้ เพิ่มวงเงินใช้จ่ายในหน้ากระเป๋าเงินเป็นอย่างน้อย {needs} tDVPN แล้วเริ่มใหม่ ไม่ได้ชำระเงินใดๆ",
   "This server does not sell per GB.": "เซิร์ฟเวอร์นี้ไม่ได้ขายแบบต่อ GB",
   "This server does not sell per hour.": "เซิร์ฟเวอร์นี้ไม่ได้ขายแบบต่อชั่วโมง",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "เซิร์ฟเวอร์นี้เริ่ม {got} แทน {protocol} จึงหยุดการเชื่อมต่อแล้ว เงินมัดจำที่ไม่ได้ใช้จะคืนให้โดยอัตโนมัติ",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "เซสชันนี้ไม่มีปลายทาง SOCKS (มีเฉพาะเซสชัน V2Ray/Xray) ไม่มีการเปลี่ยนแปลงใดๆ",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "เซสชันนี้ไม่มีปลายทาง SOCKS (มีเฉพาะเซสชัน V2Ray/Xray) ไม่ได้เปิดสิ่งใด",
   "Those are not deposit addresses.": "ที่อยู่เหล่านั้นไม่ใช่ที่อยู่เงินมัดจำ",

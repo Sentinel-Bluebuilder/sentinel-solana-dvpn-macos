@@ -95,7 +95,7 @@ Generated from `src/cli/catalogue.ts` — edit that file, then `npm run docs:cli
 | `agent up [--protocol any\|wireguard\|amneziawg\|openvpn\|v2ray\|xray\|hysteria2] [--country CC] [--node N] [--basis per_gb\|per_hour] [--units N] [--plan <subscription>] [--max-price N] [--raise-limit \| --raise-limit-to N] --yes` | For AI agents: pick the best online server that matches, pay a deposit (or use a plan) and connect. One JSON line with the exit IP, SOCKS endpoint and next step. Already connected: answers the live session. A deposit above the spending limit of this computer is refused until you add --raise-limit. | yes |
 | `agent down --yes` | For AI agents: disconnect, close per-hour deposits at once (they bill until closed) and start the refund of per-GB ones. Says what is refundable and when. | yes |
 | `agent status` | For AI agents: wallet, session and exit IP as one JSON line with the next step (e.g. what to fund). |  |
-| `connect <node> [--basis per_gb\|per_hour] [--units N] [--plan <subscription>] [--switch] --yes` | Pay a deposit (or use a plan) and connect. | yes |
+| `connect <node> [--protocol P] [--basis per_gb\|per_hour] [--units N] [--plan <subscription>] [--switch] --yes` | Pay a deposit (or use a plan) and connect. --protocol picks one the server offers; without it, its main one. | yes |
 | `connect <node> … --follow` | Connect, then print usage every 5 s. *(CLI only: The Connect screen shows live usage.)* | yes |
 | `disconnect` | Stop the session; the deposit settles later. |  |
 | `sessions` | Sessions the service holds. |  |

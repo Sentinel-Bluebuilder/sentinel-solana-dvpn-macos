@@ -10,7 +10,7 @@ import { connectActionButton } from '../../src/shared/connect-action';
 const src = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'connection.ts'), 'utf8');
 
 describe('connect under a kept kill switch block (Q0540)', () => {
-  const at = src.indexOf('const blocker = await preflight(req, owner, d.device);');
+  const at = src.indexOf('const blocker = await preflight(req, owner, d.device, run);');
   const body = src.slice(at, at + 2600); // the Q0560 switch branch sits between the Q0540 branch and the plain failure
   it('a failed server check with the kill switch on and no internet says the kill switch, with Restore network', () => {
     expect(at).toBeGreaterThan(0);

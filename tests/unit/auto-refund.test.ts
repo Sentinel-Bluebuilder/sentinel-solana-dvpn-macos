@@ -51,7 +51,7 @@ describe('wiring', () => {
     expect(s).toContain("if (!known || known.mode !== MODE_STREAM) { log.info('per-GB deposit kept for a reconnect', { channel }); return; }");
   });
   it('the idle check runs with every settlements poll and survives restarts (chain + dvpnd, not memory)', () => {
-    expect(readFileSync('src/main/scheduler.ts', 'utf8')).toContain('run: async () => { await readSettlements(); await autoRefundIdle(); }');
+    expect(readFileSync('src/main/scheduler.ts', 'utf8')).toContain('run: async () => { await readSettlements(undefined, { background: true }); await autoRefundIdle(); }');
     expect(s).toContain('for (const ses of await daemon().listSessions())');
   });
 });

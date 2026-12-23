@@ -43,6 +43,8 @@ describe('the OpenVPN adapter comes from the drivers report (tapctl needs elevat
   it('x64 reads the Wintun row, ARM64 the DCO row; missing means repair before paying', () => {
     expect(adapterMissingIn(report([['openvpn', 'present'], ['openvpn-wintun', 'missing']]), 'x64')).toBe(true);
     expect(adapterMissingIn(report([['openvpn', 'present'], ['openvpn-dco', 'missing']]), 'arm64')).toBe(true);
+    // what driversStatus() calls it: still put back before paying
+    expect(adapterMissingIn(report([['openvpn', 'present'], ['openvpn-wintun', 'on-demand']]), 'x64')).toBe(true);
   });
 
   it('negative controls: present, the other CPU\'s row, no row, no report: not missing; and it never refuses by itself', () => {

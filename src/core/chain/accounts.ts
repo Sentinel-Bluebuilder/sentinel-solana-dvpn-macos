@@ -6,7 +6,7 @@
 //
 // Never program.account.X.all(): that path can inject the SOURCE size and return
 // [] on devnet with HTTP 200 (sentinel-solana docs/14 divergence 2).
-import { PublicKey } from '@solana/web3.js';
+import { PublicKey, type AccountInfo } from '@solana/web3.js';
 import { BN, utils } from '@coral-xyz/anchor';
 import { rpcCall } from './rpc';
 import { coder, pda, fetchConfig, PROGRAM_ID, type KeyLike } from './program';
@@ -56,13 +56,29 @@ export class WrongAccountTypeError extends Error {
 
 export async function fetchOne(name: AccountName, address: KeyLike): Promise<Json | null> {
   const addr = new PublicKey(address);
-  const info = await rpcCall((c) => c.getAccountInfo(addr, 'confirmed'), { label: `${name}:${addr.toBase58().slice(0, 6)}` });
+  return decodeInfo(name, addr, await rpcCall((c) => c.getAccountInfo(addr, 'confirmed'), { label: `${name}:${addr.toBase58().slice(0, 6)}` }));
+}
+
+/** One account's bytes as a `name`: null when it does not exist or is not this program's. */
+export function decodeInfo(name: AccountName, addr: PublicKey, info: AccountInfo<Buffer> | null): Json | null {
   if (!info) return null;
   if (!info.owner.equals(PROGRAM_ID)) return null;
   if (info.data.length !== DEPLOYED_SIZES[name] || !Buffer.from(info.data.subarray(0, 8)).equals(discriminator(name))) {
     throw new WrongAccountTypeError(`${addr.toBase58()} is not a ${name} account`);
   }
   return { address: addr.toBase58(), ...decodeTyped(name, info.data) };
+}
+
+/** getMultipleAccounts takes at most this many addresses. */
+const ACCOUNTS_PER_READ = 100;
+/** Several accounts in one request (100 at a time), in the order asked; null where none exists. */
+export async function readAccounts(addresses: PublicKey[], label: string): Promise<Array<AccountInfo<Buffer> | null>> {
+  const out: Array<AccountInfo<Buffer> | null> = [];
+  for (let i = 0; i < addresses.length; i += ACCOUNTS_PER_READ) {
+    const part = addresses.slice(i, i + ACCOUNTS_PER_READ);
+    out.push(...await rpcCall((c) => c.getMultipleAccountsInfo(part, 'confirmed'), { label }));
+  }
+  return out;
 }
 
 export async function fetchMany(name: AccountName, memcmps: Array<{ offset: number; pubkey: KeyLike }> = []): Promise<Json[]> {
@@ -102,6 +118,12 @@ export const subscriptionsByOwner = (owner: KeyLike): Promise<Json[]> => fetchMa
 export const subscriptionByPda = (addr: KeyLike): Promise<Json | null> => fetchOne('subscription', addr);
 
 export const channelsByOwner = (owner: KeyLike): Promise<Json[]> => fetchMany('channel', [{ offset: OFFSETS.channel.owner, pubkey: owner }]);
+/** Channels whose addresses are known, without a program scan. One that was closed is left out. */
+export async function channelsByAddress(addresses: string[]): Promise<Json[]> {
+  const keys = addresses.map((a) => new PublicKey(a));
+  const infos = await readAccounts(keys, 'channel:known');
+  return keys.map((k, i) => decodeInfo('channel', k, infos[i])).filter((c) => c !== null);
+}
 export const channelByPda = (addr: KeyLike): Promise<Json | null> => fetchOne('channel', addr);
 
 export const userByOwner = (owner: KeyLike): Promise<Json | null> => fetchOne('user', pda.user(owner));

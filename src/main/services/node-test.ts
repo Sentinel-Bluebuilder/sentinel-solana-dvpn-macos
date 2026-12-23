@@ -353,7 +353,7 @@ export async function runNodeTest(req: RunRequest, onProgress: (p: TestProgress)
         let paidNow: string | null = null;
         // Audit U-15: the deposit this run planned and counted against its limit; a higher fresh price is refused, not paid.
         const shown = job.deposit && job.deposit !== '0' ? { shownEscrow: job.deposit } : {};
-        const r = await connect({ node: job.server, basis: job.basis as Basis, units: 1, confirmed: true, purpose: 'test', ...shown }, {
+        const r = await connect({ node: job.server, basis: job.basis as Basis, units: 1, confirmed: true, purpose: 'test', protocol: job.protocol.toLowerCase(), ...shown }, {
           onDeposit: (channel) => { if (!before.has(channel)) { paidNow = channel; onDeposit(channel); } },
         });
         if (r.ok && r.data) {

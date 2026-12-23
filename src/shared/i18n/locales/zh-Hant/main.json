@@ -93,6 +93,7 @@
   "This run pays {needs} tDVPN in deposits, one server after another, and this computer's spending limit has {left} tDVPN left. A closed deposit does not give the limit back. Raise the spending limit in Wallet to at least {needs} tDVPN, then start again. Nothing was paid.": "這次測試會逐台伺服器支付共 {needs} tDVPN 的押金，而這台電腦的消費上限只剩 {left} tDVPN。關閉的押金不會讓上限恢復。請在「錢包」中把消費上限提高到至少 {needs} tDVPN，然後重新開始。未支付任何費用。",
   "This server does not sell per GB.": "此伺服器不按 GB 販售。",
   "This server does not sell per hour.": "此伺服器不按小時販售。",
+  "This server started {got} instead of {protocol}, so the connection was stopped. Your unused deposit is refunded automatically.": "此伺服器啟動的是 {got} 而不是 {protocol}，因此連線已停止。未使用的押金會自動退還。",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was changed.": "本次工作階段沒有 SOCKS 位址（只有 V2Ray/Xray 工作階段才有）。未做任何更改。",
   "This session has no SOCKS endpoint (only V2Ray/Xray sessions do). Nothing was opened.": "本次工作階段沒有 SOCKS 位址（只有 V2Ray/Xray 工作階段才有）。未開啟任何內容。",
   "Those are not deposit addresses.": "這些不是押金地址。",

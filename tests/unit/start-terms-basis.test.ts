@@ -22,9 +22,9 @@ describe('StartSession terms basis (Q0283)', () => {
 
   it('every deposit start passes the chosen basis; plan tickets do not', () => {
     const src = read('src/main/services/connection.ts');
-    expect(src).toMatch(/daemon\(\)\.startSession\(node, cred, isTicket \? undefined : basis\)/);
-    expect(src).toMatch(/startWithRetry\(req\.node, cred, !!req\.subscription, req\.basis\)/);
+    expect(src).toMatch(/daemon\(\)\.startSession\(node, cred, isTicket \? undefined : basis, opts\.service\)/);
+    expect(src).toMatch(/startWithRetry\(req\.node, cred, !!req\.subscription, req\.basis, \{ service: run\.service \}\)/);
     // CODE-AUDIT E3: no second, unshown deposit start after a refused reuse (it used to pass the basis too).
-    expect(src).not.toMatch(/escrow: cost\.escrow \} \}, false, req\.basis\)/);
+    expect(src).not.toMatch(/escrow: cost\.escrow \} \}, false, req\.basis(\)|, \{ service)/);
   });
 });

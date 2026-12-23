@@ -1,6 +1,8 @@
 // ─── Protocol logos (official files, bundled; sources + policies in docs/ASSETS.md) ───
 // Every protocol shows its official mark. WireGuard and OpenVPN are registered trademarks; the owner
 // chose to show them (2026-10-22: "we can use it its no problem all the vpn apps use it"), see docs/ASSETS.md.
+import { useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import wireguard from '../assets/protocols/wireguard.png';
 import openvpnDark from '../assets/protocols/openvpn-on-dark.svg';
 import openvpnLight from '../assets/protocols/openvpn-on-light.svg';
@@ -28,7 +30,7 @@ export const PROTOCOL_LOGOS: Record<ProtocolId, { dark: string; light: string } 
 export const PROTOCOL_BADGES: Partial<Record<ProtocolId, string>> = {};
 
 /** The protocol's mark at `size` px (square box, logo fitted inside), or a short name badge. */
-export function ProtocolMark({ protocol, size = 24, className = '' }: { protocol: string; size?: number; className?: string }) {
+export function ProtocolMark({ protocol, size = 24, className = '', title = true }: { protocol: string; size?: number; className?: string; title?: boolean }) {
   const id = protocol.toLowerCase() as ProtocolId;
   const name = protocolLabel(id);
   const logo = PROTOCOLS.includes(id) ? PROTOCOL_LOGOS[id] : null;
@@ -40,25 +42,49 @@ export function ProtocolMark({ protocol, size = 24, className = '' }: { protocol
     const style = { height: size, minWidth: size, padding: '0 5px', fontSize: Math.max(11, Math.round(size * 0.5)) };
     return (
       <span className={`inline-flex shrink-0 items-center justify-center rounded-[5px] bg-fg/10 font-sans font-semibold leading-none tracking-[0.02em] text-fg ${className}`}
-        style={style} role="img" aria-label={name} title={name} data-protocol-mark={id}>
+        style={style} role="img" aria-label={name} title={title ? name : undefined} data-protocol-mark={id}>
         {text}
       </span>
     );
   }
   const img = (src: string, cls: string) => <img src={src} alt="" className={`${cls} object-contain`} style={box} draggable={false} />;
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center ${className}`} style={box} role="img" aria-label={name} title={name} data-protocol-mark={id}>
+    <span className={`inline-flex shrink-0 items-center justify-center ${className}`} style={box} role="img" aria-label={name} title={title ? name : undefined} data-protocol-mark={id}>
       {logo.dark === logo.light ? img(logo.dark, '') : <>{img(logo.dark, 'logo-on-dark')}{img(logo.light, 'logo-on-light')}</>}
     </span>
   );
 }
 
-/** Several protocols in a row (server lists): marks with names, or marks only when `compact`. */
-export function ProtocolList({ names, compact = false, size = 20 }: { names: string[]; compact?: boolean; size?: number }) {
+/** A server's protocols: one shows its mark and name; several show their marks in one row, name on hover
+    (same rule as Node Manager). `compact` forces marks only (true) or marks with names (false). */
+export function ProtocolList({ names, compact = names.length > 1, size = 20 }: { names: string[]; compact?: boolean; size?: number }) {
   if (!names.length) return <span>—</span>;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle">
-      {names.map((n) => (compact ? <ProtocolMark key={n} protocol={n} size={size} /> : <ProtocolTag key={n} protocol={n} size={size} />))}
+    <span className={`inline-flex flex-wrap items-center gap-y-1 align-middle ${compact ? 'gap-x-1.5' : 'gap-x-2'}`} data-protocol-list={names.length}>
+      {names.map((n) => (compact ? <NameTip key={n} text={protocolLabel(n)}><ProtocolMark protocol={n} size={size} title={false} /></NameTip> : <ProtocolTag key={n} protocol={n} size={size} />))}
+    </span>
+  );
+}
+
+/** The name of a logo, at once on hover. Drawn over the whole window so no list or card cuts it off. */
+function NameTip({ text, children }: { text: string; children: ReactNode }) {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  return (
+    <span
+      className="inline-flex" data-name-tip={text}
+      onMouseEnter={(e) => { const b = e.currentTarget.getBoundingClientRect(); setAt({ x: b.left + b.width / 2, y: b.top - 6 }); }}
+      onMouseLeave={() => setAt(null)}
+      onWheel={() => setAt(null)}
+    >
+      {children}
+      {at && createPortal(
+        <span
+          role="tooltip" data-tooltip aria-hidden
+          className="pointer-events-none fixed z-[1000] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg border border-line-strong bg-bg-raised px-2 py-1 text-meta leading-snug text-fg shadow-card"
+          style={{ left: at.x, top: at.y }}
+        >{text}</span>,
+        document.body,
+      )}
     </span>
   );
 }
