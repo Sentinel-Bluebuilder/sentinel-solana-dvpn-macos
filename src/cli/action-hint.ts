@@ -7,6 +7,7 @@ const SCREEN_TO_COMMAND: Record<string, string> = {
   'Open diagnostics': 'devnet-dvpn daemon doctor',
   'Open settings': 'devnet-dvpn daemon settings',
   'Open Wallet': 'devnet-dvpn wallet show',
+  'Check your deposits': 'devnet-dvpn agent status --json',
   'Restore network': 'devnet-dvpn daemon restore-network',
 };
 

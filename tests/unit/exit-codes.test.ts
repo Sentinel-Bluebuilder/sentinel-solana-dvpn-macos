@@ -13,7 +13,8 @@ describe('exit codes by failure class', () => {
   it('network / RPC, retry later = 6', () => {
     for (const c of ['rpc-busy', 'rpc-unavailable', 'rpc-ws']) expect(exitCodeFor(c)).toBe(6);
     // a deposit may be open after these (money class open): never "retry later", exit 1 and read money
-    for (const c of ['rpc-timeout', 'rpc-quota', 'rpc-network', 'timeout']) expect(exitCodeFor(c)).toBe(1);
+    for (const c of ['rpc-timeout', 'rpc-quota', 'rpc-network', 'timeout']) expect(exitCodeFor(c, true)).toBe(1); // on a command that can pay
+    expect(exitCodeFor('chain-unreachable', true)).toBe(6); // before any payment
   });
   it('negative controls: no code, unknown or another code stay 1; 0/2/3 are never returned for a failure', () => {
     for (const c of [null, undefined, '', 'unknown', 'node-refused', 'connect-failed']) expect(exitCodeFor(c)).toBe(1);

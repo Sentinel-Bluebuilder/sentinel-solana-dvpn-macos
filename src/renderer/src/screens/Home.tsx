@@ -135,7 +135,7 @@ export function Home({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => void 
     if (errBtn.target === 'same-node') { if (errNode) setSheet(errNode); else go('nodes'); return; }
     if (errBtn.target === 'restore') { void call(window.api.IPC.RESTORE_NETWORK); return; }
     if (errBtn.target === 'disconnect') { void call(window.api.IPC.DISCONNECT); return; }
-    go(errBtn.target === 'wallet' ? 'wallet' : errBtn.target === 'plans' ? 'plans' : errBtn.target === 'settings' ? 'settings' : errBtn.target === 'diagnostics' ? 'diagnostics' : 'nodes');
+    go(errBtn.target === 'wallet' ? 'wallet' : errBtn.target === 'plans' ? 'plans' : errBtn.target === 'settings' ? 'settings' : errBtn.target === 'diagnostics' ? 'diagnostics' : errBtn.target === 'activity' ? 'activity' : 'nodes');
   };
 
   return (

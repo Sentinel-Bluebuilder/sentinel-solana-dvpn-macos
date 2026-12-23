@@ -3,7 +3,7 @@
 // one button that does what the words say: retry the same server, or go to the screen that fixes it.
 
 import { tr } from './i18n';
-export type ConnectActionTarget = 'same-node' | 'nodes' | 'wallet' | 'plans' | 'settings' | 'diagnostics' | 'restore' | 'disconnect';
+export type ConnectActionTarget = 'same-node' | 'nodes' | 'wallet' | 'plans' | 'settings' | 'diagnostics' | 'restore' | 'disconnect' | 'activity';
 
 export interface ConnectActionButton { target: ConnectActionTarget; label: string }
 
@@ -20,6 +20,7 @@ export function actionSentence(action: string | null | undefined): string | null
 export const ACTION_SENTENCES: Readonly<Record<string, () => string>> = {
     'Add funds': () => tr('Add funds.'),
     'Add funds and reconnect': () => tr('Add funds and reconnect.'),
+    'Check your deposits': () => tr('Check your deposits.'),
     'Connect again': () => tr('Connect again.'),
     'Connect with a new deposit': () => tr('Connect with a new deposit.'),
     'Disconnect': () => tr('Disconnect.'),
@@ -58,6 +59,8 @@ export function connectActionButton(action: string | null | undefined): ConnectA
   if (/restore.network/i.test(a)) return { target: 'restore', label: tr('Restore network') };
   // A session is already running (session-active): end it. Before the /connect/ rule below.
   if (/^disconnect/i.test(a)) return { target: 'disconnect', label: tr('Disconnect') };
+  // It is not known whether a deposit was paid: look before paying again. Before the /deposit/ rule below.
+  if (/^check your deposits/i.test(a)) return { target: 'activity', label: tr('Activity') };
   if (/fund|top up|wallet|set up device/i.test(a)) return { target: 'wallet', label: tr('Open Wallet') };
   if (/plan/i.test(a)) return { target: 'plans', label: tr('Plans') };
   if (/settings/i.test(a)) return { target: 'settings', label: tr('Settings') };

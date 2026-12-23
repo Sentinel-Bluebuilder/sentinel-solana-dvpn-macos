@@ -965,7 +965,7 @@ describe('L-RPC: agent up while the service cannot reach its RPC', () => {
     st.settlements = [{ channel: 'ChanOld', node: 'NodeB', mode: 0, escrow: '2000000', status: 'open', refundable: '2000000', readyAt: null }];
     expect((await run('agent up --yes')).error?.action).toMatch(/^a deposit of 2 tDVPN is open with this node \(ChanOld\)/);
     expect(exitCodeFor('tunnel-failed')).toBe(1);
-    expect(exitCodeFor('rpc-timeout')).toBe(1);
+    expect(exitCodeFor('rpc-timeout', true)).toBe(1);
   });
 });
 

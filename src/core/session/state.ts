@@ -184,6 +184,30 @@ export const NODE_ERROR_ALIASES: Record<string, string> = {
 
 export interface ConnectError extends Copy { code: string; retry: boolean; internal: boolean }
 
+/** The one step of the service known to come before the payment: it reads the server's account first of all. */
+const BEFORE_PAYMENT_RE = /^(?:(?:StartSession|unavailable|failed precondition): )*fetching node account \w+: /i;
+const chainUnreachable = (): ConnectError => ({ code: 'chain-unreachable', message: tr('The Solana network could not be reached, so nothing was paid. Check your internet connection and try again in a minute. If it happens again, try another network, or add your own RPC endpoint in Settings.'), action: 'Retry', retry: true, internal: false });
+
+const OWN_READ_FAILED_RE = /all RPC endpoints failed/i;
+/** The words for an error from before the service was asked to start (connection.ts knows, the text does not): a read
+ *  of the app's own that no endpoint answered cannot have paid anything. A payment that "may still land" is no read. */
+export function connectErrorBeforeStart(errText: string): ConnectError {
+  return OWN_READ_FAILED_RE.test(errText) && !RATE_LIMITED_RE.test(errText) && !/may still land/i.test(errText) ? chainUnreachable() : connectErrorCopy(errText);
+}
+
+/** Raised by the app itself (startWithRetry): the service's list of deposits cannot be read, or it still holds an
+ *  unfinished deposit with this server from an earlier try. Routing words, never shown. */
+export const DEPOSITS_UNKNOWN = 'the list of deposits could not be read'; // copy:internal
+export const EARLIER_DEPOSIT = 'an earlier deposit is still being confirmed'; // copy:internal
+
+/** The connect errors that say or mean "nothing was paid". startWithRetry (main/services/connection.ts) lets one of
+ *  these through only when the service lists no new deposit; the CLI's money class of each is 'none' (a test compares). */
+export const NOTHING_PAID_CODES: readonly string[] = [
+  'deposits-unread', 'waiting-for-network', 'session-active', 'ticket-other-owner', 'approval-revoked', 'not-enough-tdvpn',
+  'tunnel-closing', 'kill-switch-held', 'node-identity', 'spending-limit', 'device-sol', 'node-offline', 'chain-unreachable',
+  'ticket_request_stale', 'provider_unreachable', 'daemon-unavailable',
+];
+
 export function connectErrorCopy(errText: string): ConnectError {
   const t = String(errText ?? '');
   const aliased = (code: string): boolean => Object.entries(NODE_ERROR_ALIASES).some(([alias, canon]) => canon === code && t.includes(alias));
@@ -195,6 +219,8 @@ export function connectErrorCopy(errText: string): ConnectError {
   // endpoint (Q0232): nothing was paid, connecting again works once the network is back.
   // CODE-AUDIT E12: the open deposits could not be read before paying (main/services/connect-checks reusableChannel).
   if (t.includes(DEPOSITS_UNREAD_COPY())) return { code: 'deposits-unread', message: DEPOSITS_UNREAD_COPY(), action: 'Retry', retry: true, internal: false };
+  if (t.includes(DEPOSITS_UNKNOWN)) return { code: 'payment-unknown', message: tr('The VPN service\'s list of deposits could not be read. It is not known whether the payment went through. Check your deposits before you try again.'), action: 'Check your deposits', retry: true, internal: false };
+  if (t.includes(EARLIER_DEPOSIT)) return { code: 'deposit-pending', message: tr('A deposit with this server is still being confirmed. Try again in some minutes, or pick another server. Nothing new was paid.'), action: 'Pick another server', retry: true, internal: false };
   if (/waiting for network/i.test(t)) return { code: 'waiting-for-network', message: tr('Waiting for the network. The VPN service started before this device was online and is still trying to reach the Solana network. Nothing was paid.'), action: 'Retry in a moment', retry: true, internal: false };
   // The VPN service already runs a session (started from the CLI, another window, or one a test left
   // behind): dvpnd refuses before paying (ddv-win-a mx-a13 showed the catch-all for it).
@@ -262,13 +288,18 @@ export function connectErrorCopy(errText: string): ConnectError {
   if (/channel opening is pending|fetching channel [1-9A-HJ-NP-Za-km-z]{32,44}: account not found/i.test(t)) return { code: 'deposit-pending', message: tr('Your deposit with this server is still being confirmed by the network. Try again in a few minutes; you will not pay twice. Or pick another server now.'), action: 'Pick another server', retry: true, internal: false };
   // The RPC answered with something that is not TLS: a network in between (captive portal, proxy,
   // filtering box) intercepted it. Seen on a Test Lab Pixel 8a 2026-10-22: "tls: received record
-  // with version 3 when expecting version 303" on every getLatestBlockhash. Nothing was paid.
-  if (/tls: (received record|first record does not look like)|x509: certificate|certificate signed by unknown authority/i.test(t)) return { code: 'rpc-network', message: tr('This network intercepted the connection to the Solana network (a login page, proxy or filter). Nothing was paid. Try another network, or set your own RPC endpoint in Settings.'), action: 'Retry', retry: true, internal: false };
+  // with version 3 when expecting version 303" on every getLatestBlockhash. The same words come from any call to the
+  // endpoint, also the ones that send or confirm a payment, so this never says nothing was paid.
+  if (/tls: (received record|first record does not look like)|x509: certificate|certificate signed by unknown authority/i.test(t)) return { code: 'rpc-network', message: tr('This network intercepted the connection to the Solana network (a login page, proxy or filter). It is not known whether the payment went through. Check your deposits before you try again. Then try another network, or set your own RPC endpoint in Settings.'), action: 'Check your deposits', retry: true, internal: false };
   // The node's API refused before any deposit (ddv-node-1 restart 06:51; port of the Linux app d590ee4b).
   if (/fetching node metadata[\s\S]*(connection refused|actively refused|network is unreachable|no route to host|no such host|connection reset)/i.test(t)) return { code: 'node-offline', message: tr('This server isn\'t answering right now, so nothing was paid. Pick another server, or try again in a few minutes.'), action: 'Pick another server', retry: false, internal: false };
   // The node was fine; the public devnet RPC stalled (the Linux app rig F5, port of Linux 379c2e96).
-  if (/rpc call \w+\(\)[^:]*:[\s\S]*(deadline exceeded|timed out|timeout|connection refused|no such host)/i.test(t)) return { code: 'rpc-timeout', message: tr('The Solana network endpoint didn\'t answer in time, so nothing was paid. Try again in a minute, or add your own RPC endpoint in Settings.'), action: 'Retry', retry: true, internal: false };
-  if (/deadline exceeded|timed out|timeout/i.test(t)) return { code: 'timeout', message: tr('The server didn\'t answer in time.'), action: 'Retry', retry: true, internal: false };
+  // The pattern fits every call, also sendTransaction and the reads that confirm a payment. "Nothing was paid" is said
+  // only for the step known to come before the payment (BEFORE_PAYMENT_RE, an allow-list), never for the rest.
+  // The app's own reads (core/chain/rpc.ts) end in "all RPC endpoints failed": the network's fault, not the server's.
+  const ownRead = OWN_READ_FAILED_RE.test(t);
+  if ((ownRead && !RATE_LIMITED_RE.test(t)) || /rpc call \w+\(\)[^:]*:[\s\S]*(deadline exceeded|timed out|timeout|connection refused|no such host)/i.test(t)) return BEFORE_PAYMENT_RE.test(t) ? chainUnreachable() : { code: 'rpc-timeout', message: tr('The Solana network endpoint didn\'t answer in time. It is not known whether the payment went through. Check your deposits before you try again. If it happens again, add your own RPC endpoint in Settings.'), action: 'Check your deposits', retry: true, internal: false };
+  if (!ownRead && /deadline exceeded|timed out|timeout/i.test(t)) return { code: 'timeout', message: tr('The server didn\'t answer in time.'), action: 'Retry', retry: true, internal: false };
   if (/InstructionDidNotDeserialize|Error Number: 102\b|custom program error: 0x66\b/.test(t)) return { code: 'chain-encoding', message: tr('The payment transaction was rejected by the network program.'), action: 'Try stream payment', retry: false, internal: true };
   // A key-based endpoint (Helius etc.) that is out of credit answers 429 with "max usage reached":
   // retrying never helps, so name the fix. Seen 2026-10-21 on the laptop service's own RPC setting.
@@ -278,8 +309,9 @@ export function connectErrorCopy(errText: string): ConnectError {
   // was out of credit). The deposit stays open for that server, so a retry reuses it.
   if (/internal: internal error|status(?: code)?:? 500\b/i.test(t)) return { code: 'node-error', message: tr('The server had a problem starting your session. Your deposit with it is kept and will be used when you try again. Try again in a minute, or pick another server.'), action: 'Retry', retry: true, internal: false };
   // Row 124 (owner laptop L16): the service saying the Solana network is busy is not the service being off.
-  // Nothing is paid before that answer (connection.ts retries it first; this is what is said when it stays busy).
-  if (/network is unreachable or busy/i.test(t)) return { code: 'rpc-busy', message: tr('The Solana network is busy right now, so nothing was paid. Wait a minute and try again, or add your own RPC endpoint in Settings.'), action: 'Retry', retry: true, internal: false };
+  // The service says it in one place only, while it reads the server's account, before the deposit of that try. A
+  // deposit of an earlier try is caught by startWithRetry (connection.ts), which asks the service's own list.
+  if (/network is unreachable or busy/i.test(t)) return chainUnreachable();
   // The link to the service dropped during the call. Which state that is (off, restarting, not allowed) is the
   // service-state table's to say; this is only the fallback sentence for a caller without the facts.
   if (/unavailable|connect EPERM|ENOENT|No connection established/i.test(t)) return { code: 'daemon-unavailable', message: SERVICE_OFF_COPY, action: 'Open diagnostics', retry: false, internal: false };
@@ -323,7 +355,7 @@ export const CONNECT_CODES: readonly string[] = [
   'waiting-for-network', 'ticket-other-owner', 'approval-revoked', 'service-stopped-connecting',
   'node-identity', 'node-ledger', 'node-price', 'node-error', 'kill-switch-failed',
   'tunnel-failed', 'tunnel-dead', 'tunnel-mtu', 'tunnel-closing', 'port-in-use', 'dns-apply', 'protocol-missing', 'protocol-mismatch',
-  'deposit-pending', 'deposit-unusable', 'price-changed', 'deposits-unread', 'rpc-network', 'rpc-timeout', 'rpc-quota', 'rpc-busy', 'rpc-unavailable', 'rpc-ws', 'timeout', 'chain-encoding',
+  'deposit-pending', 'deposit-unusable', 'price-changed', 'deposits-unread', 'payment-unknown', 'chain-unreachable', 'rpc-network', 'rpc-timeout', 'rpc-quota', 'rpc-busy', 'rpc-unavailable', 'rpc-ws', 'timeout', 'chain-encoding',
   // a node's own refusal (NODE_ERRORS)
   'credit_exhausted', 'peer_limit_reached', 'lease_insufficient', 'subscription_invalid', 'ticket_request_stale',
   'provider_unreachable', 'ticket_invalid', 'unauthorized', 'cannot cover the prepay', 'voucher_exceeds_escrow',
@@ -361,6 +393,17 @@ export function newDepositAfter429(
   if (!before || !after) return { action: 'unknown' };
   const fresh = after.find((c) => c.node === node && !before.has(c.address) && !/closed/i.test(c.status));
   return fresh ? { action: 'adopt', channel: fresh.address } : { action: 'retry' };
+}
+
+/** The deposit with this server that the service has sent but not yet seen on chain, or null. While there is one, no
+ *  new deposit is asked for: when the service finds the first one at that moment it opens the second as well. */
+export function unfinishedDeposit(node: string, rows: ReadonlyArray<{ address: string; node: string; status?: string }> | null): string | null {
+  return rows?.find((c) => c.node === node && /pending/i.test(c.status ?? ''))?.address ?? null;
+}
+/** A deposit the chain never showed may be paid again only once the service has dropped it from its own list. A list
+ *  that cannot be read is a no. */
+export function mayPayAgain(deposit: string, rows: ReadonlyArray<{ address: string; status?: string }> | null): boolean {
+  return rows !== null && !rows.some((c) => c.address === deposit && !/closed/i.test(c.status ?? ''));
 }
 
 /** After a 429 the app may carry on with a deposit dvpnd listed as new. If the chain then says that

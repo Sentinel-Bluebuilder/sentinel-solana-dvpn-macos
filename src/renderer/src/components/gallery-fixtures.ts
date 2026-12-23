@@ -58,6 +58,6 @@ export const PREVIEWS: Preview[] = [
   { id: 'leaking', name: 'Not protected', snap: snap('connected', { session: true, coverage: 'leaking', title: 'Not going through the VPN', detail: 'Sites still see your own address. Try another server, or open Diagnostics.' }) },
   { id: 'reconnecting', name: 'Reconnecting', snap: snap('reconnecting', { session: true }) },
   { id: 'switching', name: 'Switching server', snap: snap('disconnecting', { session: true, connectTarget: { node: ADDR[1], switching: true } }) },
-  { id: 'problem', name: 'Problem', snap: snap('error', { title: 'Connection failed', lastConnectError: { code: 'rpc-busy', message: 'The Solana network did not answer in time, so nothing was paid. Try again in a moment.', action: 'Try again', node: ADDR[0] } }) },
+  { id: 'problem', name: 'Problem', snap: snap('error', { title: 'Connection failed', lastConnectError: { code: 'chain-unreachable', message: 'The Solana network could not be reached, so nothing was paid. Try again in a moment.', action: 'Try again', node: ADDR[0] } }) },
   { id: 'blocked', name: 'Internet may be blocked', snap: snap('error', { title: 'Session ended', detail: 'The connection to this server stopped working.', conn: { ...viewFor('error', 'The connection to this server stopped working.'), title: 'Session ended', restoreNetwork: true } }) },
 ];

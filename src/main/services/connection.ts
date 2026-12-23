@@ -14,7 +14,7 @@ import { prepayCost, preflight, reusableChannel, planLimitReached, heldTicket, n
 import { ensureHomeIp } from '../home-ip';
 import { withCheckingWatch } from '../../core/session/checking-watch';
 import type { Copy } from '../../core/session/state';
-import { closeReasonCopy, connectErrorCopy, preflightCode, phaseFromDaemon, viewFor, TICKET_RETRY_DELAYS_MS, RPC_BUSY_DELAYS_MS, openedChannelOn429, newDepositAfter429, adoptedChannelMissing, ADOPT_LAG_DELAYS_MS } from '../../core/session/state';
+import { closeReasonCopy, connectErrorCopy, connectErrorBeforeStart, preflightCode, phaseFromDaemon, viewFor, TICKET_RETRY_DELAYS_MS, RPC_BUSY_DELAYS_MS, openedChannelOn429, newDepositAfter429, adoptedChannelMissing, ADOPT_LAG_DELAYS_MS, NOTHING_PAID_CODES, unfinishedDeposit, mayPayAgain, DEPOSITS_UNKNOWN, EARLIER_DEPOSIT } from '../../core/session/state';
 import { discoverNode as lookupNode } from '../../core/nodes/discovery';
 import { costPreview } from '../../core/pricing/cost';
 import { MODE_STREAM, MODE_VOUCHER } from '../../core/chain/idl';
@@ -305,10 +305,36 @@ async function startWithRetry(node: string, firstCred: Credential, isTicket: boo
   const channelsNow = async (): Promise<DaemonChannel[] | null> => {
     try { return await daemon().listChannels(); } catch (err) { log.warn('listing channels for a 429 check failed', { error: (err as Error).message }); return null; }
   };
-  let before = reuse ? null : new Set((await channelsNow())?.map((c) => c.address) ?? []);
+  let rows0 = reuse ? null : await channelsNow();
+  if (!reuse && !rows0 && !isCancelled()) { // the service may be starting again: wait for it once, as below
+    await new Promise((r) => setTimeout(r, LINK_SETTLE_MS));
+    await whileWatched(() => waitForDaemon(SERVICE_WAIT_MS, () => daemonInfo()));
+    rows0 = await channelsNow();
+  }
+  // No list, no payment: an unfinished deposit with this server could not be seen.
+  if (!reuse && !rows0) throw new Error(DEPOSITS_UNKNOWN);
+  let before = reuse ? null : new Set(rows0?.map((c) => c.address) ?? []);
   let busy = 0;
   // A deposit carried on with after a 429; if the chain never shows it, it was not paid (see below).
-  let adopted: string | null = null;
+  const earlier = unfinishedDeposit(node, rows0);
+  let adopted: string | null = earlier;
+  if (adopted) {
+    log.info('a deposit with this server is still unfinished; carrying on with it, nothing new paid', { channel: adopted });
+    cred = { channel: adopted };
+  }
+  // What the start failed with, for the user. The service writes a deposit in its own list before it sends the payment,
+  // so an error that says nothing was paid passes only when that list has no new deposit.
+  const failure = async (err: unknown): Promise<unknown> => {
+    const msg = (err as Error).message;
+    const code = connectErrorCopy(msg).code;
+    if (earlier && adopted === earlier && (code === 'deposit-pending' || NOTHING_PAID_CODES.includes(code))) return new Error(`${EARLIER_DEPOSIT}: ${earlier}`, { cause: err });
+    if (reuse || !NOTHING_PAID_CODES.includes(code) || (!adopted && LINK_NEVER_SENT_RE.test(msg))) return err;
+    const now = adopted ? null : newDepositAfter429(node, before, await channelsNow());
+    if (now?.action === 'retry') return err;
+    const paid = adopted ?? (now?.action === 'adopt' ? now.channel : null);
+    log.warn('the start failed, and a deposit may have been paid', { channel: paid, err: msg });
+    return new Error(paid ? `channel opening is pending: ${paid}` : DEPOSITS_UNKNOWN, { cause: err }); // copy:internal
+  };
   let missing = 0;
   let repaid = false;
   let linkRetried = false;
@@ -335,7 +361,13 @@ async function startWithRetry(node: string, firstCred: Credential, isTicket: boo
         await new Promise((r) => setTimeout(r, LINK_SETTLE_MS)); // let the link notice it is down before asking
         const back = await whileWatched(() => waitForDaemon(SERVICE_WAIT_MS, () => daemonInfo()));
         if (back.reachable && !isCancelled()) {
-          if (!reuse) before = new Set((await channelsNow())?.map((c) => c.address) ?? []);
+          if (!reuse) {
+            const rows = await channelsNow();
+            if (!rows) throw new Error(DEPOSITS_UNKNOWN, { cause: err });
+            before = new Set(rows.map((c) => c.address));
+            const left = 'newChannel' in cred ? unfinishedDeposit(node, rows) : null;
+            if (left) { cred = { channel: left }; adopted = left; }
+          }
           delays.splice(i + 1, 0, 1);
           continue;
         }
@@ -347,11 +379,13 @@ async function startWithRetry(node: string, firstCred: Credential, isTicket: boo
           delays.splice(i + 1, 0, ADOPT_LAG_DELAYS_MS[missing++]);
           continue;
         }
-        // Still missing after the waits: its open never landed, nothing was paid. One new deposit.
-        if (!repaid && 'newChannel' in firstCred) {
+        // Still missing after the waits. One new deposit, but only when the service has dropped the first: while it is
+        // in its list it can still land, and both would be paid.
+        const rows = !repaid && 'newChannel' in firstCred ? await channelsNow() : null;
+        if (adopted && mayPayAgain(adopted, rows) && !unfinishedDeposit(node, rows)) {
           log.warn('carried-on deposit never landed; paying a new deposit', { channel: adopted });
           repaid = true; adopted = null; cred = firstCred;
-          before = new Set((await channelsNow())?.map((c) => c.address) ?? []);
+          before = new Set(rows?.map((c) => c.address) ?? []);
           delays.splice(i + 1, 0, RPC_BUSY_DELAYS_MS[0]);
           continue;
         }
@@ -382,7 +416,7 @@ async function startWithRetry(node: string, firstCred: Credential, isTicket: boo
           continue;
         }
       }
-      if (!isTicket || !/ticket_invalid|invalid_ticket/.test(msg)) throw err;
+      if (!isTicket || !/ticket_invalid|invalid_ticket/.test(msg)) throw await failure(err);
       log.warn('ticket_invalid, retrying', { delay: delays[i] });
     }
   }
@@ -427,9 +461,12 @@ async function testConnect(req: ConnectRequest, hooks: ConnectHooks): Promise<Re
   cancelled = false;
   let deposit: string | null = null;
   let reused = false;
+  let asked = false; // from here on the service may have paid
   const told = new Set<string>();
+  let before = new Set<string>();
   const tell = (ch: string): void => {
     deposit = ch;
+    if (before.has(ch)) reused = true; // an earlier, unfinished deposit: not this test's to report
     if (reused || told.has(ch)) return;
     told.add(ch);
     try { hooks.onDeposit?.(ch, req.basis); } catch (err) { log.warn('server test: the deposit note failed', { err: (err as Error).message }); }
@@ -451,7 +488,8 @@ async function testConnect(req: ConnectRequest, hooks: ConnectHooks): Promise<Re
     // U-M4-1: a job planned with no new deposit never pays one.
     if (!open && newDepositUnseen(cost.escrow, req.shownEscrow)) { testRun = null; return no(DEPOSIT_UNUSABLE_COPY(), 'deposit-unusable'); }
     if (open) { reused = true; deposit = open; }
-    const before = new Set(await listed());
+    before = new Set(await listed());
+    asked = true;
     let s: DaemonSession;
     try {
       s = await startWithRetry(req.node, open ? { channel: open } : { newChannel: { mode, escrow: cost.escrow } }, false, req.basis, { quiet: true, service: run.service, onDeposit: tell });
@@ -467,7 +505,7 @@ async function testConnect(req: ConnectRequest, hooks: ConnectHooks): Promise<Re
     log.info('server test: connected', { node: req.node, id: s.id, service: s.service, deposit, reused });
     return { ok: true, data: toLive(s) };
   } catch (err) {
-    const copy = isCancelled() ? connectErrorCopy('stop requested while connecting') : connectErrorCopy((err as Error).message);
+    const copy = isCancelled() ? connectErrorCopy('stop requested while connecting') : (asked ? connectErrorCopy : connectErrorBeforeStart)((err as Error).message);
     log.info('server test: connect failed', { node: req.node, code: copy.code, err: (err as Error).message, deposit, reused });
     testRun = null;
     return no(copy.message, copy.code, { paid: deposit !== null, ...(deposit ? { channel: deposit } : {}) });
@@ -613,6 +651,7 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
     log.warn('chain read retrying during connect', { read: e.label, attempt: e.attempt, err: e.error, leftMs: e.leftMs });
     patch({ conn: viewFor(phase, tr('Waiting for the Solana network to answer…')) });
   });
+  let asked = false; // from here on the service may have paid
   try {
     const run: { service?: string } = {};
     const blocker = await preflight(req, owner, d.device, run);
@@ -704,6 +743,7 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
     const country = (await discoverNode(req.node).catch((err: Error) => { log.warn('node lookup before connect', { err: err.message }); return null; }))?.country ?? '';
     // Last check before dvpnd pays the deposit (DC1: a Disconnect from another process lands here).
     if (isCancelled()) return stoppedByUser(tr('Connecting stopped. Nothing was paid.'), req.node);
+    asked = true;
     let s: DaemonSession;
     try {
       s = await startWithRetry(req.node, cred, !!req.subscription, req.basis, { service: run.service });
@@ -741,7 +781,7 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
     // After the user pressed Cancel, whatever the start failed with is the stop they asked for: the app's
     // own retry throws 'cancelled', dvpnd says "stop requested while connecting", and on gate30 (dvpnd
     // 18.31) that text never arrived ("9 FAILED_PRECONDITION: "), which showed "Connection failed".
-    let copy = isCancelled() ? connectErrorCopy('stop requested while connecting') : connectErrorCopy((err as Error).message);
+    let copy = isCancelled() ? connectErrorCopy('stop requested while connecting') : (asked ? connectErrorCopy : connectErrorBeforeStart)((err as Error).message);
     // The sentence for a service that is not answering comes from its state now (restarting, starting, off),
     // not from one fixed text: case C said "The VPN service is off" while Windows was restarting it.
     const svcNow = daemonInfo().service;

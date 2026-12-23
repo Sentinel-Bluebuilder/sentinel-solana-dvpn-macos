@@ -139,6 +139,7 @@ export function nextFor(code: string | undefined, platform: string = process.pla
   // E-1: the approval or device limit is below the deposit; its app action is a screen ("Open Wallet").
   if (code === 'spending-limit') return LIMIT_NEXT;
   if (code === 'rpc-busy') return `${CLI} agent up --yes again in a minute (the network was busy)`;
+  if (code === 'chain-unreachable') return `${CLI} agent up --yes again in a minute (the Solana network could not be reached)`;
   // CODE-AUDIT U-13 / E3 / E12 (connection.ts): refused before paying; the next try reads the price fresh (--max-price still caps it).
   if (code === 'price-changed' || code === 'deposit-unusable' || code === 'deposits-unread') return `${CLI} agent up --yes again (nothing was paid; it reads the price fresh)`;
   if (code === 'preflight' && refusal?.action === 'Pick another server') return PICK_OTHER;
@@ -169,6 +170,8 @@ const PICK_OTHER = `${CLI} nodes list --online --json, then ${CLI} agent up --no
 const OTHER_PROTOCOL = `${CLI} daemon drivers (it lists the protocols ready on this computer), then ${CLI} agent up --protocol <another ready one> --yes`;
 const NEW_DEPOSIT = `${CLI} agent down --yes, then ${CLI} agent up --yes (a new deposit)`;
 const SET_RPC = `${CLI} daemon set --rpc <https url> --yes (the VPN service's Solana connection), then ${CLI} agent up --yes`;
+/** It is not known whether a deposit was paid: look first. */
+const LOOK_FIRST = `${CLI} agent status --json (it lists your open deposits), then `;
 const SETUP = `${CLI} device setup --yes, then ${CLI} agent up --yes`;
 /** E-22 (a): what an open deposit means for the next step. Per-hour bills until closed, so it is named first. */
 export function openDepositNext(d: PendingSettlement): string {
@@ -241,9 +244,9 @@ export const SWEEP1_NEXT: Record<string, string> = {
   'tunnel-closing': AGAIN('in a few seconds'),
   'dns-apply': `${CLI} daemon set --dns-mode none --yes (the VPN's DNS off), then ${CLI} agent up --yes`,
   'deposit-pending': AGAIN('in a few minutes (it never pays twice)'),
-  'rpc-network': SET_RPC, 'rpc-quota': SET_RPC, 'rpc-unavailable': SET_RPC, 'rpc-ws': SET_RPC,
-  'rpc-timeout': `${AGAIN('in a minute')}; if it keeps failing, ${SET_RPC}`,
-  timeout: AGAIN('in a moment'),
+  'rpc-network': `${LOOK_FIRST}${SET_RPC}`, 'rpc-quota': SET_RPC, 'rpc-unavailable': SET_RPC, 'rpc-ws': SET_RPC,
+  'rpc-timeout': `${LOOK_FIRST}${AGAIN('in a minute')}; if it keeps failing, ${SET_RPC}`,
+  timeout: AGAIN('in a moment'), 'payment-unknown': `${LOOK_FIRST}${AGAIN('in a moment')}`,
   'chain-encoding': `${CLI} agent up --basis per_hour --yes (pay per hour instead)`,
   peer_limit_reached: PICK_OTHER, terms_rejected: PICK_OTHER,
   subscription_invalid: `${CLI} plans subscriptions, then ${CLI} agent up --plan <an active one> --yes, or ${CLI} agent up --yes without --plan`,

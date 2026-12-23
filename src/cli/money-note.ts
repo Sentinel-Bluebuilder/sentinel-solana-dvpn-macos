@@ -33,25 +33,29 @@ const NONE: readonly string[] = [
   'no-nodes', 'not-funded', 'no-subscription', 'provider-offline', 'service-down', 'service-not-ready',
   // L-RPC (the agent tools rc.8): the service's own preflight to its RPC failed ("waiting for network: preflight failed: rpc").
   'waiting-for-network',
+  // the service's first step, before the deposit; startWithRetry checks its list of deposits (state.ts NOTHING_PAID_CODES)
+  'chain-unreachable', 'node-identity', 'tunnel-closing',
+  'switch-offline', // between two servers, before the new one is asked
+  'ticket-other-owner', 'ticket_request_stale', 'provider_unreachable', // plan access only: it never opens a deposit
+  'approval-revoked', // the open itself was refused, as not-enough-tdvpn
   // TX-LAND (rc9-f2): the transaction expired and the chain never took it
   'tx-not-landed',
 ];
 
 const OPEN: readonly string[] = [
   // after the start was asked of the service
-  'cancelled', 'switch-offline', 'ticket-other-owner', 'approval-revoked', 'service-stopped-connecting',
-  'node-identity', 'node-ledger', 'node-price', 'node-error', 'kill-switch-failed',
-  'tunnel-failed', 'tunnel-dead', 'tunnel-mtu', 'tunnel-closing', 'port-in-use', 'dns-apply', 'protocol-missing', 'protocol-mismatch',
-  'deposit-pending', 'rpc-network', 'rpc-timeout', 'rpc-quota', 'timeout', 'chain-encoding',
+  'cancelled', 'service-stopped-connecting',
+  'node-ledger', 'node-price', 'node-error', 'kill-switch-failed',
+  'tunnel-failed', 'tunnel-dead', 'tunnel-mtu', 'port-in-use', 'dns-apply', 'protocol-missing', 'protocol-mismatch',
+  'deposit-pending', 'rpc-quota', 'timeout', 'chain-encoding',
   // a node's own refusal (it comes after the deposit)
-  'credit_exhausted', 'peer_limit_reached', 'lease_insufficient', 'subscription_invalid', 'ticket_request_stale',
-  'provider_unreachable', 'ticket_invalid', 'unauthorized', 'cannot cover the prepay', 'voucher_exceeds_escrow',
+  'credit_exhausted', 'peer_limit_reached', 'lease_insufficient', 'subscription_invalid', 'ticket_invalid', 'unauthorized', 'cannot cover the prepay', 'voucher_exceeds_escrow',
   'channel_node_reopened', 'terms_rejected', 'rate_limited', 'voucher_signature_invalid', 'mode_not_voucher', 'mode_not_stream',
   // leaving, and the two answers of this CLI after a deposit
   'stop-failed', 'dns-revert-failed', 'tunnel-left', 'node-refused', 'server-stopped',
 ];
 
-const UNCLEAR: readonly string[] = ['unknown', 'connect-failed', 'rpc-busy', 'rpc-unavailable', 'rpc-ws', 'tx-unknown']; // tx-unknown: TX-LAND rc9-f2
+const UNCLEAR: readonly string[] = ['unknown', 'connect-failed', 'payment-unknown', 'rpc-busy', 'rpc-timeout', 'rpc-network', 'rpc-unavailable', 'rpc-ws', 'tx-unknown']; // rpc-timeout, rpc-network: any call, also the one that sends the payment; tx-unknown: TX-LAND rc9-f2
 
 const REFUND: readonly string[] = ['settle-failed', 'daemon-gone']; // daemon-gone: the service stopped mid-refund (the testing team #3, rc.6)
 
@@ -81,7 +85,9 @@ const TRANSFER_WORDS: Record<Money, string> = {
   refund: WORDS.refund,
 };
 export function moneyNote(code: string | null | undefined, command?: string): string {
-  return (command && TRANSFER_COMMANDS.includes(command) ? TRANSFER_WORDS : WORDS)[moneyOf(code)];
+  if (!command || !TRANSFER_COMMANDS.includes(command)) return WORDS[moneyOf(code)];
+  // approval-revoked is 'none' for the open of a deposit; a transfer refused on chain was sent.
+  return TRANSFER_WORDS[code === 'approval-revoked' ? 'unclear' : moneyOf(code)];
 }
 
 /** The words, by class (the doc quotes them; a test compares). */

@@ -118,7 +118,7 @@ describe('session state', () => {
     const raw = 'failed precondition: open_channel: fetching latest blockhash: transient rpc error: rpc call getLatestBlockhash() on https://api.devnet.solana.com: Post "https://api.devnet.solana.com": tls: received record with version 3 when expecting version 303';
     const c = connectErrorCopy(raw);
     expect(c.code).toBe('rpc-network');
-    expect(c.message).toMatch(/Nothing was paid/);
+    expect(c.message).toMatch(/not known whether the payment went through/); // any call can say it, also the one that pays
     expect(connectErrorCopy('Post "https://x": x509: certificate signed by unknown authority').code).toBe('rpc-network');
   });
   it('a node API that refuses before any deposit is "not answering, nothing was paid" (the Linux app d590ee4b)', () => {
@@ -129,8 +129,9 @@ describe('session state', () => {
   });
   it('a stalled Solana RPC is named as the RPC, not the server (the Linux app rig F5)', () => {
     const c = connectErrorCopy('fetching node account Abc: rpc call getAccountInfo() on https://api.devnet.solana.com: Post "https://api.devnet.solana.com": context deadline exceeded');
-    expect(c.code).toBe('rpc-timeout');
+    expect(c.code).toBe('chain-unreachable'); // the read before the payment
     expect(c.message).toMatch(/nothing was paid/);
+    expect(connectErrorCopy('open_channel: sending transaction: rpc call sendTransaction() on https://api.devnet.solana.com: context deadline exceeded').code).toBe('rpc-timeout');
     expect(connectErrorCopy('node api: Get "https://1.2.3.4:443/": context deadline exceeded').code).toBe('timeout');
     expect(connectErrorCopy('rpc call getAccountInfo() on https://x: 429 Too Many Requests').code).toBe('rpc-busy');
   });

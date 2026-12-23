@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { CONNECT_CODES, PREFLIGHT_CODES } from '../../src/core/session/state';
+import { CONNECT_CODES, NOTHING_PAID_CODES, PREFLIGHT_CODES, connectErrorCopy } from '../../src/core/session/state';
 import { moneyOf, moneyNote, MONEY_CODES, PARSE_CODES } from '../../src/cli/money-note';
 import { toBaseUnits } from '../../src/core/chain/amounts';
 import { errorOutput } from '../../src/cli/error-out';
@@ -15,15 +15,15 @@ const fail = (code: string | null, msg = 'x'): Error => Object.assign(new Error(
 
 describe('money-note: the class of every failure code', () => {
   it('classifies every code connect() can answer, except the ones that say nothing', () => {
-    // `unknown`, `rpc-busy`, `rpc-unavailable` and `rpc-ws` (the network answer carries no word on payment) are unclear on purpose.
-    const unclassified = CONNECT_CODES.filter((c) => moneyOf(c) === 'unclear' && !['unknown', 'rpc-busy', 'rpc-unavailable', 'rpc-ws'].includes(c));
+    // `unknown`, `payment-unknown` and the rpc codes (the network answer carries no word on payment) are unclear on purpose.
+    const unclassified = CONNECT_CODES.filter((c) => moneyOf(c) === 'unclear' && !['unknown', 'payment-unknown', 'rpc-busy', 'rpc-timeout', 'rpc-network', 'rpc-unavailable', 'rpc-ws'].includes(c));
     expect(unclassified).toEqual([]);
   });
   it('the check before paying is always "Nothing was paid."', () => {
     for (const c of PREFLIGHT_CODES) expect(moneyNote(c)).toBe('Nothing was paid.');
   });
   it('a failure after the start asked of the service says a deposit may be open and names the command', () => {
-    for (const c of ['node-error', 'tunnel-failed', 'timeout', 'ticket_invalid', 'rate_limited', 'rpc-timeout', 'node-refused', 'server-stopped', 'stop-failed']) {
+    for (const c of ['node-error', 'tunnel-failed', 'timeout', 'ticket_invalid', 'rate_limited', 'rpc-quota', 'node-refused', 'server-stopped', 'stop-failed']) {
       expect(moneyOf(c)).toBe('open');
       expect(moneyNote(c)).toMatch(/^A deposit may be open: \S+ agent down --yes closes it and refunds the unused part\.$/);
     }
@@ -33,6 +33,30 @@ describe('money-note: the class of every failure code', () => {
     expect(moneyNote('brand-new-code')).toMatch(/not known whether a deposit/);
     expect(moneyNote(undefined)).toMatch(/not known whether a deposit/);
     expect(moneyNote('settle-failed')).toMatch(/still held: \S+ settle run --yes returns it\./);
+  });
+  it('the sentence and the class agree: whatever says "nothing was paid" has a code of class none', () => {
+    const src = ['src/core/session/state.ts', 'src/core/daemon/link-copy.ts', 'src/main/services/connection.ts'].map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+    const promising = src.split('\n').filter((l) => /nothing was paid/i.test(l.replace(/\/\/.*$/, '')));
+    const codes = new Set<string>();
+    for (const l of promising) {
+      for (const m of l.matchAll(/\bcode: '([^']+)'/g)) codes.add(m[1]);
+      for (const m of l.matchAll(/^\s+\['([a-z_ ]+)', \{ message:/g)) codes.add(m[1]);
+      for (const m of l.matchAll(/'\), '([a-z][a-z-]+)'/g)) codes.add(m[1]);
+    }
+    expect([...codes]).toEqual(expect.arrayContaining(['node-identity', 'chain-unreachable', 'provider_unreachable', 'approval-revoked', 'switch-offline'])); // the scan finds them
+    expect([...codes].filter((c) => moneyOf(c) !== 'none')).toEqual([]);
+    expect(NOTHING_PAID_CODES.filter((c) => moneyOf(c) !== 'none')).toEqual([]);
+    expect([...codes].filter((c) => CONNECT_CODES.includes(c) && c !== 'switch-offline' && !NOTHING_PAID_CODES.includes(c) && src.includes(`return { code: '${c}'`))).toEqual([]);
+  });
+  it('a payment that may have gone out is unclear', () => {
+    const c = connectErrorCopy('open_channel: sending transaction: rpc call sendTransaction() on https://rpc.example: context deadline exceeded');
+    expect(moneyOf(c.code)).toBe('unclear');
+    expect(moneyNote(c.code, 'agent')).toMatch(/^It is not known whether a deposit was opened/);
+    expect(moneyOf('payment-unknown')).toBe('unclear');
+  });
+  it('approval-revoked: nothing was paid for a deposit, but not known for a transfer', () => {
+    expect(moneyNote('approval-revoked', 'agent')).toBe('Nothing was paid.');
+    expect(moneyNote('approval-revoked', 'settle')).toMatch(/^It is not known whether the transaction went through/);
   });
   it('no code is in two classes', () => {
     expect(new Set(MONEY_CODES).size).toBe(MONEY_CODES.length);

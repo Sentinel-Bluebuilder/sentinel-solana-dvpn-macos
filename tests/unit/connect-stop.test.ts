@@ -21,6 +21,7 @@ vi.mock('../../src/main/app-state', () => ({
 }));
 vi.mock('../../src/main/daemon/manager', () => {
   const d = new Proxy({}, { get: (_t, k) => {
+    if (k === 'listChannels') return async () => []; // no list, no payment
     if (k === 'startSession') return async () => { if (st.start) return st.start(); throw new Error(st.err); };
     if (k === 'stopSession') return async (id: string) => { st.stops.push(id); st.release?.(id); return { session: null, killSwitchReleased: false, dnsRevertFailed: false }; };
     return async () => null;

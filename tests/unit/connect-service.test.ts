@@ -229,6 +229,8 @@ describe('rows 120/125: Connect follows the service state', () => {
     st.service = serviceView('stopped');
     st.svc = 'started';
     st.reachable = [true];
+    // The list of deposits is readable: an unreadable one is a reason of its own to wait for the service once more.
+    st.daemonImpl = { listChannels: async () => [], startSession: async () => { throw new Error('x'); }, listSessions: async () => [] };
     const seen: string[] = [];
     const real = st.state;
     st.state = new Proxy(real, { set: (t, k, v) => { if (k === 'conn') seen.push(String((v as { detail?: string }).detail ?? '')); (t as Record<string | symbol, unknown>)[k] = v; return true; } });
@@ -279,8 +281,8 @@ describe('rows 120/125: Connect follows the service state', () => {
   it('row 124: the service saying the Solana network is busy is never "the VPN service is off"', async () => {
     const { connectErrorCopy } = await import('../../src/core/session/state');
     const c = connectErrorCopy('StartSession: unavailable: the network is unreachable or busy right now; try again in a moment');
-    expect(c.code).toBe('rpc-busy');
-    expect(c.message).toMatch(/Solana network is busy/);
+    expect(c.code).toBe('chain-unreachable');
+    expect(c.message).toMatch(/Solana network could not be reached/);
     expect(c.message).toMatch(/nothing was paid/);
     expect(c.message).not.toMatch(/VPN service/);
     // a real dropped link still reads as the service, with the table's sentence

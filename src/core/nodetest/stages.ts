@@ -66,7 +66,7 @@ export const RESULT_CODES = () => ({
   // paid
   NOT_ENOUGH_FUNDS: { stage: 'paid', fault: 'user', sentence: tr('There was not enough tDVPN or SOL for the deposit.') },
   SPENDING_LIMIT: { stage: 'paid', fault: 'user', sentence: tr('The deposit is larger than the deposit limit of this run, or than what is left of this computer\'s spending limit.') },
-  SOLANA_BUSY: { stage: 'paid', fault: 'app', sentence: tr('The Solana network was busy, so the deposit was not paid. Test it again.') },
+  SOLANA_BUSY: { stage: 'paid', fault: 'app', sentence: tr('The Solana network was busy. Test it again.') },
   PAYMENT_FAILED: { stage: 'paid', fault: 'app', sentence: tr('The deposit could not be paid.') },
   // connected
   SERVICE_NOT_READY: { stage: 'connected', fault: 'app', sentence: tr('The VPN service on this computer was not ready.') },

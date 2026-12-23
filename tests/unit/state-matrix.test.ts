@@ -192,9 +192,9 @@ describe('matrix 2: device', () => {
     st.wallet = { ...st.wallet!, grant: null, needsPermission: true };
     expect((await statusOf()).next).toBe('devnet-dvpn agent up --yes');
   });
-  it('approval revoked at connect: approval-revoked, money open, next device setup', async () => {
+  it('approval revoked at connect: approval-revoked, money none, next device setup', async () => {
     connectFails('approval-revoked');
-    await failCell('agent up --yes', { code: 'approval-revoked', exit: 1, money: 'open', next: /^devnet-dvpn device setup --yes, then devnet-dvpn agent up --yes/ });
+    await failCell('agent up --yes', { code: 'approval-revoked', exit: 1, money: 'none', next: /^devnet-dvpn device setup --yes, then devnet-dvpn agent up --yes/ });
   });
   it('set up for another wallet: wallet-switch-needed, money none', async () => {
     connectFails('wallet-switch-needed');
