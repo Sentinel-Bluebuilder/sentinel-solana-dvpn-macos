@@ -65,3 +65,17 @@ describe('rc.8 (the agent tools T-A 14, T-C 18): usage errors with --json are on
     expect(src).not.toMatch(/UsageError\) \{ process\.stderr\.write/);
   });
 });
+
+describe('a payment that was sent but could not be read back keeps its own warning', () => {
+  const text = 'send: sent but not confirmed within 90 s (signature 5abc); it may still land. Check your balances before you try again, or it may be sent twice. Last read error: all RPC endpoints failed:\nhttps://x: 429 Too Many Requests';
+  it.each([['tx-unknown'], [undefined]])('code %s: the signature and the warning stay, no "try again"', (code) => {
+    const j = JSON.parse(errorOutput(Object.assign(new Error(text), code ? { code } : {}), true, 'wallet').text);
+    expect(j.error).toContain('signature 5abc');
+    expect(j.error).toContain('it may be sent twice');
+    expect(j.error).not.toContain('Wait a minute');
+    expect(j.code).toBe(code ?? null);
+  });
+  it('negative control: a plain read failure still gets the plain words', () => {
+    expect(JSON.parse(errorOutput(new Error('all RPC endpoints failed:\nhttps://x: 429 Too Many Requests'), true, 'wallet').text)).toMatchObject({ code: 'rpc-unavailable' });
+  });
+});

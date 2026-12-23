@@ -21,7 +21,7 @@ export function usageOutput(message: string, json: boolean, usage: string | null
 /** The service / RPC raw text replaced by the plain copy, as the command path always did. */
 export function plainError(err: unknown, command: string): Error & { code?: string; action?: string | null } {
   let e = err instanceof Error ? err : new Error(String(err));
-  const dc = daemonErrorCopy(e.message);
+  const dc = (e as { code?: string }).code === 'tx-unknown' ? null : daemonErrorCopy(e.message); // its own warning stays
   if (dc) {
     log.warn('cli command failed in the VPN service', { command, err: e.message });
     e = Object.assign(new Error(dc.message), { code: dc.code, action: dc.action });

@@ -375,7 +375,10 @@ export async function getRpcState(): Promise<RpcState> {
  *  2026-10-22: a 429 on the public endpoint reached the user as a multi-line "config: all RPC
  *  endpoints failed" dump. Returns null for any other error. */
 export function rpcUnavailableCopy(err: unknown): { message: string; action: string } | null {
-  const e = err as Error | undefined;
+  const e = err as (Error & { code?: string }) | undefined;
+  // A payment that was sent but could not be read back quotes this text as its last read error. Its own words ("it may
+  // still land, check your balances first", with the signature) must stay: "try again" there means paying twice.
+  if (e?.code === 'tx-unknown' || /it may still land/.test(String(e?.message))) return null;
   // dvpnd relays the same exhaustion over gRPC as a plain Error ("node:<id>: all RPC endpoints failed: ..."), so the name is gone: match the text too.
   if (!e || (e.name !== RPC_UNAVAILABLE && !/all RPC endpoints failed/.test(String(e.message)))) return null;
   const busy = /429|Too Many Requests|rate limit/i.test(e.message);
