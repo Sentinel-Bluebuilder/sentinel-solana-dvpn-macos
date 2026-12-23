@@ -294,6 +294,10 @@ function stoppedByUser<T = never>(message: string, node: string): Result<T> {
   return { ok: false, error: message, code: 'cancelled', action };
 }
 
+/** The server's answer is about the ticket itself: no use offering it again. */
+const TICKET_REFUSED_RE = /invalid_ticket|ticket_invalid|credit_exhausted/;
+const SAME_TICKET_WAIT_MS = 2000;
+
 /** quiet: a server test's start, nothing on the Connect screen. onDeposit: called the moment a deposit paid for
  *  this start is known (the service names it after a busy read, or its list shows it), before the tunnel is up. */
 async function startWithRetry(node: string, firstCred: Credential, isTicket: boolean, basis?: 'per_gb' | 'per_hour', opts: { quiet?: boolean; service?: string; onDeposit?: (channel: string) => void } = {}): Promise<DaemonSession> {
@@ -751,13 +755,36 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
       s = await startWithRetry(req.node, cred, !!req.subscription, req.basis, { service: run.service });
     } catch (err) {
       if ('ticketHash' in cred && req.subscription) {
-        // The stored ticket was refused (data cap used, or expired early): ask the provider for a new one.
+        // A new ticket costs the plan one more, so only an answer about the ticket itself (data cap used, or expired
+        // early) asks the provider for one. After any other failure the same ticket is offered once more.
+        let refused = err as Error;
+        let again: DaemonSession | null = null;
+        if (!TICKET_REFUSED_RE.test(refused.message)) {
+          log.warn('the start with the stored ticket failed; offering the same ticket once more', { err: refused.message });
+          if (!isCancelled()) await new Promise((r) => setTimeout(r, SAME_TICKET_WAIT_MS));
+          if (isCancelled()) return stoppedByUser(tr('Connecting stopped. Nothing was paid.'), req.node);
+          try {
+            again = await startWithRetry(req.node, cred, true, undefined, { service: run.service });
+          } catch (err2) {
+            if (!TICKET_REFUSED_RE.test((err2 as Error).message)) throw err2;
+            refused = err2 as Error;
+          }
+        }
         // CODE-AUDIT E4: then the same Cancel checks and first-data wait as every other start (below); this
         // used to return at once, so a Cancel pressed during that retry left the session up.
-        log.warn('stored ticket refused; requesting a new one', { err: (err as Error).message });
-        if (/invalid_ticket|ticket_invalid|credit_exhausted/.test((err as Error).message)) markReuseRefused(cred.ticketHash);
-        if (isCancelled()) return stoppedByUser(tr('Connecting stopped. Nothing was paid.'), req.node);
-        s = await startWithRetry(req.node, { ticketRequest: req.subscription }, true, undefined, { service: run.service });
+        if (again) s = again;
+        else {
+          log.warn('stored ticket refused; requesting a new one', { err: refused.message });
+          markReuseRefused(cred.ticketHash);
+          if (isCancelled()) return stoppedByUser(tr('Connecting stopped. Nothing was paid.'), req.node);
+          try {
+            s = await startWithRetry(req.node, { ticketRequest: req.subscription }, true, undefined, { service: run.service });
+          } catch (err2) {
+            // The user is told why the ticket was refused; why no new one came is in the log.
+            log.warn('no new ticket either', { err: (err2 as Error).message });
+            throw new Error(refused.message, { cause: err2 });
+          }
+        }
       } else {
         if (!('channel' in cred)) throw err;
         const msg = (err as Error).message;

@@ -148,6 +148,46 @@ describe('a ticket the server refused is remembered', () => {
   });
 });
 
+describe('a stored ticket: a new one is asked for only when the server refused the ticket itself', () => {
+  const sub = { ...req, subscription: { provider: 'P', subscription: 'S' } };
+  const held = { ticketHash: 'TicketHash' };
+  const live = { id: 'S2', node: 'NodeA', channel: '', status: 'active' };
+  const answers = (...a: Array<string | null>): void => {
+    st.startImpl = async () => { const x = a[Math.min(st.starts.length, a.length) - 1]; if (x) throw new Error(`StartSession: ${x}`); return live; };
+  };
+  it('another failure: the same ticket once more, no new one, not marked', async () => {
+    answers('handshake did not complete', null);
+    await connect(sub).catch(() => undefined);
+    expect(st.starts).toEqual([held, held]);
+    expect(st.refused).toEqual([]);
+  });
+  it('another failure twice: it ends with that reason, and no new ticket was asked for', async () => {
+    answers('handshake did not complete');
+    const r = await connect(sub);
+    expect(st.starts).toEqual([held, held]);
+    expect(r.code).toBe('tunnel-failed');
+  });
+  it('refused at the second offer: then a new one', async () => {
+    answers('handshake did not complete', 'credit_exhausted', null);
+    await connect(sub).catch(() => undefined);
+    expect(st.starts).toEqual([held, held, { ticketRequest: sub.subscription }]);
+    expect(st.refused).toEqual(['TicketHash']);
+  });
+  it('the new request fails too: the first reason is told', async () => {
+    answers('credit_exhausted', 'provider_unreachable');
+    const r = await connect(sub);
+    expect(st.starts).toEqual([held, { ticketRequest: sub.subscription }]);
+    expect(r.code).toBe('credit_exhausted');
+  });
+  it('Cancel during the first try: nothing more is started', async () => {
+    st.cancelAt = 1;
+    answers('handshake did not complete', null);
+    const r = await connect(sub);
+    expect(st.starts).toEqual([held]);
+    expect(r.code).toBe('cancelled');
+  });
+});
+
 describe('E5: a failed start keeps a session dvpnd still runs', () => {
   it('session live: the shown session stays', async () => {
     const live = { id: 'S1', node: 'NodeB', channel: 'ChLive' };
