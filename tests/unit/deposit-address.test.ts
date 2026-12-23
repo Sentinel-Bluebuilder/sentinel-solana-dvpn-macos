@@ -19,4 +19,7 @@ describe('deposit addresses', () => {
   it('the refund request checks deposits as addresses, not as wallets', () => {
     expect(fs.readFileSync('src/main/ipc.ts', 'utf8')).toMatch(/p\.channels\.every\(\(c\) => .*isAddress\(c\)\)/);
   });
+  it('settle run --channel too', () => {
+    expect(fs.readFileSync('src/cli/commands.ts', 'utf8')).toContain("!isAddress(str(a, 'channel')!)");
+  });
 });

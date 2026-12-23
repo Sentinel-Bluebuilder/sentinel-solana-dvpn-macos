@@ -11,7 +11,7 @@ import { tailLog, log } from '../main/logger';
 import type { Args } from './args';
 import { flag, str, whole, UsageError, requireValues } from './args';
 import { PROTOCOLS } from '../shared/protocols';
-import { isWalletAddress } from '../core/wallet/keys';
+import { isAddress, isWalletAddress } from '../core/wallet/keys';
 import { plural, formatPeriod, formatBytes } from '../shared/format';
 import type { Result, PendingSettlement } from '../shared/types';
 import { snapshot } from '../main/app-state';
@@ -612,7 +612,7 @@ const settle: Cmd = async (a, o) => {
   }
   // A typing error was taken as "a device with nothing to settle", or as one deposit to settle.
   if (other && !isWalletAddress(other)) throw new UsageError(`"${other}" is not a device address.`);
-  if (str(a, 'channel') && !isWalletAddress(str(a, 'channel')!)) throw new UsageError(`"${str(a, 'channel')}" is not a deposit address (settle list shows them).`);
+  if (str(a, 'channel') && !isAddress(str(a, 'channel')!)) throw new UsageError(`"${str(a, 'channel')}" is not a deposit address (settle list shows them).`);
   if (sub === 'list') {
     const l = await readSettlements(other);
     o.print(l.map(settleRow).join('\n') || 'Nothing to settle.', l);
