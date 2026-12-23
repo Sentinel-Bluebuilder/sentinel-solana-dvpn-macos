@@ -1,5 +1,6 @@
 // ─── Plans & subscriptions (F10) ───
 // Subscribe directly to any provider's plan; connect to any node on its roster.
+import { serversWithoutProvider } from '../../../shared/plan-roster';
 import { useEffect, useState } from 'react';
 import { call, useApp } from '../lib/store';
 import { ConfirmModal, CopyAddr, PageHeader, Section, Sheet, Skeleton, Flag } from '../components/ui';
@@ -36,7 +37,7 @@ export function Plans({ snap }: { snap: AppSnapshot }) {
     // Tickets the service holds for this plan: a plan's server limit counts them until they expire.
     const held = await call<{ tickets: Array<{ node: string; subscription: string; expiresAt: string }> }>(window.api.IPC.ACTIVITY_LISTS, undefined, { quiet: true })
       .then((l) => l.tickets.filter((t) => t.subscription === sub.address && Number(t.expiresAt) * 1000 > Date.now()).map((t) => t.node), () => [] as string[]);
-    try { setRoster({ sub, held, list: await call<RosterEntry[]>(window.api.IPC.PLAN_ROSTER, { provider: sub.provider, plan: sub.plan }, { quiet: true }) }); } catch (err) { setRoster({ sub, held, list: [], error: (err as Error).message }); }
+    try { setRoster({ sub, held, list: await call<RosterEntry[]>(window.api.IPC.PLAN_ROSTER, { provider: sub.provider, plan: sub.plan }, { quiet: true }) }); } catch (err) { setRoster({ sub, held, list: serversWithoutProvider(held), error: (err as Error).message }); }
   };
 
   // Ended subscriptions fold into one line: they only need a Remove now and then.
@@ -129,7 +130,8 @@ export function Plans({ snap }: { snap: AppSnapshot }) {
                 {new Set(roster.held).size >= roster.sub.maxConnections ? <> {tr('All of it is in use, so only the servers marked “Your access” can be used.')}</> : null}
               </p>
             )}
-            {!roster.list ? <Skeleton rows={3} /> : roster.error ? <p className="text-sm text-bad">{roster.error}</p> : !roster.list.length ? <p className="text-sm text-fg-dim">{tr('The provider lists no servers for this plan.')}</p> : (
+            {roster.error && <p className="mb-3 text-sm text-bad" data-plan-roster-error>{roster.error}</p>}
+            {!roster.list ? <Skeleton rows={3} /> : roster.error && !roster.list.length ? null : !roster.list.length ? <p className="text-sm text-fg-dim">{tr('The provider lists no servers for this plan.')}</p> : (
               <div className="space-y-1">
                 {roster.list.map((r) => {
                   const n = nodes.find((x) => x.address === r.node);

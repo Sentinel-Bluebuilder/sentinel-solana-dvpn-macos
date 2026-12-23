@@ -29,8 +29,8 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | `nodes:list` | readonly | ipc.ts:97 `nodeViews` | `nodes list --no-probe` | agent-cmd.test.ts, agent-no-dead-end.test.ts, cli-fresh-agent-wording.test.ts, cli-round2.test.ts | Nodes:151 |
 | `nodes:refresh` | readonly | ipc.ts:98 `refreshNodes` | `nodes list` | agent-cmd.test.ts, agent-no-dead-end.test.ts, cli-fresh-agent-wording.test.ts, cli-round2.test.ts | Nodes:93 |
 | `plans:list` | readonly | ipc.ts:99 `cachedPlans` `refreshPlans` `Refresh` | `plans list` | market-defaults.test.ts | no button: loaded by a screen |
-| `subscriptions:refresh` | readonly | ipc.ts:102 `refreshSubscriptions` | `plans subscriptions` | **no CLI test** | Plans:63 |
-| `plans:roster` | readonly | ipc.ts:103 `roster` | `plans roster` | **no CLI test** | Plans:53 |
+| `subscriptions:refresh` | readonly | ipc.ts:102 `refreshSubscriptions` | `plans subscriptions` | **no CLI test** | Plans:64 |
+| `plans:roster` | readonly | ipc.ts:103 `roster` | `plans roster` | **no CLI test** | Plans:54 |
 | `cost:preview` | readonly | ipc.ts:104 `findNode` `ShownError` `costPreview` | `cost` | **no CLI test** | **not used by the app** |
 | `rpc:state` | readonly | ipc.ts:109 `getRpcState` | `rpc state` | **no CLI test** | Diagnostics:293 |
 | `daemon:doctor` | readonly | ipc.ts:110 `all` `runDoctor` `rivalVpnRow` | `daemon doctor` | agent-cmd.test.ts, agent-no-dead-end.test.ts, audit-final-cli.test.ts, cli-action-hint.test.ts | Diagnostics:215, Diagnostics:230, Diagnostics:242, Diagnostics:254, KillSwitch:208, android/KillSwitchAndroid:179 |
@@ -43,7 +43,7 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | `log:tail` | readonly | ipc.ts:169 `tailLog` | `logs` | **no CLI test** | Diagnostics:306 |
 | `cli:run` | privileged | ipc.ts:171 `runCliLine` | none: is the CLI: runs any command line inside the app | — | Cli:153, Cli:179 |
 | `cli:powershell` | local | ipc.ts:172 `openPowerShell` `getAppPath` `getHost` | none: opens a shell for the CLI | — | Cli:110 |
-| `activity:lists` | readonly | ipc.ts:173 `daemonLists` | `sessions`, `channels`, `tickets` | cli-audit-u23.test.ts, other-device-rows.test.ts | Plans:53 |
+| `activity:lists` | readonly | ipc.ts:173 `daemonLists` | `sessions`, `channels`, `tickets` | cli-audit-u23.test.ts, other-device-rows.test.ts | Plans:54 |
 | `activity:spend` | readonly | ipc.ts:174 `spendSummary` | `history summary` | **no CLI test** | no button: loaded by a screen |
 | `nodes:recent` | readonly | ipc.ts:175 `recentNodes` | `nodes recent` | **no CLI test** | no button: loaded by a screen |
 | `node-test:plan` | readonly | ipc.ts:176 `planNodeTest` `protoList` `amount` | `test plan` | **no CLI test** | no button: loaded by a screen |
@@ -75,7 +75,7 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | `device:setup` | spend | ipc.ts:299 `deviceSetup` `refreshNow` `wallet` | `device setup` | agent-cmd.test.ts, agent-commands-doc-c3.test.ts, agent-contract.test.ts, cli-audit-u23.test.ts | Wallet:161 |
 | `device:setup-plan` | readonly | ipc.ts:298 `deviceSetupPlan` `getSettings` | `device plan` | device-default-cap.test.ts, device-keep-limit.test.ts, device-next-flags.test.ts | Wallet:104 |
 | `device:revoke` | spend | ipc.ts:301 `revokeOtherDevice` `revokeDeviceAccess` | `device revoke` | agent-cmd.test.ts, state-matrix.test.ts | Wallet:165, Wallet:169 |
-| `plans:subscribe` | spend | ipc.ts:303 `closeSub` `subscribe` `amount` | `plans subscribe`, `plans close` | cli-audit-u23.test.ts | Plans:107, Plans:119 |
+| `plans:subscribe` | spend | ipc.ts:303 `closeSub` `subscribe` `amount` | `plans subscribe`, `plans close` | cli-audit-u23.test.ts | Plans:108, Plans:120 |
 | `settle:run` | spend | ipc.ts:305 `isWalletAddress` `tr` `AUDIT` | `settle run` | agent-cmd.test.ts, cli-fresh-agent-wording.test.ts, cli-round2.test.ts, cli-unknown-flags.test.ts | Activity:173, Wallet:173 |
 | `wallet:withdraw` | spend | ipc.ts:316 `withdraw` `readSettlements` `refreshNow` | `settle withdraw` | agent-cmd.test.ts | Wallet:157 |
 | `channel:fund` | spend | ipc.ts:317 `fundChannel` | `channels fund` | cli-audit-u23.test.ts | Activity:190 |
@@ -296,19 +296,19 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | screens/Onboarding.tsx:299 | input onChange | (no label) |  | local |
 | screens/Onboarding.tsx:300 | button onClick | Use this address |  | `daemon:init` |
 | screens/Onboarding.tsx:311 | button onClick | Setting up… / Set up payments |  | `daemon:init` |
-| screens/Plans.tsx:53 | button onClick | Servers | `data-roster` | `activity:lists`, `plans:roster` |
-| screens/Plans.tsx:54 | button onClick | Cancel / Remove |  | local |
-| screens/Plans.tsx:63 | button onClick | Refreshing… / Refresh | `data-plans-refresh` | `subscriptions:refresh` |
-| screens/Plans.tsx:68 | button onClick | (no label) |  | local |
-| screens/Plans.tsx:94 | button onClick | Subscribe |  | local |
-| screens/Plans.tsx:107 | ConfirmModal onConfirm | (no label) |  | `plans:subscribe` |
-| screens/Plans.tsx:108 | ConfirmModal onClose | (no label) |  | local |
-| screens/Plans.tsx:119 | ConfirmModal onConfirm | (no label) |  | `plans:subscribe` |
-| screens/Plans.tsx:120 | ConfirmModal onClose | (no label) |  | local |
-| screens/Plans.tsx:125 | Sheet onClose | {!roster.list ? : roster.error ? : !roster.list.length ? The provider  | `data-plan-roster` | local |
-| screens/Plans.tsx:142 | button onClick | Offline / Not listed now / Limit reached / Connect | `data-plan-connect` | local |
-| screens/Plans.tsx:148 | button onClick | Close |  | local |
-| screens/Plans.tsx:151 | ConnectSheet onClose | (no label) |  | local |
+| screens/Plans.tsx:54 | button onClick | Servers | `data-roster` | `activity:lists`, `plans:roster` |
+| screens/Plans.tsx:55 | button onClick | Cancel / Remove |  | local |
+| screens/Plans.tsx:64 | button onClick | Refreshing… / Refresh | `data-plans-refresh` | `subscriptions:refresh` |
+| screens/Plans.tsx:69 | button onClick | (no label) |  | local |
+| screens/Plans.tsx:95 | button onClick | Subscribe |  | local |
+| screens/Plans.tsx:108 | ConfirmModal onConfirm | (no label) |  | `plans:subscribe` |
+| screens/Plans.tsx:109 | ConfirmModal onClose | (no label) |  | local |
+| screens/Plans.tsx:120 | ConfirmModal onConfirm | (no label) |  | `plans:subscribe` |
+| screens/Plans.tsx:121 | ConfirmModal onClose | (no label) |  | local |
+| screens/Plans.tsx:126 | Sheet onClose | {!roster.list ? : roster.error && !roster.list.length ? null : !roster | `data-plan-roster` | local |
+| screens/Plans.tsx:144 | button onClick | Offline / Not listed now / Limit reached / Connect | `data-plan-connect` | local |
+| screens/Plans.tsx:150 | button onClick | Close |  | local |
+| screens/Plans.tsx:153 | ConnectSheet onClose | (no label) |  | local |
 | screens/Settings.tsx:177 | select onChange | Per GB Per hour |  | `settings:set` |
 | screens/Settings.tsx:183 | select onChange | (no label) |  | `settings:set` |
 | screens/Settings.tsx:184 | select onChange | (no label) |  | `settings:set` |
