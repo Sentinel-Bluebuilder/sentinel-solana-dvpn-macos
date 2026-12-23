@@ -1539,7 +1539,14 @@ export function adoptRunningSession(opts: { applyProxy?: boolean; startedElsewhe
 
 async function adoptOnce(opts: { applyProxy?: boolean; startedElsewhere?: boolean; watch?: boolean }): Promise<void> {
   try {
-    const list = await daemon().listSessions();
+    let list = await daemon().listSessions();
+    const first = opts.watch === false ? runningSession(list) : null;
+    if (first && phaseFromDaemon(first.status, first.error) === 'reconnecting') {
+      // One reading only (`agent status`): a healthy session says "active + error" for a moment (Q0546), and that read as
+      // "traffic goes direct" while websites saw the VPN (M12). Believe it only when it still says so, as the window does.
+      await new Promise((r) => setTimeout(r, RECONNECT_GRACE_MS));
+      list = await daemon().listSessions();
+    }
     known = true;
     sessionsUnreadable = false;
     const s = runningSession(list);

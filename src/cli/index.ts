@@ -93,6 +93,8 @@ async function main(): Promise<number> {
   initRuntime({ name: 'cli', resourcesDir: resourcesDir(), dataDir, keyStore: cliKeyStore(dataDir, keyfile), emit: () => undefined });
   // Internal diagnostics ("[rpc] benched … fetch failed") go to the log, not the terminal: the user
   // gets one plain "Error: …" line. --verbose shows them too (vm-installer-test offline, 2026-10-22).
+  // console.debug writes to STDOUT in Node: "no IP service answered" stood before the --json answer (M12, 12-23).
+  console.debug = args.flags.verbose === true ? (...a: unknown[]): void => console.error(...a) : (...a: unknown[]): void => log.debug(a.map(String).join(' '));
   if (args.flags.verbose !== true) {
     console.warn = (...a: unknown[]): void => log.warn(a.map(String).join(' '));
     console.error = (...a: unknown[]): void => log.error(a.map(String).join(' '));

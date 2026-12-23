@@ -39,3 +39,10 @@ describe('the command line asks before it acts', () => {
     expect(src('src/cli/daemon-cmd.ts')).toContain('.map((r) => normalizeRoute(r) ?? r)');
   });
 });
+
+it('the notes for the developer never go to stdout, where the --json answer is', () => {
+  const s = src('src/cli/index.ts');
+  const line = s.split('\n').find((l) => l.includes('console.debug ='));
+  expect(line).toMatch(/console\.error\(\.\.\.a\).*log\.debug\(/);
+  expect(s.indexOf('console.debug =')).toBeLessThan(s.indexOf('await cmd.run(args, out)'));
+});

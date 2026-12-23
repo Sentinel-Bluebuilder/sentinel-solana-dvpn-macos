@@ -83,3 +83,20 @@ describe('a session adopted while another process opened it (Q0506)', () => {
     expect(seen.phase).toBe('connecting');
   });
 });
+
+describe('agent status reads the session once (M12, 12-23)', () => {
+  beforeEach(() => { seen.session = null; seen.phase = 'idle'; });
+
+  it('"active + error" for a moment is no reconnect', async () => {
+    seen.list = [{ id: 'm1', status: 'active', error: 'redialling' }];
+    setTimeout(() => { seen.list = [{ id: 'm1', status: 'active' }]; }, 200);
+    await adoptRunningSession({ watch: false });
+    expect(seen.phase).toBe('connected');
+  });
+
+  it('negative control: an error that stays is a reconnect', async () => {
+    seen.list = [{ id: 'm2', status: 'active', error: 'redialling' }];
+    await adoptRunningSession({ watch: false });
+    expect(seen.phase).toBe('reconnecting');
+  });
+});
