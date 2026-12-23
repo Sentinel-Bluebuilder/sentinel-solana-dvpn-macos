@@ -13,7 +13,8 @@ import { snapshot } from '../main/app-state';
 import { runJobNow } from '../main/scheduler';
 import { deviceSetup, refreshWallet } from '../main/services/wallet';
 import { refreshNodes, nodeViews } from '../main/services/nodes';
-import { connect, adoptRunningSession, sessionStateUnknown } from '../main/services/connection';
+import { connect, adoptRunningSession, sessionStateUnknown, TEST_RUNNING_COPY } from '../main/services/connection';
+import { nodeTestElsewhere } from '../main/services/node-test-marker';
 import { readSettlements, runSettlement } from '../main/services/settlement';
 import { refreshSubscriptions, roster } from '../main/services/plans';
 import { heldTicketNodes } from '../main/services/connect-checks';
@@ -437,6 +438,8 @@ const upOnce: Cmd = async (a, o) => {
   // R3 gap 1: a key file others can read is refused before anything is signed (Path B's own check does the same).
   const kfm = keyfileModeProblem(str(a, 'keyfile') ?? process.env.DVPN_KEYFILE);
   if (kfm) fail(`${keyfileModeText(kfm)} Nothing was paid.`, 'keyfile-mode', keyfileModeNext(kfm.path));
+  // The live session of a server test is not the agent's: it ends with the test, and the agent would be without a VPN.
+  if (nodeTestElsewhere()) fail(`${TEST_RUNNING_COPY()} Nothing was paid.`, 'test-running', nextFor('test-running'));
   // Idempotent: a live session that matches the request is answered, never paid for twice.
   await adoptRunningSession();
   const already = snapshot().session;

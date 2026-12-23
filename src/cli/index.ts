@@ -4,7 +4,7 @@
 // Exit codes: 0 ok, 1 error, 2 needs --yes, 3 usage.
 import path from 'node:path';
 import fs from 'node:fs';
-import { parseArgs, UsageError, requireValues } from './args';
+import { parseArgs, UsageError, requireValues, missingValues } from './args';
 import { COMMANDS, NeedsConfirm, type Out } from './commands';
 import { GROUP_LABEL, entriesFor, entryFor, unknownFlags } from './catalogue';
 import { isAndroid } from '../shared/is-android';
@@ -82,6 +82,9 @@ async function main(): Promise<number> {
     writeUsage(redactUrls(`unknown option ${unknown.map((k) => `--${k}`).join(', ')} for "${e?.cmd}". Usage: ${e?.usage}`), json, e?.usage ?? null);
     return 3;
   }
+
+  const empty = missingValues(args.flags);
+  if (empty.length) { writeUsage(`${empty.map((k) => `--${k}`).join(', ')} needs a value (nothing was run)`, json, entryFor(args._.join(' '))?.usage ?? null); return 3; }
 
   // AUD-2 M5: `--keyfile` with no path must not sign with another wallet (DVPN_KEYFILE or the stored one).
   try { requireValues(args, ['keyfile']); } catch (err) { if (err instanceof UsageError) { writeUsage(err.message, json, null); return 3; } throw err; }

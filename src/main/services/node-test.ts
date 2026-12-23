@@ -38,6 +38,7 @@ import { refreshWallet } from './wallet';
 import { noWallet, ownerAddress } from '../wallet/vault';
 import { snapshot, setNodeTestProgress } from '../app-state';
 import { storePath } from '../store';
+import { markNodeTest, nodeTestElsewhere } from './node-test-marker';
 import { log } from '../logger';
 import { isAndroid } from '../../shared/is-android';
 import { tr } from '../../shared/i18n';
@@ -266,7 +267,7 @@ export interface RunRequest {
 
 export async function runNodeTest(req: RunRequest, onProgress: (p: TestProgress) => void = () => undefined): Promise<Result<TestRun>> {
   if (req.confirmed !== true) return { ok: false, error: tr('Confirm the deposit limit first.'), code: 'not-confirmed' };
-  if (running) return { ok: false, error: tr('A test run is already going.'), code: 'busy' };
+  if (running || nodeTestElsewhere()) return { ok: false, error: tr('A test run is already going.'), code: 'busy' };
   if (snapshot().session) return { ok: false, error: tr('Disconnect first: a test uses the VPN service, which runs one session at a time.'), code: 'vpn-active' };
   const owner = ownerAddress();
   if (!owner) return { ok: false, ...noWallet() };
@@ -311,6 +312,7 @@ export async function runNodeTest(req: RunRequest, onProgress: (p: TestProgress)
   }
   for (const d of run.openDeposits) before.delete(d.deposit);
   running = run;
+  const unmark = markNodeTest();
   clearStop();
   const keep = (next: TestRun): void => { run = next; running = next; save(next); };
   const tell = (server: string, protocol: string, step: TestProgress['step'], result?: ServerTestResult): void => {
@@ -451,6 +453,7 @@ export async function runNodeTest(req: RunRequest, onProgress: (p: TestProgress)
     const stopped = stopAsked() || remainingJobs(run).length > 0;
     keep({ ...run, endedAt: Date.now(), stopped });
     running = null;
+    unmark();
     setNodeTestProgress(null);
     clearStop();
   }

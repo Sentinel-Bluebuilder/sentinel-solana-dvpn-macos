@@ -19,7 +19,8 @@ import { refreshWallet, deviceSetup, deviceSetupPlan, send, recipientTokenRent, 
 import { refreshNodes, nodeViews, findNode, toggleFavourite } from '../main/services/nodes';
 import { checkFresh } from '../core/nodes/census';
 import type { NodeView } from '../shared/types';
-import { connect, disconnect, adoptRunningSession, stopOtherConnect } from '../main/services/connection';
+import { connect, disconnect, adoptRunningSession, stopOtherConnect, TEST_RUNNING_COPY } from '../main/services/connection';
+import { nodeTestElsewhere } from '../main/services/node-test-marker';
 import { clearSystemProxy } from '../main/system/proxy';
 import { readSettlements, runSettlement, withdraw } from '../main/services/settlement';
 import { refreshPlans, refreshSubscriptions, roster, subscribe, closeSub } from '../main/services/plans';
@@ -354,10 +355,13 @@ const nodes: Cmd = async (a, o) => {
     let list = nodeViews();
     if (flag(a, 'online')) list = list.filter((n) => nodeUp(n));
     const c = str(a, 'country');
+    if (c !== undefined && !/^[A-Za-z]{2}$/.test(c)) throw new UsageError('--country must be a two-letter country code, e.g. DE');
     if (c) list = list.filter((n) => n.countryCode === c.toUpperCase());
+    const sort = str(a, 'sort');
+    if (sort !== undefined && sort !== 'price') throw new UsageError('--sort must be price');
     const p = str(a, 'protocol');
     if (p) list = list.filter((n) => n.protocolNames.includes(p));
-    if (str(a, 'sort') === 'price') list.sort((x, y) => Number(BigInt(x.pricePerGb) - BigInt(y.pricePerGb)));
+    if (sort === 'price') list.sort((x, y) => Number(BigInt(x.pricePerGb) - BigInt(y.pricePerGb)));
     // --limit N: the first N after the filters and the sort (blind round 2: --online --json was 26 KB on one line).
     const lim = str(a, 'limit');
     if (lim !== undefined) {
@@ -407,6 +411,7 @@ const connectCmd: Cmd = async (a, o) => {
   const protocol = asked === 'any' ? undefined : asked;
   // Inputs first: a bad value is a usage error before anything runs (linux edge: --units 0 --yes paid for 1 unit).
   whole(a, 'units', 1, 1, 1000);
+  if (nodeTestElsewhere()) throw cliErr('test-running', `${CLI_NAME} test stop`, TEST_RUNNING_COPY());
   await adoptRunningSession();
   // Cosmos lesson D6: warn (stderr, not stdout: --json stays clean) when another VPN holds the route.
   const rivals = await rivalVpns();

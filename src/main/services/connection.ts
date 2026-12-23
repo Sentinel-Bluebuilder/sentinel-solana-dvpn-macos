@@ -43,6 +43,7 @@ import { getRpcUrls, onRpcRetry, overLimitState, resetRpcTransport } from '../..
 import { waitForDirectPath } from './net-settle';
 import { getHost } from '../host';
 import { cancelRequested, clearConnecting, markConnecting, otherConnect, requestCancel, waitConnectEnded } from './connect-marker';
+import { nodeTestElsewhere } from './node-test-marker';
 import { dnsReallyLeftOver, flushDnsCache } from '../system/dns-check';
 import { leftoverTunnels, openvpnRunning, removeTunnelServices, restoreNetworkSweep, rivalVpns } from '../system/tunnels';
 import { firstData } from './first-data';
@@ -402,6 +403,8 @@ export function testSessionActive(): boolean {
   return testRun !== null;
 }
 
+export const TEST_RUNNING_COPY = (): string => tr('A server test is running and uses the VPN service. Stop the test first, or wait for it to finish.');
+
 async function testConnect(req: ConnectRequest, hooks: ConnectHooks): Promise<Result<LiveSession>> {
   const no = (error: string, code: string, extra: { paid?: boolean; channel?: string } = {}): Result<LiveSession> => ({ ok: false, error, code, action: null, paid: false, ...extra });
   if (testSessionActive()) return no(tr('A server test is already using the VPN service.'), 'busy');
@@ -497,7 +500,7 @@ async function testDisconnect(): Promise<Result> {
 export async function connect(req: ConnectRequest, hooks: ConnectHooks = {}): Promise<Result<LiveSession>> {
   if (req.confirmed !== true) return { ok: false, error: tr('Confirm the cost first.'), code: 'not-confirmed' };
   if (req.purpose === 'test') return testConnect(req, hooks);
-  if (testSessionActive()) return fail(tr('A server test is running and uses the VPN service. Stop the test first, or wait for it to finish.'), 'test-running', null, req.node);
+  if (testSessionActive() || nodeTestElsewhere()) return fail(TEST_RUNNING_COPY(), 'test-running', null, req.node);
   await stopHeldReconnect('connect'); // L7: a try of the app's own may just have brought this very server back
   const back = snapshot().session;
   if (back && back.node === req.node && !req.switch && heldBack === back.id) return { ok: true, data: back };
