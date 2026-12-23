@@ -273,7 +273,7 @@ export function NodeTest({ snap, preview }: { snap: AppSnapshot; preview?: NodeT
           <div className="mb-3 h-1.5 overflow-hidden rounded bg-bg-raised"><div className="h-full bg-sol transition-all" style={{ width: `${(progress.done / Math.max(1, progress.total)) * 100}%` }} /></div>
           {stageIndex >= 0 && (
             <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-meta" data-test-stages>
-              {STAGES.map((s, i) => <span key={s} data-stage={s} data-stage-state={i < stageIndex ? 'done' : i === stageIndex ? 'now' : 'next'} className={`inline-flex items-center gap-1 ${i < stageIndex ? 'text-ok' : i === stageIndex ? 'text-fg' : 'text-fg-muted'}`}>{i < stageIndex && <Icon name="check" />}{STAGE_LABEL[s]}</span>)}
+              {STAGES.map((s, i) => <span key={s} data-stage={s} data-stage-state={i < stageIndex ? 'done' : i === stageIndex ? 'now' : 'next'} className={`inline-flex items-center gap-1 ${i < stageIndex ? 'text-ok' : i === stageIndex ? 'text-fg' : 'text-fg-muted'}`}>{i < stageIndex && <Icon name="check" />}{STAGE_LABEL()[s]}</span>)}
             </div>
           )}
           <div className="text-sm text-fg-dim" data-test-step>{stepShown}</div>
