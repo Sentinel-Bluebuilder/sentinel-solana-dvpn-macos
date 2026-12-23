@@ -871,7 +871,9 @@ const status: Cmd = async (a, o) => {
   const startNext = serviceDown ? launchdStartNext(await launchdState(), LAUNCHD_LABEL, LAUNCHD_PLIST) : null;
   // rc9-d: set up for another wallet: the switch comes before the service (installing it again loops).
   const otherW = !connected && !reconnecting && !stopped ? readOtherWallet(owner) : null;
-  const next0 = stopped ? stoppedNext : reconnectNext ? reconnectNext : direct ? `${CLI} agent status` : otherW ? SWITCH_NEXT : serviceDown ? startNext ?? nextFor('daemon-missing', process.platform) : dNext ?? statusNext({ owner, wallet, live: connected, reachable: d.reachable, device: d.device, blocked, noWalletNext: missing?.next, reconnectNext: null });
+  // audit:M9 (12-23): blocked with a deposit still open named only "agent down", and the way out of the block nowhere.
+  const blockedDeposit = blocked && !!dNext && !serviceDown && !stopped && !reconnecting && !otherW;
+  const next0 = blockedDeposit ? `${CLI} daemon restore-network` : stopped ? stoppedNext : reconnectNext ? reconnectNext : direct ? `${CLI} agent status` : otherW ? SWITCH_NEXT : serviceDown ? startNext ?? nextFor('daemon-missing', process.platform) : dNext ?? statusNext({ owner, wallet, live: connected, reachable: d.reachable, device: d.device, blocked, noWalletNext: missing?.next, reconnectNext: null });
   // M-S: the chmod comes first, except where the way out of a block does (the internet back before anything else).
   // CLOCK-UNKNOWN (rc9-c, the testing team L3 w11): a read that missed the budget (public RPC 429) or found no chain time was
   // dropped silently, so status looked like a checked clock. Say it was not checked; never claim a skew.
@@ -895,7 +897,7 @@ const status: Cmd = async (a, o) => {
     ...(blocked ? { blocked: true } : {}), next,
     // rc9-e H: on in an SSH / RDP session: a lost connection locks this computer out, a reboot included.
     ...ksRemoteRiskFields(ksSetting()),
-    ...(serviceDown && startNext ? { alsoNext: `then ${CLI} agent up --yes${dNext ? ` (or ${dNext})` : ''}` } : serviceDown && dNext ? { alsoNext: dNext } : {}),
+    ...(serviceDown && startNext ? { alsoNext: `then ${CLI} agent up --yes${dNext ? ` (or ${dNext})` : ''}` } : serviceDown && dNext ? { alsoNext: dNext } : blockedDeposit ? { alsoNext: `then ${dNext}` } : {}),
     ...(!stopped && !reconnecting && !serviceDown && !dNext && statusAlso({ owner, live: connected, blocked, noWalletNext: missing?.next }) ? { alsoNext: statusAlso({ owner, live: connected, blocked, noWalletNext: missing?.next }) } : {}),
   };
   o.print(`${connected && live ? `Connected to ${live.node} (${live.service})` : direct ? `Not connected: ${RECONNECT_DIRECT}` : reconnecting ? 'Reconnecting, and the internet is blocked to protect you' : stopped ? `Not connected: ${message}` : blocked ? 'Not connected, and the internet is blocked' : 'Not connected'}. Wallet ${owner ?? 'none'}${wallet ? `  ${sol(wallet.ownerLamports)} SOL  ${tdvpn(wallet.ownerTdvpn)} tDVPN` : ''}\nNext: ${next}`, ans);

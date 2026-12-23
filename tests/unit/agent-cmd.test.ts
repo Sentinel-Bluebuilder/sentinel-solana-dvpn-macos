@@ -540,6 +540,12 @@ describe('agent: blocked with no session', () => {
     expect(r.data[0]).toMatchObject({ connected: false, blocked: true, next: 'devnet-dvpn agent up --yes', alsoNext: 'devnet-dvpn daemon restore-network' });
     expect(BOTH).toContain(r.data[0].alsoNext);
   });
+  it('blocked with a deposit still open: the way out of the block first, the deposit second (audit:M9)', async () => {
+    st.internet = false;
+    st.settlements = [{ channel: 'C1', node: 'NodeA', mode: 0, escrow: '1500000', status: 'open', refundable: '1500000', readyAt: null }];
+    const r = await run('agent status');
+    expect(r.data[0]).toMatchObject({ connected: false, blocked: true, next: 'devnet-dvpn daemon restore-network', alsoNext: 'then devnet-dvpn agent down --yes' });
+  });
   it('negative control: internet answers: no blocked field, next is agent up', async () => {
     const r = await run('agent status');
     expect(r.data[0].blocked).toBeUndefined();
