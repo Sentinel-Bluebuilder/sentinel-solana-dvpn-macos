@@ -112,7 +112,7 @@ describe('daemon config', () => {
     expect(() => validateSettings({ ...SETTINGS, rpcUrl: 'https://x.test/a b' })).toThrow(ConfigError);
     expect(() => validateSettings({ ...SETTINGS, rpcWsUrl: 'wss://x.test/\nkill_switch=1' })).toThrow(ConfigError);
     expect(() => validateSettings({ ...SETTINGS, rpcUrl: 'https://devnet.helius-rpc.com/?api-key=abc-123' })).not.toThrow();
-    expect(() => patchToml('', 'a', 'b', "it's")).toThrow(ConfigError);
+    expect(() => patchToml('', 'a', 'b', 'say "x"')).toThrow(ConfigError);
   });
 });
 
