@@ -7,7 +7,7 @@ export function pickQuickNode(nodes: NodeView[], preferredCountry: string | null
   // UI-179: only servers Connect will accept: answering AND still listed on chain (connect on launch and
   // `agent up` offered one whose listing had lapsed, then the check before paying refused it). `!== false`:
   // a record without the field (older fixtures) is not taken for a lapsed one.
-  const online = nodes.filter((n) => n.probe?.ok && n.listingFresh !== false);
+  const online = nodes.filter((n) => n.probe?.ok && n.listingFresh !== false && !n.miscounted);
   const fav = online.filter((n) => n.favourite);
   const pref = preferredCountry ? online.filter((n) => n.countryCode === preferredCountry) : [];
   const rest = pref.length ? pref : online;
@@ -44,7 +44,7 @@ export function pickRandomQuickNode(nodes: NodeView[], preferredCountry: string 
   // Only servers Connect will accept: answering AND still listed on chain. A server that answers
   // but whose listing has lapsed is refused before paying ("has not checked in recently"), so
   // offering it made Quick connect fail on the spot (owner's laptop, 2026-11-15 16:48Z, three times).
-  const online = nodes.filter((n) => n.probe?.ok && n.listingFresh);
+  const online = nodes.filter((n) => n.probe?.ok && n.listingFresh && !n.miscounted);
   const fav = online.filter((n) => n.favourite);
   const pref = preferredCountry ? online.filter((n) => n.countryCode === preferredCountry) : [];
   const pool = fav.length ? fav : cheapestBand(pref.length ? pref : online, price);

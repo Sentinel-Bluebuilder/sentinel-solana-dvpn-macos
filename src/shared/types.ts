@@ -173,6 +173,8 @@ export interface AppSnapshot {
 export interface NodeView extends NodeRecord {
   probe: ProbeResult | null;
   favourite: boolean;
+  /** Its count of a session did not match this device's: never picked by the app itself (main/services/miscounted.ts). */
+  miscounted?: boolean;
 }
 
 export interface HistoryEntry {

@@ -9,6 +9,7 @@ import { readJson, writeJson } from '../store';
 import { getSettings, updateSettings } from '../system/settings';
 import { broadcast } from '../app-state';
 import { log } from '../logger';
+import { miscountedServers } from './miscounted';
 import { ShownError } from '../../shared/i18n';
 
 const CACHE = 'nodes-cache.json';
@@ -26,7 +27,8 @@ export function loadNodeCache(): void {
 
 export function nodeViews(): NodeView[] {
   const fav = new Set(getSettings().favourites);
-  return nodes.map((n) => ({ ...n, probe: probes.get(n.address) ?? null, favourite: fav.has(n.address) }));
+  const miscounted = miscountedServers();
+  return nodes.map((n) => ({ ...n, probe: probes.get(n.address) ?? null, favourite: fav.has(n.address), miscounted: miscounted.has(n.address) }));
 }
 
 export function refreshNodes({ probe = true } = {}): Promise<NodeView[]> {
