@@ -34,12 +34,13 @@ vi.mock('../../src/main/daemon/manager', () => ({
   serviceInTransition: () => false,
   daemonRunning: () => true,
 }));
-vi.mock('../../src/main/logger', () => ({ log: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
+vi.mock('../../src/main/logger', () => ({ log: { warn: (...a: unknown[]) => console.log(...a), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 vi.mock('../../src/main/services/history', () => ({ recordStart: vi.fn(), recordEnd: vi.fn(), countryOf: () => 'Germany' }));
 vi.mock('../../src/main/services/settlement', () => ({ settleChannelSoon: st.settle, settlesOnEnd: () => true, claimForReuse: st.claim }));
 vi.mock('../../src/main/system/dns-check', () => ({ dnsReallyLeftOver: async () => false, flushDnsCache: vi.fn() }));
 vi.mock('../../src/main/system/tunnels', () => ({ leftoverTunnels: async () => [], rivalVpns: async () => [], removeTunnelServices: async () => undefined }));
 vi.mock('../../src/core/quality/reachability', () => ({ internetReachable: async () => false }));
+vi.mock('../../src/main/wallet/vault', () => ({ ownerAddress: () => 'Owner', noWallet: () => ({ error: 'no wallet', code: 'no-wallet' }) }));
 vi.mock('../../src/core/chain/accounts', async (original) => ({ ...(await original<object>()), fetchOne: async () => null })); // who paid: no chain here
 vi.mock('../../src/core/chain/rpc', () => ({ getRpcUrls: () => [], resetRpcTransport: vi.fn(), onRpcRetry: () => () => undefined }));
 vi.mock('../../src/main/daemon/settings', () => ({ serviceUsesTun: () => false, getDaemonSettings: () => ({ settings: { dnsServers: [], killSwitch: st.ks } }), splitForSession: vi.fn() }));
