@@ -34,6 +34,14 @@ describe('daemon set, service config not readable', () => {
     await expect(set('--kill-switch', 'sometimes')).rejects.toBeInstanceOf(UsageError);
     await expect(set('--dns', '300.1.1.1')).rejects.toBeInstanceOf(UsageError);
   });
+  it('an option with an empty value is refused, not read as not given', async () => {
+    for (const k of ['dns', 'dns-mode', 'dns-preset', 'split-routes', 'split-apps', 'kill-switch']) {
+      await expect(set(`--${k}=`), k).rejects.toThrow(`--${k} needs a value`);
+      await expect(set(`--${k}`, ' '), k).rejects.toBeInstanceOf(UsageError);
+    }
+    await expect(daemonCmd(parseArgs(['daemon', 'dns-check', '--dns=']), out)).rejects.toThrow('--dns needs a value');
+    expect(st.applies).toBe(0);
+  });
   it('a good value on a computer where the service was never set up says so', async () => {
     await expect(set('--kill-switch', 'on')).rejects.toThrow(/not set up on this computer yet/);
     expect(st.applies).toBe(0);

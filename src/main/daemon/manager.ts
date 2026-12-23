@@ -798,7 +798,11 @@ export async function adoptInstalledDevice(owner: string, deps: AdoptDeps = { re
 
 export async function initDevice(owner: string): Promise<{ ok: boolean; device?: string; error?: string }> {
   const existing = deviceRecord();
-  if (existing && existing.owner === owner) return { ok: true, device: existing.device };
+  if (existing && existing.owner === owner) {
+    if (!deviceHomeGone()) return { ok: true, device: existing.device };
+    // Its key went with the folder. "Created" was said here with nothing created, and the install then had nothing to use.
+    log.warn('device record points at a removed service folder; creating a new device', { device: existing.device, home: existing.home });
+  }
   // E-ST: never mint a staging key beside an installed service (wallet show then named the wrong device).
   if (!existing) {
     const adopted = await adoptInstalledDevice(owner);
@@ -924,13 +928,20 @@ export async function serviceHoldsDevice(device: string, detect: typeof detectDe
 }
 
 /** Elevated: move the staged home into /var/db/dvpnd and run it as a LaunchDaemon. Call after device setup. */
-/**
- * Shared seam (Linux Q0431: the recorded service home is gone). macOS keeps a fixed home that uninstall
- * leaves in place with the device key, and an unreadable parent (user not yet in the group) must not read
- * as gone: never.
- */
+/** None of these files is there, and that was seen: "could not look" (no right to read the folder) is not gone. */
+export function certainlyGone(files: readonly string[], stat: (f: string) => unknown = fs.statSync): boolean {
+  return files.every((f) => {
+    try { stat(f); return false; } catch (err) { return (err as NodeJS.ErrnoException).code === 'ENOENT'; }
+  });
+}
+
+/** The recorded device's key went with the service folder (removed by hand after an uninstall): nothing to install or
+ *  start from. Null when a folder, an older one, a new key or a wallet switch is there, or the service answers. */
 export function deviceHomeGone(): string | null {
-  return null;
+  const rec = deviceRecord();
+  if (!rec || info.reachable || pendingSwitch() || fs.existsSync(path.join(stagingHome(), CONFIG_FILE))) return null;
+  if (!certainlyGone([path.join(rec.home, CONFIG_FILE), path.join(DEFAULT_DAEMON_HOME, CONFIG_FILE), legacyHome('darwin')])) return null;
+  return 'The folder of the VPN service with this computer\'s device key is gone, so there is nothing to install. Set up this computer again: that makes a new device key (the old one cannot be recovered). Nothing was paid.';
 }
 
 /** `staging` = the home to install: the staging home, or the wallet-switch scratch folder (rc.4 E-55, the Windows app b15c05f). */
@@ -974,6 +985,8 @@ export async function installService(staging = stagingHome()): Promise<{ ok: boo
   }
   if (r.status === 'ok') { noteServiceStarting(); if (ownerPending()) writeJson(OWNER_PENDING_FILE, null); }
   relinkDaemon();
+  const gone = r.status === 'ok' || r.code ? null : deviceHomeGone();
+  if (gone) return { ok: false, error: gone, code: 'device-home-gone' };
   // waitingForNetwork: installed, but dvpnd checks the RPC before it serves; launchd retries every minute.
   return r.status === 'ok' ? { ok: true, ...(r.waitingForNetwork === true ? { waitingForNetwork: true } : {}) } : { ok: false, error: r.detail, ...(r.code ? { code: r.code } : {}) }; // WIN-W4: needs-admin passes through
 }

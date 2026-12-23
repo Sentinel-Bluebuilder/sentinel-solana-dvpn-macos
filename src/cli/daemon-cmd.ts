@@ -22,7 +22,7 @@ export const NEEDS_ADMIN_NEXT = `Start-Process ${CLI_NAME} -Verb RunAs -Argument
 import { cliErr, CLI_NAME, INIT_NEXT, installNotReadyNext, restoreDeadNext } from './cli-fail';
 import fs from 'node:fs';
 import { normalizeRoute } from '../core/split/apps';
-import { str, UsageError } from './args';
+import { str, requireValues, UsageError } from './args';
 import { confirm, need, walletRead, type Cmd } from './commands';
 import { restoreNetwork, adoptRunningSession } from '../main/services/connection';
 import { snapshot } from '../main/app-state';
@@ -100,6 +100,9 @@ async function serviceAnswers(): Promise<boolean> {
   });
   try { return await Promise.race([asked, late]); } finally { if (timer) clearTimeout(timer); }
 }
+
+/** Options of `daemon set` that need a value. Empty (`--dns=`, `--dns ""`) was read as not given: exit 0, nothing changed. */
+const SET_VALUES = ['kill-switch', 'allow-lan', 'whole-device', 'dns', 'dns-preset', 'dns-mode', 'basis', 'rpc', 'rpc-ws', 'escrow', 'prepay-mb', 'prepay-minutes', 'split-mode', 'split-apps', 'split-routes'] as const;
 
 export const daemonCmd: Cmd = async (a, o) => {
   const sub = a._[1] ?? 'version';
@@ -185,6 +188,7 @@ export const daemonCmd: Cmd = async (a, o) => {
     const r = await installService();
     // WIN-W4: RunAs could not show a prompt here (no desktop): a person's step, not a failed install.
     if (!r.ok && r.code === 'needs-admin') throw cliErr('needs-admin', `open PowerShell with "Run as administrator" (or SSH in as an administrator), then ${CLI_NAME} daemon install --yes`, r.error ?? 'An administrator is needed. Nothing was changed.');
+    if (!r.ok && r.code === 'device-home-gone') throw cliErr('device-home-gone', `${CLI_NAME} daemon init --yes, then ${CLI_NAME} device setup --yes, then ${CLI_NAME} daemon install --yes`, r.error ?? 'The service folder is gone. Nothing was paid.');
     if (!r.ok) throw cliErr('install-failed', `${CLI_NAME} daemon doctor --json`, r.error ?? 'The service step failed with no message. Nothing was paid.');
     // relogin: Windows grants the pipe at the next sign-in; waitingForNetwork: macOS' service waits for a network first.
     const waiting = (r as { waitingForNetwork?: boolean }).waitingForNetwork === true;
@@ -216,6 +220,7 @@ export const daemonCmd: Cmd = async (a, o) => {
     const redacted = { ...s, settings: { ...s.settings, ...(s.settings.rpcUrl ? { rpcUrl: redactRpcUrl(String(s.settings.rpcUrl)) } : {}), ...(s.settings.rpcWsUrl ? { rpcWsUrl: redactRpcUrl(String(s.settings.rpcWsUrl)) } : {}) } };
     o.print(s.readable ? shown.map(([k, v]) => `${k.padEnd(14)} ${human(k, v)}`).join('\n') : s.empty ? EMPTY_SETTINGS_COPY : 'Service settings are not readable as this user.', redacted);
   } else if (sub === 'set') {
+    requireValues(a, SET_VALUES);
     // Android: apps and addresses are chosen with `split set` / `split routes` (the VPN service), and
     // every protocol already covers the whole phone; the desktop flags would mean nothing there.
     if (isAndroid()) for (const k of ['whole-device', 'split-mode', 'split-apps', 'split-routes']) {
@@ -301,6 +306,7 @@ export const daemonCmd: Cmd = async (a, o) => {
     if (!r.ok) throw r.code === 'invalid-daemon-setting' ? new UsageError(r.error ?? 'Invalid setting.') : cliErr(r.code ?? 'apply-failed', `${CLI_NAME} agent status --json`, r.error ?? 'Applying the service settings failed.');
     o.print(r.sessionEnded ? 'Applied and restarted. The VPN session ended with the restart: connect again.' : 'Applied and restarted.', r);
   } else if (sub === 'dns-check') {
+    requireValues(a, ['dns']);
     // Same probe as the Settings DNS picker: --dns preset|ip,ip, or the service's current servers.
     const dns = str(a, 'dns');
     if (dns && !DNS_PRESETS[dns] && /[g-z]/i.test(dns)) throw new UsageError(`unknown DNS preset "${dns}": use ${Object.keys(DNS_PRESETS).join(', ')} or IP addresses`);

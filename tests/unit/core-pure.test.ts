@@ -88,7 +88,8 @@ describe('session state', () => {
   it('dvpnd ledger-audit refusals get plain words, never the catch-all (port of the macOS app 53e9746, gap #73)', () => {
     const c = connectErrorCopy('StartSession: failed precondition: node settled exceeds the recorded sessions');
     expect(c.code).toBe('node-ledger');
-    expect(c.message).toMatch(/Nothing more was paid/);
+    expect(c.message).toMatch(/won't pay it again/);
+    expect(c.message).not.toMatch(/was paid/); // a new deposit may have been opened just before
     for (const e of ['node claims unpaid usage', 'node usage exceeds local usage beyond tolerance', 'node ledger disagrees with the chain']) {
       expect(connectErrorCopy(`StartSession: failed precondition: ${e}`).code).toBe('node-ledger');
     }

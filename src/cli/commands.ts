@@ -272,7 +272,7 @@ const device: Cmd = async (a, o) => {
       // out, before starting a service with no home (systemd then creates it empty, and install loops on it).
       // Platform export on every OS (null when the home is present or the OS has no such folder).
       const gone = sub === 'setup' ? deviceHomeGone() : null;
-      if (gone) throw cliErr('device-home-gone', `${CLI_NAME} daemon install --yes`, gone);
+      if (gone) throw cliErr('device-home-gone', `${CLI_NAME} daemon init --yes, then ${CLI_NAME} device setup --yes, then ${CLI_NAME} daemon install --yes`, gone);
       const svc = sub === 'setup' ? await startServiceIfStopped() : undefined;
       o.print(`Device already set up for that allowance.${svc === 'started' ? ' VPN service started.' : svc === 'no-right' || svc === 'failed' ? `\n${SERVICE_NOT_STARTED}` : ''}`, { steps: [], service: svc, next: deviceNext(svc, upFlags) });
       return;
