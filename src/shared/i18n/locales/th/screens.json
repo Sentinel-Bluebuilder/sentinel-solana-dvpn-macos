@@ -442,6 +442,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "เปิด: ระหว่างเซสชัน คอมพิวเตอร์เครื่องนี้จะสอบถามเซิร์ฟเวอร์ DNS ด้านบนผ่าน VPN",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "เปิด: ระหว่างเซสชัน โทรศัพท์เครื่องนี้จะสอบถามเซิร์ฟเวอร์ DNS ด้านบนผ่าน VPN",
   "On: every app uses the VPN, and your app choices above apply.": "เปิด: ทุกแอปใช้ VPN และแอปที่เลือกไว้ด้านบนจะมีผล",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "แม้ในตอนนั้นยังมีหนึ่งที่อยู่ที่ทุกโปรแกรมเข้าถึงได้ คือเซิร์ฟเวอร์ Solana ที่แอปนี้ใช้ชำระเงินและเชื่อมต่อใหม่ เซิร์ฟเวอร์นั้นเห็นที่อยู่ IP จริงของคุณได้",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "ขั้นตอนสุดท้าย: กดเชื่อมต่อ แล้ว Windows จะถามหนึ่งครั้งเพื่อตั้งค่าบริการ VPN ให้เสร็จ",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "ขั้นตอนสุดท้าย: กดเชื่อมต่อ แล้วระบบจะถามหนึ่งครั้งเพื่อตั้งค่าบริการ VPN ให้เสร็จ",
   "One more step: sign out of Windows and sign back in.": "อีกหนึ่งขั้นตอน: ออกจากระบบ Windows แล้วลงชื่อเข้าใช้อีกครั้ง",

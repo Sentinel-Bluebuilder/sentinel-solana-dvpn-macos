@@ -442,6 +442,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "Activé : pendant une session, cet ordinateur interroge les serveurs DNS ci-dessus, à travers le VPN.",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "Activé : pendant une session, ce téléphone interroge les serveurs DNS ci-dessus, à travers le VPN.",
   "On: every app uses the VPN, and your app choices above apply.": "Activé : toutes les applications utilisent le VPN, et vos choix d'applications ci-dessus s'appliquent.",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "Une adresse reste ouverte à tous les programmes même dans ce cas : le serveur Solana que cette application utilise pour payer et se reconnecter. Ce serveur peut voir votre véritable adresse IP.",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "Une dernière étape : appuyez sur « Se connecter » et Windows demande une fois de finir la configuration du service VPN.",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "Une dernière étape : appuyez sur « Se connecter » et votre système demande une fois de finir la configuration du service VPN.",
   "One more step: sign out of Windows and sign back in.": "Encore une étape : fermez votre session Windows et rouvrez-la.",

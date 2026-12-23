@@ -442,6 +442,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "चालू: सेशन के दौरान यह कंप्यूटर वीपीएन से होकर ऊपर दिए DNS सर्वर से पूछता है।",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "चालू: सेशन के दौरान यह फ़ोन वीपीएन से होकर ऊपर दिए DNS सर्वर से पूछता है।",
   "On: every app uses the VPN, and your app choices above apply.": "चालू: हर ऐप वीपीएन इस्तेमाल करता है, और ऊपर की आपकी ऐप पसंद लागू होती है।",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "तब भी एक पता हर प्रोग्राम के लिए खुला रहता है: वह Solana सर्वर जिसका उपयोग यह ऐप भुगतान करने और फिर से कनेक्ट करने के लिए करता है। वह सर्वर आपका असली IP पता देख सकता है।",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "एक आख़िरी कदम: कनेक्ट करें दबाएं, और वीपीएन सेवा का सेट अप पूरा करने के लिए Windows एक बार पूछेगा।",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "एक आख़िरी कदम: कनेक्ट करें दबाएं, और वीपीएन सेवा का सेट अप पूरा करने के लिए आपका सिस्टम एक बार पूछेगा।",
   "One more step: sign out of Windows and sign back in.": "एक और कदम: Windows से साइन आउट करें और फिर से साइन इन करें।",

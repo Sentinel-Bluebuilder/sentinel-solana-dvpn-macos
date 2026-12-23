@@ -409,6 +409,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "آن: سیشن کے دوران یہ کمپیوٹر VPN کے ذریعے اوپر دیے گئے DNS سرورز سے پوچھتا ہے۔",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "آن: سیشن کے دوران یہ فون VPN کے ذریعے اوپر دیے گئے DNS سرورز سے پوچھتا ہے۔",
   "On: every app uses the VPN, and your app choices above apply.": "آن: ہر ایپ VPN استعمال کرتی ہے، اور اوپر آپ کی ایپس کا انتخاب لاگو ہوتا ہے۔",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "تب بھی ایک پتہ ہر پروگرام کے لیے کھلا رہتا ہے: وہ Solana سرور جسے یہ ایپ ادائیگی اور دوبارہ کنیکٹ کرنے کے لیے استعمال کرتی ہے۔ وہ سرور آپ کا اصل IP پتہ دیکھ سکتا ہے۔",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "آخری قدم: منسلک کریں دبائیں اور VPN سروس کا سیٹ اپ مکمل کرنے کے لیے Windows ایک بار پوچھے گا۔",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "آخری قدم: منسلک کریں دبائیں اور VPN سروس کا سیٹ اپ مکمل کرنے کے لیے آپ کا سسٹم ایک بار پوچھے گا۔",
   "One more step: sign out of Windows and sign back in.": "ایک اور قدم: Windows سے سائن آؤٹ کریں اور دوبارہ سائن اِن کریں۔",

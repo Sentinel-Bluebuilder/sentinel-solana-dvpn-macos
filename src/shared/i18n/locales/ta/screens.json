@@ -442,6 +442,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "ஆன்: அமர்வின்போது, இந்தக் கணினி மேலே உள்ள DNS சேவையகங்களை VPN வழியாகக் கேட்கும்.",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "ஆன்: அமர்வின்போது, இந்த ஃபோன் மேலே உள்ள DNS சேவையகங்களை VPN வழியாகக் கேட்கும்.",
   "On: every app uses the VPN, and your app choices above apply.": "ஆன்: ஒவ்வொரு ஆப்பும் VPN-ஐப் பயன்படுத்தும், மேலே உள்ள உங்கள் ஆப் தேர்வுகள் பொருந்தும்.",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "அப்போதும் ஒரு முகவரி எல்லா நிரல்களுக்கும் திறந்தே இருக்கும்: பணம் செலுத்தவும் மீண்டும் இணைக்கவும் இந்தச் செயலி பயன்படுத்தும் Solana சர்வர். அந்தச் சர்வரால் உங்கள் உண்மையான IP முகவரியைப் பார்க்க முடியும்.",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "கடைசிப் படி: இணை என்பதை அழுத்தவும், VPN சேவையை அமைத்து முடிக்க Windows ஒருமுறை கேட்கும்.",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "கடைசிப் படி: இணை என்பதை அழுத்தவும், VPN சேவையை அமைத்து முடிக்க உங்கள் சிஸ்டம் ஒருமுறை கேட்கும்.",
   "One more step: sign out of Windows and sign back in.": "இன்னும் ஒரு படி: Windows-இலிருந்து வெளியேறி மீண்டும் உள்நுழையவும்.",

@@ -442,6 +442,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "开：会话期间，此电脑通过 VPN 向上方的 DNS 服务器查询。",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "开：会话期间，此手机通过 VPN 向上方的 DNS 服务器查询。",
   "On: every app uses the VPN, and your app choices above apply.": "开：所有应用都使用 VPN，并应用你上面的应用选择。",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "即使在这种情况下，仍有一个地址对所有程序开放：本应用用于付款和重新连接的 Solana 服务器。该服务器可以看到您的真实 IP 地址。",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "最后一步：点按“连接”，Windows 会询问一次，以完成 VPN 服务的设置。",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "最后一步：点按“连接”，你的系统会询问一次，以完成 VPN 服务的设置。",
   "One more step: sign out of Windows and sign back in.": "还有一步：注销 Windows 后重新登录。",

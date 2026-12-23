@@ -409,6 +409,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "روشن: این رایانه در طول نشست سرورهای DNS بالا را از طریق VPN پرس‌وجو می‌کند.",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "روشن: این گوشی در طول نشست سرورهای DNS بالا را از طریق VPN پرس‌وجو می‌کند.",
   "On: every app uses the VPN, and your app choices above apply.": "روشن: همهٔ برنامه‌ها از VPN استفاده می‌کنند و انتخاب برنامه‌های بالا اعمال می‌شود.",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "حتی در آن حالت هم یک نشانی برای همهٔ برنامه‌ها باز می‌ماند: سرور Solana که این برنامه برای پرداخت و اتصال دوباره از آن استفاده می‌کند. آن سرور می‌تواند نشانی IP واقعی شما را ببیند.",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "یک قدم آخر: «اتصال» را بزنید و Windows یک بار می‌خواهد که راه‌اندازی سرویس VPN را تمام کنید.",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "یک قدم آخر: «اتصال» را بزنید و سیستم شما یک بار می‌خواهد که راه‌اندازی سرویس VPN را تمام کنید.",
   "One more step: sign out of Windows and sign back in.": "یک قدم دیگر: از Windows خارج شوید و دوباره وارد شوید.",

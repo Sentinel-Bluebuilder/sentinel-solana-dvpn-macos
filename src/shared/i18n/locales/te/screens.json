@@ -409,6 +409,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "ఆన్: సెషన్ సమయంలో, ఈ కంప్యూటర్ పైన ఉన్న DNS సర్వర్‌లను VPN ద్వారా అడుగుతుంది.",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "ఆన్: సెషన్ సమయంలో, ఈ ఫోన్ పైన ఉన్న DNS సర్వర్‌లను VPN ద్వారా అడుగుతుంది.",
   "On: every app uses the VPN, and your app choices above apply.": "ఆన్: ప్రతి యాప్ VPNను వాడుతుంది, పైన ఉన్న మీ యాప్ ఎంపికలు వర్తిస్తాయి.",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "అప్పుడు కూడా ఒక చిరునామా ప్రతి ప్రోగ్రామ్‌కు తెరిచి ఉంటుంది: చెల్లించడానికి, మళ్లీ కనెక్ట్ కావడానికి ఈ యాప్ ఉపయోగించే Solana సర్వర్. ఆ సర్వర్ మీ అసలు IP చిరునామాను చూడగలదు.",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "చివరి దశ: “కనెక్ట్” నొక్కండి, VPN సర్వీస్ సెటప్ పూర్తి చేయడానికి Windows ఒకసారి అడుగుతుంది.",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "చివరి దశ: “కనెక్ట్” నొక్కండి, VPN సర్వీస్ సెటప్ పూర్తి చేయడానికి మీ సిస్టమ్ ఒకసారి అడుగుతుంది.",
   "One more step: sign out of Windows and sign back in.": "ఇంకా ఒక దశ: Windows నుండి సైన్ అవుట్ చేసి మళ్లీ సైన్ ఇన్ చేయండి.",

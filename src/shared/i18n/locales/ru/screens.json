@@ -442,6 +442,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "Вкл.: во время сеанса этот компьютер обращается к DNS-серверам выше через VPN.",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "Вкл.: во время сеанса этот телефон обращается к DNS-серверам выше через VPN.",
   "On: every app uses the VPN, and your app choices above apply.": "Вкл.: все приложения используют VPN, и действует ваш выбор приложений выше.",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "Даже тогда один адрес остаётся открытым для всех программ: сервер Solana, через который это приложение платит и переподключается. Этот сервер может видеть ваш настоящий IP-адрес.",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "Последний шаг: нажмите «Подключиться», и Windows один раз спросит, чтобы завершить настройку службы VPN.",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "Последний шаг: нажмите «Подключиться», и ваша система один раз спросит, чтобы завершить настройку службы VPN.",
   "One more step: sign out of Windows and sign back in.": "Еще один шаг: выйдите из Windows и войдите снова.",

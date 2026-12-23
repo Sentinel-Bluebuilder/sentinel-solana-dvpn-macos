@@ -6,6 +6,12 @@ const src = readFileSync('src/renderer/src/screens/KillSwitch.tsx', 'utf8');
 const modeCopy = (id: string): string => new RegExp(`id: '${id}', name: tr\\('[^']+'\\), what: tr\\('[^']+'\\), copy: tr\\('([^']+)'\\)`).exec(src)?.[1] ?? '';
 
 describe('Kill switch page', () => {
+  it('L3: "On" names the one address that every program can still reach while the internet is blocked', () => {
+    expect(src).toMatch(/open: tr\('One address stays open to every program even then: the Solana server/);
+    expect(src).toContain('data-ks-mode-open');
+    expect(readFileSync('src/shared/i18n/locales/en/screens.json', 'utf8')).toContain('One address stays open to every program even then');
+  });
+
   it('UI-100: each mode is described in at most two sentences; the section is not called "Check it"', () => {
     for (const id of ['off', 'persist']) {
       const copy = modeCopy(id);

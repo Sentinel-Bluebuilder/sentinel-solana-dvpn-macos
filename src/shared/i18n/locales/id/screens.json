@@ -442,6 +442,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "Aktif: selama sesi, komputer ini bertanya ke server DNS di atas, lewat VPN.",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "Aktif: selama sesi, ponsel ini bertanya ke server DNS di atas, lewat VPN.",
   "On: every app uses the VPN, and your app choices above apply.": "Aktif: setiap aplikasi memakai VPN, dan pilihan aplikasi Anda di atas berlaku.",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "Satu alamat tetap terbuka untuk setiap program bahkan saat itu: server Solana yang dipakai aplikasi ini untuk membayar dan menyambung kembali. Server itu dapat melihat alamat IP asli Anda.",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "Satu langkah terakhir: tekan Hubungkan dan Windows bertanya sekali untuk menyelesaikan penyiapan layanan VPN.",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "Satu langkah terakhir: tekan Hubungkan dan sistem Anda bertanya sekali untuk menyelesaikan penyiapan layanan VPN.",
   "One more step: sign out of Windows and sign back in.": "Satu langkah lagi: keluar dari akun Windows lalu masuk kembali.",

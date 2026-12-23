@@ -409,6 +409,7 @@
   "On: during a session, this computer asks the DNS servers above, through the VPN.": "تشغيل: يسأل هذا الكمبيوتر خوادم DNS أعلاه عبر VPN أثناء الجلسة.",
   "On: during a session, this phone asks the DNS servers above, through the VPN.": "تشغيل: يسأل هذا الهاتف خوادم DNS أعلاه عبر VPN أثناء الجلسة.",
   "On: every app uses the VPN, and your app choices above apply.": "تشغيل: كل التطبيقات تستخدم VPN، ويُطبَّق اختيارك للتطبيقات أعلاه.",
+  "One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.": "يبقى عنوان واحد متاحًا لكل برنامج حتى في هذه الحالة: خادم Solana الذي يستخدمه هذا التطبيق للدفع وإعادة الاتصال. يمكن لهذا الخادم رؤية عنوان IP الحقيقي الخاص بك.",
   "One last step: press Connect and Windows asks once to finish setting up the VPN service.": "خطوة أخيرة: اضغط \"اتصال\" وسيطلب Windows مرة واحدة إنهاء إعداد خدمة VPN.",
   "One last step: press Connect and your system asks once to finish setting up the VPN service.": "خطوة أخيرة: اضغط \"اتصال\" وسيطلب نظامك مرة واحدة إنهاء إعداد خدمة VPN.",
   "One more step: sign out of Windows and sign back in.": "خطوة أخرى: سجّل الخروج من Windows ثم سجّل الدخول مرة أخرى.",

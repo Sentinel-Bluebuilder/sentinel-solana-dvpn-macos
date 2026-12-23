@@ -26,9 +26,11 @@ const PLATFORM = rendererPlatform();
 // UI-100: one sentence per mode in the list; the rest of "On" (owner 2026-11-13: restarts, Restore
 // network, start at log-in) is shown under the list only while On is the chosen mode.
 // `what` is the section title for the mode: one whole sentence per mode, never the name put inside another sentence.
-const MODES = (): Array<{ id: Mode; name: string; what: string; copy: string; more?: string }> => ([
+const MODES = (): Array<{ id: Mode; name: string; what: string; copy: string; more?: string; open?: string }> => ([
   { id: 'off', name: tr('Off'), what: tr('What happens with “Off”'), copy: tr('If the VPN drops, your apps carry on over your normal connection until you reconnect.') },
-  { id: 'persist', name: tr('On'), what: tr('What happens with “On”'), copy: tr('If the VPN drops, internet is blocked until it reconnects or you press Restore network. Recommended.'), more: tr('The block holds also across a restart of the computer or of the VPN service. While it is on, the app starts when you log in, so it can tell you.') },
+  { id: 'persist', name: tr('On'), what: tr('What happens with “On”'), copy: tr('If the VPN drops, internet is blocked until it reconnects or you press Restore network. Recommended.'), more: tr('The block holds also across a restart of the computer or of the VPN service. While it is on, the app starts when you log in, so it can tell you.'),
+    // L3: the firewall rule of the VPN service allows this address for every program, not only for the app.
+    open: tr('One address stays open to every program even then: the Solana server this app uses to pay and to reconnect. That server can see your real IP address.') },
 ]);
 const LEVEL_ICON: Record<CheckLevel, IconName> = { ok: 'check', warn: 'alert', fail: 'x', skip: 'info' };
 const LEVEL_WORD = (): Record<CheckLevel, string> => ({ ok: tr('Fine'), warn: tr('Needs a look'), fail: tr('Problem'), skip: tr('Not checked here') });
@@ -93,6 +95,7 @@ function DesktopKillSwitch({ snap }: { snap: AppSnapshot }) {
             options={MODES().map((m) => ({ id: m.id, title: <>{m.name}{m.id === saved && <span className="pill ms-2">{tr('Current')}</span>}</>, text: m.copy, hook: { 'data-ks-mode': m.id } }))} />
           </div>
           {MODES().find((m) => m.id === mode)?.more && <p className="mt-2 text-meta text-fg-muted" data-ks-mode-more>{MODES().find((m) => m.id === mode)?.more}</p>}
+          {MODES().find((m) => m.id === mode)?.open && <p className="mt-2 text-meta text-fg-muted" data-ks-mode-open>{MODES().find((m) => m.id === mode)?.open}</p>}
           </Section>
 
           {/* ── Local network ── */}
