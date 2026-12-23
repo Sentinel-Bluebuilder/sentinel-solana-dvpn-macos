@@ -769,7 +769,10 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
     const rivals = await rivalVpns();
     // Row 79: a deposit open with this server is named with the failure, whatever the failure was.
     const kept = req.subscription ? null : await keptDeposit(req.node);
-    if (rivals.length) return fail(`${copy.message} ${tr('Another VPN ({names}) is on and is probably blocking this: turn it off, then connect again.', { names: rivals.join(', ') })}`, copy.code, copy.action, req.node, kept);
+    if (rivals.length) {
+      const rival = tr('Another VPN ({names}) is on and is probably blocking this: turn it off, then connect again.', { names: rivals.join(', ') });
+      return fail(`${copy.message} ${rival}`, copy.code, copy.action, req.node, kept);
+    }
     return fail(copy.message, copy.code, copy.action, req.node, kept);
   } finally {
     stopRetryNote();
