@@ -40,6 +40,7 @@ vi.mock('../../src/main/services/settlement', () => ({ settleChannelSoon: st.set
 vi.mock('../../src/main/system/dns-check', () => ({ dnsReallyLeftOver: async () => false, flushDnsCache: vi.fn() }));
 vi.mock('../../src/main/system/tunnels', () => ({ leftoverTunnels: async () => [], rivalVpns: async () => [], removeTunnelServices: async () => undefined }));
 vi.mock('../../src/core/quality/reachability', () => ({ internetReachable: async () => false }));
+vi.mock('../../src/core/chain/accounts', async (original) => ({ ...(await original<object>()), fetchOne: async () => null })); // who paid: no chain here
 vi.mock('../../src/core/chain/rpc', () => ({ getRpcUrls: () => [], resetRpcTransport: vi.fn(), onRpcRetry: () => () => undefined }));
 vi.mock('../../src/main/daemon/settings', () => ({ serviceUsesTun: () => false, getDaemonSettings: () => ({ settings: { dnsServers: [], killSwitch: st.ks } }), splitForSession: vi.fn() }));
 

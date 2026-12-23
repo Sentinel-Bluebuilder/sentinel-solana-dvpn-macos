@@ -1129,7 +1129,8 @@ function reconnectHeld(live: LiveSession, copy: Copy): void {
         return true;
       }
       heldBack = s.id;
-      if (snapshot().session?.id !== s.id) await sessionStarted(s, country);
+      // It is up: nothing after this may count as a failed try.
+      if (snapshot().session?.id !== s.id) await sessionStarted(s, country).catch((err: unknown) => log.warn('showing the reconnected session failed', { id: s.id, err: (err as Error).message }));
       return true;
     },
     gaveUp: () => {
