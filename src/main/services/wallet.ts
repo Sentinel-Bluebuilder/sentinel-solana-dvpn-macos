@@ -212,7 +212,7 @@ export async function deviceSetupPlan(allowanceTdvpn: string, refresh = false): 
   const device = daemonInfo().device;
   // Name the exact missing step: on a fresh machine "set up the service first" sent CLI users in
   // a loop (daemon install asks for device setup, which needs the device key from daemon init).
-  if (!owner) return { ok: false, error: tr('Create or import a wallet first (wallet create / wallet import).') };
+  if (!owner) return { ok: false, error: tr('Create or import a wallet first (wallet create / wallet import).'), code: 'no-wallet' };
   if (!device) return { ok: false, error: isAndroid() ? tr('This phone has no device key yet. Create it on the Welcome screen first.') : tr('This computer has no device key yet. Create it on the Welcome screen first.') };
   if (owner === device) return { ok: false, error: sameKeyMessage(device), code: 'wallet-is-device' };
   if (refresh) await refreshWallet();
