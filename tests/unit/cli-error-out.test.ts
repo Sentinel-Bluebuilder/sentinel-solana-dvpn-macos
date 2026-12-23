@@ -79,3 +79,16 @@ describe('a payment that was sent but could not be read back keeps its own warni
     expect(JSON.parse(errorOutput(new Error('all RPC endpoints failed:\nhttps://x: 429 Too Many Requests'), true, 'wallet').text)).toMatchObject({ code: 'rpc-unavailable' });
   });
 });
+
+describe('L28: a connect on a plan never opens a deposit, so its failure says that nothing was paid', () => {
+  const money = (code: string | undefined, onPlan: boolean): string => JSON.parse(errorOutput(Object.assign(new Error('refused'), code ? { code } : {}), true, 'agent', onPlan).text).money;
+  it.each(['ticket_invalid', undefined])('code %s', (code) => {
+    expect(money(code, true)).toBe('Nothing was paid.');
+    expect(money(code, false)).not.toBe('Nothing was paid.'); // control: without a plan a deposit may be open
+  });
+  it('index.ts hands the plan on for agent and connect', () => {
+    const src = fs.readFileSync('src/cli/index.ts', 'utf8');
+    expect(src).toMatch(/onPlan: \(name === 'agent' \|\| name === 'connect'\) && typeof args\.flags\.plan === 'string'/);
+    expect(src).toContain('errorOutput(err, json, command, stray?.onPlan ?? false)');
+  });
+});

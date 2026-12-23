@@ -6,7 +6,7 @@ import { log, redact } from '../main/logger';
 import { daemonErrorCopy } from '../core/daemon/link-copy';
 import { rpcUnavailableCopy } from '../core/chain/rpc';
 import { cliActionHint, cliMessage, commandNext } from './action-hint';
-import { moneyNote, TRANSFER_COMMANDS } from './money-note';
+import { moneyNote, MONEY_WORDS, TRANSFER_COMMANDS } from './money-note';
 import { docUrlFor, CLI_NAME } from './cli-fail';
 
 /** rc.8 (the agent tools T-A 14, T-C 18): a usage error (exit 3) with --json was plain text on stderr, so an agent parsing stdout
@@ -37,10 +37,11 @@ export function plainError(err: unknown, command: string): Error & { code?: stri
 /** Commands that can pay: their failure says whether money moved (P8). Others (`status`, `nodes list`…) never pay. */
 export const MONEY_COMMANDS: readonly string[] = ['agent', 'connect', 'switch', 'test', ...TRANSFER_COMMANDS]; // R2: transfers say whether money moved too
 
-/** What to write: stdout for --json, stderr for text. Never a stack. */
-export function errorOutput(err: unknown, json: boolean, command: string): { stream: 'stdout' | 'stderr'; text: string; code: string | null } {
+/** What to write: stdout for --json, stderr for text. Never a stack.
+ *  `onPlan`: the command connects on a plan (--plan), which never opens a deposit, so nothing can have been paid (L28). */
+export function errorOutput(err: unknown, json: boolean, command: string, onPlan = false): { stream: 'stdout' | 'stderr'; text: string; code: string | null } {
   const e = plainError(err, command);
-  const money = MONEY_COMMANDS.includes(command) ? moneyNote(e.code, command) : null;
+  const money = MONEY_COMMANDS.includes(command) ? (onPlan ? MONEY_WORDS.none : moneyNote(e.code, command)) : null;
   if (json) return { stream: 'stdout', code: e.code ?? null, text: JSON.stringify({ ok: false, error: redact(cliMessage(e.message)), code: e.code ?? null, action: e.action ?? null, next: commandNext(e.action, e.message), ...((e as { alsoNext?: unknown }).alsoNext ? { alsoNext: (e as { alsoNext?: unknown }).alsoNext } : {}), ...(e.code ? { docUrl: docUrlFor(e.code) } : {}), ...(money ? { money } : {}) }) + '\n' };
   // Q0430 (the Linux app TLX 0.1.12): the action is the app's button label; on the command line, name the command to type.
   const hint = cliActionHint(e.action, e.message);

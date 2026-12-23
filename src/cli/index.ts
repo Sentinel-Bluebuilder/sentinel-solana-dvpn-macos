@@ -95,7 +95,7 @@ async function main(): Promise<number> {
     console.error = (...a: unknown[]): void => log.error(a.map(String).join(' '));
   }
   // E-66: a key store that throws while the link starts (macOS Keychain locked over SSH) gets the plain line too.
-  stray = { json, command: name };
+  stray = { json, command: name, onPlan: (name === 'agent' || name === 'connect') && typeof args.flags.plan === 'string' };
   let linked = false;
   try {
     if (cmd.needsDaemon) {
@@ -118,9 +118,9 @@ async function main(): Promise<number> {
 }
 
 /** The command being run, so a rejection nobody awaited is printed the same way (E-66). */
-let stray: { json: boolean; command: string } | null = null;
+let stray: { json: boolean; command: string; onPlan: boolean } | null = null;
 function writeError(err: unknown, json: boolean, command: string): string | null {
-  const o = errorOutput(err, json, command);
+  const o = errorOutput(err, json, command, stray?.onPlan ?? false);
   if (o.stream === 'stdout') process.stdout.write(o.text);
   else process.stderr.write(consoleText(o.text, process.stderr));
   return o.code;
