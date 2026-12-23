@@ -1,6 +1,7 @@
 // ─── W-X64-UI-DNS-CUSTOM: the Settings DNS select can enter and stay in Custom ───
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DNS_CUSTOM, DNS_PRESETS, dnsPresetKey, dnsSelectChange, dnsSelectValue } from '../../src/core/daemon/dns-presets';
+import { DNS_CUSTOM, DNS_PRESETS, dnsAfterLoad, dnsPresetKey, dnsSelectChange, dnsSelectValue } from '../../src/core/daemon/dns-presets';
 
 const CF = DNS_PRESETS.cloudflare.servers;
 
@@ -33,5 +34,32 @@ describe('DNS select', () => {
 
   it('there is no preset named custom (Custom is UI-only)', () => {
     expect(DNS_PRESETS[DNS_CUSTOM]).toBeUndefined();
+  });
+});
+
+// L22: Custom was chosen while the VPN service restarted after an Apply. The settings read after it put the preset back.
+describe('DNS select after the settings are read again', () => {
+  const off = { customMode: false, text: '' };
+
+  it('Custom that was chosen stays while the list is still the one of the preset', () => {
+    const chosen = { customMode: true, text: CF.join(', ') };
+    expect(dnsAfterLoad(CF, chosen)).toEqual(chosen);
+  });
+
+  it('text that is being typed is not rewritten', () => {
+    const typing = { customMode: true, text: '9.9.9.9, ' };
+    expect(dnsAfterLoad(['9.9.9.9'], typing)).toEqual(typing);
+  });
+
+  it('another list from the service wins: a preset closes the field, other addresses fill it', () => {
+    expect(dnsAfterLoad(CF, { customMode: true, text: '5.5.5.5' })).toEqual(off);
+    expect(dnsAfterLoad(['5.5.5.5', '6.6.6.6'], off)).toEqual({ customMode: true, text: '5.5.5.5, 6.6.6.6' });
+    expect(dnsAfterLoad(CF, off)).toEqual(off);
+  });
+
+  it('the Settings page uses it, and Discard leaves Custom', () => {
+    const src = readFileSync('src/renderer/src/screens/Settings.tsx', 'utf8');
+    expect(src).toContain('dnsAfterLoad(s.dnsServers, now)');
+    expect(src).toContain("syncText(daemon.settings, { customMode: false, text: '' })");
   });
 });

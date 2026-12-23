@@ -22,7 +22,7 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | Channel | Tier | Main handler → first calls | CLI | Tests that run the CLI | Controls (file:line) |
 |---|---|---|---|---|---|
 | `app:info` | ui | ipc.ts:80 `getVersion` `lanRanges` `networkInterfaces` | `version` | cli-exec.test.ts | no button: loaded by a screen |
-| `app:open-external` | ui | ipc.ts:81 `URL` `openExternal` `toString` | none: opens a link in the browser; the CLI prints links instead | — | components/BuiltOnSentinel:17, components/SidebarFooter:57, components/SidebarFooter:60, Home:158, Settings:345, Settings:347 +3 |
+| `app:open-external` | ui | ipc.ts:81 `URL` `openExternal` `toString` | none: opens a link in the browser; the CLI prints links instead | — | components/BuiltOnSentinel:17, components/SidebarFooter:57, components/SidebarFooter:60, Home:158, Settings:346, Settings:348 +3 |
 | `app:copy` | ui | ipc.ts:86 `writeText` `Q0324` `sharing` | none: clipboard; the CLI prints the value | — | components/SidebarFooter:57, components/SidebarFooter:60, components/ui:203, components/ui:220, Cli:123, Cli:125 +3 |
 | `app:protect-screen` | ui | ipc.ts:89 `for` `getAllWindows` `setContentProtection` | none: window capture guard; the CLI prints the phrase in your own terminal | — | no button: loaded by a screen |
 | `state:snapshot` | readonly | ipc.ts:91 `ownerAddress` `snapshot` `patch` | `status` | agent-cmd.test.ts, agent-commands-doc-c3.test.ts, agent-contract.test.ts, agent-no-dead-end.test.ts | components/ConnectSheet:233 |
@@ -53,8 +53,8 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | `settle:list` | readonly | ipc.ts:138 `isWalletAddress` `tr` `readSettlements` | `settle list` | cli-settle-row.test.ts | Wallet:124, Wallet:169, Wallet:173 |
 | `apps:pick` | local | ipc.ts:208 `getFocusedWindow` `pick` `matches` | none: MISSING | — | SplitTunnel:237 |
 | `settings:get` | local | ipc.ts:180 `getSettings` | `settings get` | **no CLI test** | no button: loaded by a screen |
-| `settings:set` | local | ipc.ts:181 `updateSettings` | `settings set` | **no CLI test** | components/PollSettings:36, components/PollSettings:43, components/SidebarFooter:78, components/SidebarFooter:81, Settings:176, Settings:182 +24 |
-| `settings:reset` | local | ipc.ts:182 `resetSettings` | `settings reset` | **no CLI test** | Settings:374 |
+| `settings:set` | local | ipc.ts:181 `updateSettings` | `settings set` | **no CLI test** | components/PollSettings:36, components/PollSettings:43, components/SidebarFooter:78, components/SidebarFooter:81, Settings:177, Settings:183 +24 |
+| `settings:reset` | local | ipc.ts:182 `resetSettings` | `settings reset` | **no CLI test** | Settings:375 |
 | `nodes:favourite` | local | ipc.ts:183 `toggleFavourite` | `nodes fav` | **no CLI test** | Nodes:151 |
 | `history:export` | local | ipc.ts:184 `getFocusedWindow` `only` `uiSmokeEnv` | `history export` | **no CLI test** | Activity:125 |
 | `proxy:set` | local | ipc.ts:195 `clearSystemProxy` `snapshot` `tr` | `proxy on`, `proxy off` | **no CLI test** | Home:266, SplitTunnel:298 |
@@ -305,47 +305,47 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | screens/Plans.tsx:142 | button onClick | Offline / Not listed now / Limit reached / Connect | `data-plan-connect` | local |
 | screens/Plans.tsx:148 | button onClick | Close |  | local |
 | screens/Plans.tsx:151 | ConnectSheet onClose | (no label) |  | local |
-| screens/Settings.tsx:176 | select onChange | Per GB Per hour |  | `settings:set` |
-| screens/Settings.tsx:182 | select onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:177 | select onChange | Per GB Per hour |  | `settings:set` |
 | screens/Settings.tsx:183 | select onChange | (no label) |  | `settings:set` |
-| screens/Settings.tsx:187 | select onChange | Fastest anywhere |  | `settings:set` |
-| screens/Settings.tsx:195 | Switch onChange | (no label) |  | `settings:set` |
-| screens/Settings.tsx:204 | input onChange | (no label) |  | local |
-| screens/Settings.tsx:204 | input onBlur | (no label) |  | `settings:set` |
-| screens/Settings.tsx:220 | LanguageSelect onChange | (no label) |  | `settings:set` |
-| screens/Settings.tsx:225 | Switch onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:184 | select onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:188 | select onChange | Fastest anywhere |  | `settings:set` |
+| screens/Settings.tsx:196 | Switch onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:205 | input onChange | (no label) |  | local |
+| screens/Settings.tsx:205 | input onBlur | (no label) |  | `settings:set` |
+| screens/Settings.tsx:221 | LanguageSelect onChange | (no label) |  | `settings:set` |
 | screens/Settings.tsx:226 | Switch onChange | (no label) |  | `settings:set` |
 | screens/Settings.tsx:227 | Switch onChange | (no label) |  | `settings:set` |
-| screens/Settings.tsx:229 | Switch onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:228 | Switch onChange | (no label) |  | `settings:set` |
 | screens/Settings.tsx:230 | Switch onChange | (no label) |  | `settings:set` |
-| screens/Settings.tsx:234 | button onClick | Turn on in Android settings |  | local |
-| screens/Settings.tsx:237 | Switch onChange | (no label) |  | `settings:set` |
-| screens/Settings.tsx:239 | select onChange | System Dark Light |  | `settings:set` |
-| screens/Settings.tsx:256 | textarea onChange | (no label) |  | local |
-| screens/Settings.tsx:257 | button onClick | Save |  | `settings:set` |
-| screens/Settings.tsx:272 | input onChange | } /> {speedChecked && speedProblems.origin && } |  | local |
-| screens/Settings.tsx:276 | input onChange | sha256//… |  | local |
-| screens/Settings.tsx:279 | button onClick | Save | `data-speed-save` | `settings:set` |
-| screens/Settings.tsx:290 | button onClick | Kill switch |  | local |
-| screens/Settings.tsx:290 | button onClick | Split tunnelling |  | local |
-| screens/Settings.tsx:296 | select onChange | Custom |  | `settings:set` |
-| screens/Settings.tsx:300 | input onChange | 1.1.1.1, 9.9.9.9 |  | `settings:set` |
-| screens/Settings.tsx:305 | Switch onChange | (no label) |  | `settings:set` |
-| screens/Settings.tsx:311 | input onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:231 | Switch onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:235 | button onClick | Turn on in Android settings |  | local |
+| screens/Settings.tsx:238 | Switch onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:240 | select onChange | System Dark Light |  | `settings:set` |
+| screens/Settings.tsx:257 | textarea onChange | (no label) |  | local |
+| screens/Settings.tsx:258 | button onClick | Save |  | `settings:set` |
+| screens/Settings.tsx:273 | input onChange | } /> {speedChecked && speedProblems.origin && } |  | local |
+| screens/Settings.tsx:277 | input onChange | sha256//… |  | local |
+| screens/Settings.tsx:280 | button onClick | Save | `data-speed-save` | `settings:set` |
+| screens/Settings.tsx:291 | button onClick | Kill switch |  | local |
+| screens/Settings.tsx:291 | button onClick | Split tunnelling |  | local |
+| screens/Settings.tsx:297 | select onChange | Custom |  | `settings:set` |
+| screens/Settings.tsx:301 | input onChange | 1.1.1.1, 9.9.9.9 |  | `settings:set` |
+| screens/Settings.tsx:306 | Switch onChange | (no label) |  | `settings:set` |
 | screens/Settings.tsx:312 | input onChange | (no label) |  | `settings:set` |
-| screens/Settings.tsx:317 | select onChange | Per GB Per hour |  | `settings:set` |
-| screens/Settings.tsx:320 | input onChange | (no label) |  | local |
-| screens/Settings.tsx:320 | input onBlur | (no label) |  | `settings:set` |
-| screens/Settings.tsx:325 | input onChange | (no label) |  | `settings:set` |
-| screens/Settings.tsx:327 | button onClick | Use the same as this app | `data-rpc-same` | `settings:set` |
-| screens/Settings.tsx:336 | ApplyBar onApply | data-settings-apply | `data-settings-apply` | local |
-| screens/Settings.tsx:336 | ApplyBar onDiscard | data-settings-apply | `data-settings-apply` | local |
-| screens/Settings.tsx:345 | button onClick | Sentinel |  | `app:open-external` |
-| screens/Settings.tsx:347 | button onClick | https://sentinel.co |  | `app:open-external` |
-| screens/Settings.tsx:353 | button onClick | Source code |  | `app:open-external` |
-| screens/Settings.tsx:365 | button onClick | Restore default settings | `data-settings-reset` | local |
-| screens/Settings.tsx:374 | ConfirmModal onConfirm | (no label) |  | `settings:reset` |
-| screens/Settings.tsx:375 | ConfirmModal onClose | (no label) |  | local |
+| screens/Settings.tsx:313 | input onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:318 | select onChange | Per GB Per hour |  | `settings:set` |
+| screens/Settings.tsx:321 | input onChange | (no label) |  | local |
+| screens/Settings.tsx:321 | input onBlur | (no label) |  | `settings:set` |
+| screens/Settings.tsx:326 | input onChange | (no label) |  | `settings:set` |
+| screens/Settings.tsx:328 | button onClick | Use the same as this app | `data-rpc-same` | `settings:set` |
+| screens/Settings.tsx:337 | ApplyBar onApply | data-settings-apply | `data-settings-apply` | local |
+| screens/Settings.tsx:337 | ApplyBar onDiscard | data-settings-apply | `data-settings-apply` | local |
+| screens/Settings.tsx:346 | button onClick | Sentinel |  | `app:open-external` |
+| screens/Settings.tsx:348 | button onClick | https://sentinel.co |  | `app:open-external` |
+| screens/Settings.tsx:354 | button onClick | Source code |  | `app:open-external` |
+| screens/Settings.tsx:366 | button onClick | Restore default settings | `data-settings-reset` | local |
+| screens/Settings.tsx:375 | ConfirmModal onConfirm | (no label) |  | `settings:reset` |
+| screens/Settings.tsx:376 | ConfirmModal onClose | (no label) |  | local |
 | screens/SplitTunnel.tsx:195 | RadioCards onChange | data-split-mode | `data-split-mode` | local |
 | screens/SplitTunnel.tsx:209 | input onChange | (no label) |  | local |
 | screens/SplitTunnel.tsx:210 | button onClick | Refresh |  | `apps:list` |

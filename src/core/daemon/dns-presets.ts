@@ -50,3 +50,16 @@ export function dnsLabel(servers: string[] | undefined): string | null {
   for (const p of Object.values(DNS_PRESETS)) if ([...p.servers].sort().join(',') === key) return p.label;
   return servers.join(', ');
 }
+
+/** Addresses in the Custom field, as the service gets them. */
+export function parseDnsList(text: string): string[] {
+  return text.split(/[\s,]+/).filter(Boolean);
+}
+
+/** Custom mode and its text after the settings are read again (open, Apply, Reset). A read that brings the list already in the
+ *  field changes nothing: Custom chosen while an Apply ran jumped back to the preset, and the field was gone (L22). */
+export function dnsAfterLoad(servers: string[] | undefined, now: { customMode: boolean; text: string }): { customMode: boolean; text: string } {
+  const list = servers ?? [];
+  if (now.customMode && parseDnsList(now.text).join(',') === list.join(',')) return now;
+  return dnsPresetKey(list) === null ? { customMode: true, text: list.join(', ') } : { customMode: false, text: '' };
+}

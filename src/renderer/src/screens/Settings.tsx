@@ -7,7 +7,7 @@ import { useDaemonSettings } from '../lib/use-daemon-settings';
 import { ApplyBar, Banner, KeepsHeight, ConfirmModal, InlineError, PageHeader, Section, Switch } from '../components/ui';
 import { PollSettings } from '../components/PollSettings';
 import { GB_OPTIONS, HOUR_OPTIONS, countryName } from '../../../shared/format';
-import { DNS_CUSTOM, DNS_PRESETS, dnsPresetKey, dnsSelectChange, dnsSelectValue } from '../../../core/daemon/dns-presets';
+import { DNS_CUSTOM, DNS_PRESETS, dnsAfterLoad, dnsSelectChange, dnsSelectValue, parseDnsList } from '../../../core/daemon/dns-presets';
 import type { AppSettings } from '../../../shared/types';
 import { maskRpcKey, unmaskRpcUrls } from '../../../shared/rpc-mask';
 import { prepayHint } from '../../../shared/prepay-cap';
@@ -136,9 +136,10 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
   }, []);
 
   // Text boxes from the draft: a non-preset DNS list opens in Custom with its addresses filled in.
-  const syncText = (s: Partial<DaemonSettings>): void => {
-    const custom = dnsPresetKey(s.dnsServers) === null;
-    setCustomDnsMode(custom); setCustomDns(custom ? (s.dnsServers ?? []).join(', ') : ''); setEscrowText(baseToTdvpn(s.escrow));
+  // Custom that the user has chosen stays (now), except after Discard.
+  const syncText = (s: Partial<DaemonSettings>, now = { customMode: customDnsMode, text: customDns }): void => {
+    const dns = dnsAfterLoad(s.dnsServers, now);
+    setCustomDnsMode(dns.customMode); setCustomDns(dns.text); setEscrowText(baseToTdvpn(s.escrow));
   };
   // Each fresh read (open, after Apply or Reset) refills them from the draft, which keeps unapplied edits.
   useEffect(() => { if (daemon) syncText(draft); }, [daemon]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -297,7 +298,7 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
                 {Object.entries(DNS_PRESETS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
                 <option value={DNS_CUSTOM}>{tr('Custom')}</option>
               </select>
-              {presetKey === DNS_CUSTOM && <input className="input mono w-48" placeholder="1.1.1.1, 9.9.9.9" value={customDns} onChange={(e) => { setCustomDns(e.target.value); setDraft({ ...draft, dnsServers: e.target.value.split(/[\s,]+/).filter(Boolean) }); }} aria-label={tr('Custom DNS servers')} />}
+              {presetKey === DNS_CUSTOM && <input className="input mono w-48" placeholder="1.1.1.1, 9.9.9.9" value={customDns} onChange={(e) => { setCustomDns(e.target.value); setDraft({ ...draft, dnsServers: parseDnsList(e.target.value) }); }} aria-label={tr('Custom DNS servers')} />}
               <DnsCheck servers={draft.dnsServers ?? []} />
             </div>
           </Row>
@@ -333,7 +334,7 @@ export function Settings({ go }: { go: (s: 'killswitch' | 'split') => void }) {
       {/* UI-098: the same Apply bar as Kill switch and Split tunnelling; it shows only with a change to apply. */}
       {daemon?.readable && dirty && (
         <div className="mt-3">
-          <ApplyBar hook={{ 'data-settings-apply': '' }} busy={applying} onApply={() => void apply()} onDiscard={() => { reset(); syncText(daemon.settings); }}
+          <ApplyBar hook={{ 'data-settings-apply': '' }} busy={applying} onApply={() => void apply()} onDiscard={() => { reset(); syncText(daemon.settings, { customMode: false, text: '' }); }}
             note={<><span className="block" data-pending-areas>{tr('Not applied yet: {join}.', { join: pending.join(', ') })}</span>{snap?.session ? 'Disconnects you first.' : byPlatform('Asks for administrator once.', 'Restarts the VPN service.')}</>} />
         </div>
       )}
