@@ -1140,24 +1140,29 @@ function reconnectHeld(live: LiveSession, copy: Copy): void {
     held,
     start: async (id) => {
       if (!claimForReuse(channel)) return false;
-      let s: DaemonSession;
+      heldTryRunning = true;
       try {
-        s = await daemon().startSession(live.node, { channel }, mode === undefined ? undefined : mode === MODE_STREAM ? 'per_hour' : 'per_gb',
-          canChooseProtocol(daemonInfo().features) ? live.service : undefined); // the same protocol, not the server's main one
-      } catch (err) {
-        settleChannelSoon(channel); // a per-hour deposit is refunded as before when nothing uses it
-        throw err;
-      }
-      if (!heldRunWanted(id)) {
-        log.info('reconnected after the user had ended it; stopping it', { id: s.id });
-        await daemon().stopSession(s.id);
-        settleChannelSoon(channel);
+        let s: DaemonSession;
+        try {
+          s = await daemon().startSession(live.node, { channel }, mode === undefined ? undefined : mode === MODE_STREAM ? 'per_hour' : 'per_gb',
+            canChooseProtocol(daemonInfo().features) ? live.service : undefined); // the same protocol, not the server's main one
+        } catch (err) {
+          settleChannelSoon(channel); // a per-hour deposit is refunded as before when nothing uses it
+          throw err;
+        }
+        if (!heldRunWanted(id)) {
+          log.info('reconnected after the user had ended it; stopping it', { id: s.id });
+          await daemon().stopSession(s.id);
+          settleChannelSoon(channel);
+          return true;
+        }
+        heldBack = s.id;
+        // It is up: nothing after this may count as a failed try.
+        if (snapshot().session?.id !== s.id) await sessionStarted(s, country).catch((err: unknown) => log.warn('showing the reconnected session failed', { id: s.id, err: (err as Error).message }));
         return true;
+      } finally {
+        heldTryRunning = false;
       }
-      heldBack = s.id;
-      // It is up: nothing after this may count as a failed try.
-      if (snapshot().session?.id !== s.id) await sessionStarted(s, country).catch((err: unknown) => log.warn('showing the reconnected session failed', { id: s.id, err: (err as Error).message }));
-      return true;
     },
     gaveUp: () => {
       if (!held()) return;
@@ -1615,6 +1620,8 @@ export function blockedAfterEnd(endedCopy: Copy | null, general = BLOCKED_NO_SES
 export const LEFTOVER_RECHECK_MS = 3_000;
 /** The blocked-internet view this module put up (not the leftover-tunnel one), so it can be taken down. */
 let blockedShown = false;
+/** L7: a try is under way. The internet may answer through its new tunnel before the session is known; that is not "the block is gone". */
+let heldTryRunning = false;
 // Q0575 (DVPN-WIN upgboot): on Windows the service starts ~2 min after log-in (delayed-auto) while its persistent
 // block already holds; the app read 'Not connected' all that time. Now it says the block holds and the service is
 // starting. Restore network needs the service, so it is not offered until the service answers.
@@ -1656,12 +1663,13 @@ export async function checkLeftoverBlock(given: Copy | null = null): Promise<boo
   // DVPN-LINUX KSM14: after kill switch Off + Apply the 'Blocking internet' view stayed 61 s with the
   // internet already direct. A shown block that is gone is taken down (idle), never left up.
   if (blockedShown && !s.session && s.conn.phase === 'error' && s.conn.restoreNetwork) {
+    if (heldTryRunning) return true;
     // Android: this app's own traffic is outside the VPN, so 'the internet answers' proves nothing about the
     // block; the VPN interface does (held = still blocking every other app). Unreadable keeps the view (AND-34).
     const gone = isAndroid()
       ? (await androidHeldBlock().catch((err: unknown) => { log.warn('vpn state unreadable at the blocked-view check', { err: (err as Error).message }); return null; })) === false
       : await internetReachable(getRpcUrls());
-    if (!gone || snapshot().session) return true;
+    if (!gone || snapshot().session || heldTryRunning) return true; // a try may have begun while the internet was asked
     blockedShown = false;
     log.info('the block is gone: blocked view taken down');
     patch({ conn: viewFor('idle') });

@@ -7,6 +7,7 @@ const st = vi.hoisted(() => ({
   conn: { phase: 'idle' } as Record<string, unknown>,
   settlements: [] as Array<{ channel: string; mode: number }>,
   ks: 'persist',
+  reachable: false,
   list: [] as Array<Record<string, unknown>>,
   watchers: [] as Array<(s: Record<string, unknown>) => void>,
   start: vi.fn(),
@@ -39,13 +40,13 @@ vi.mock('../../src/main/services/history', () => ({ recordStart: vi.fn(), record
 vi.mock('../../src/main/services/settlement', () => ({ settleChannelSoon: st.settle, settlesOnEnd: () => true, claimForReuse: st.claim }));
 vi.mock('../../src/main/system/dns-check', () => ({ dnsReallyLeftOver: async () => false, flushDnsCache: vi.fn() }));
 vi.mock('../../src/main/system/tunnels', () => ({ leftoverTunnels: async () => [], rivalVpns: async () => [], removeTunnelServices: async () => undefined }));
-vi.mock('../../src/core/quality/reachability', () => ({ internetReachable: async () => false }));
+vi.mock('../../src/core/quality/reachability', () => ({ internetReachable: async () => st.reachable }));
 vi.mock('../../src/main/wallet/vault', () => ({ ownerAddress: () => 'Owner', noWallet: () => ({ error: 'no wallet', code: 'no-wallet' }) }));
 vi.mock('../../src/core/chain/accounts', async (original) => ({ ...(await original<object>()), fetchOne: async () => null })); // who paid: no chain here
 vi.mock('../../src/core/chain/rpc', () => ({ getRpcUrls: () => [], resetRpcTransport: vi.fn(), onRpcRetry: () => () => undefined }));
 vi.mock('../../src/main/daemon/settings', () => ({ serviceUsesTun: () => false, getDaemonSettings: () => ({ settings: { dnsServers: [], killSwitch: st.ks } }), splitForSession: vi.fn() }));
 
-const { adoptRunningSession } = await import('../../src/main/services/connection');
+const { adoptRunningSession, checkLeftoverBlock } = await import('../../src/main/services/connection');
 const { enableHeldReconnect, heldRunWanted, keepReconnecting, refusedForGood, retriesAfter, stopHeldReconnect } = await import('../../src/main/services/held-reconnect');
 
 const row = (id: string, status: string, error = '') => ({
@@ -66,7 +67,7 @@ describe('the service gave up under the kill switch', () => {
   beforeEach(async () => {
     await stopHeldReconnect('end');
     vi.useFakeTimers();
-    Object.assign(st, { session: null, conn: { phase: 'idle' }, settlements: [{ channel: 'C', mode: 1 }], ks: 'persist', list: [], watchers: [] });
+    Object.assign(st, { session: null, conn: { phase: 'idle' }, settlements: [{ channel: 'C', mode: 1 }], ks: 'persist', reachable: false, list: [], watchers: [] });
     st.start.mockReset(); st.stop.mockClear(); st.claim.mockReset(); st.claim.mockReturnValue(true); st.settle.mockClear();
     enableHeldReconnect();
   });
@@ -91,6 +92,44 @@ describe('the service gave up under the kill switch', () => {
     expect(st.session).toBeNull();
     await vi.advanceTimersByTimeAsync(10_100);
     expect(st.session?.id).toBe('new');
+  });
+
+  // Live 51237363256: the new tunnel answered before the try had returned, and the window said "Not connected" for 2 s.
+  it('the internet answers through the tunnel of a try: the blocked view stays until the session is shown', async () => {
+    let up: (s: unknown) => void = () => undefined;
+    st.start.mockReturnValue(new Promise((r) => { up = r; }));
+    await dropped('replaced');
+    await vi.advanceTimersByTimeAsync(5_100);
+    st.reachable = true;
+    expect(await checkLeftoverBlock()).toBe(true);
+    expect(st.conn).toMatchObject({ phase: 'error', restoreNetwork: true });
+    up(row('new', 'active'));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(st.session?.id).toBe('new');
+  });
+
+  it('the tunnel of a try answers and the try then fails: the tries go on, and Restore network stays', async () => {
+    let fail: (e: Error) => void = () => undefined;
+    st.start.mockReturnValueOnce(new Promise((_r, no) => { fail = no; })).mockResolvedValue(row('new', 'active'));
+    await dropped('replaced');
+    await vi.advanceTimersByTimeAsync(5_100);
+    st.reachable = true;
+    await checkLeftoverBlock();
+    st.reachable = false;
+    fail(new Error('the network is unreachable or busy right now'));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(st.conn).toMatchObject({ phase: 'error', restoreNetwork: true });
+    await vi.advanceTimersByTimeAsync(10_100);
+    expect(st.session?.id).toBe('new');
+  });
+
+  it('no try under way and the internet answers: the blocked view goes', async () => {
+    st.start.mockRejectedValue(new Error('channel_not_open'));
+    await dropped('replaced');
+    await vi.advanceTimersByTimeAsync(5_100);
+    st.reachable = true;
+    expect(await checkLeftoverBlock()).toBe(false);
+    expect(st.conn.phase).toBe('idle');
   });
 
   it('a deposit that cannot be used any more ends the tries', async () => {
