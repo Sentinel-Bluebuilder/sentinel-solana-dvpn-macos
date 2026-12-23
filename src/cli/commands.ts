@@ -25,7 +25,7 @@ import { clearSystemProxy } from '../main/system/proxy';
 import { readSettlements, runSettlement, withdraw } from '../main/services/settlement';
 import { refreshPlans, refreshSubscriptions, roster, subscribe, closeSub } from '../main/services/plans';
 import { recentNodes, fundChannel, withChainStatus } from '../main/services/activity';
-import { daemon, daemonInfo, registerDevice, detectDevice, deviceRecord, deviceHomeGone, startServiceIfStopped, discardHalfFinishedSetup, serviceOwner, installService, serviceHoldsDevice } from '../main/daemon/manager';
+import { daemon, daemonInfo, registerDevice, detectDevice, deviceRecord, deviceHomeGone, startServiceIfStopped, discardHalfFinishedSetup, serviceOwner, installService, serviceHoldsDevice, serviceNow, startDaemonLink, stopDaemonLink, daemonReady } from '../main/daemon/manager';
 import { DaemonError } from '../core/daemon/client';
 import { getDaemonSettings } from '../main/daemon/settings';
 import { getSettings } from '../main/system/settings';
@@ -293,7 +293,18 @@ const device: Cmd = async (a, o) => {
     const d = deviceRecord();
     if (!d) throw new UsageError('no device recorded');
     confirm(a, o, `Remove spending permission for device ${d.device}.`);
-    const r = await revokeDeviceAccess();
+    // This command does not link to the service, so a live paid session was not seen and its permission was removed.
+    startDaemonLink();
+    let r: Awaited<ReturnType<typeof revokeDeviceAccess>>;
+    try {
+      await daemonReady();
+      // Whether the service is stopped is read a moment after the link failed.
+      for (let i = 0; i < 15 && !daemonInfo().reachable && !['not-installed', 'stopped'].includes(serviceNow().state); i++) await new Promise((r2) => setTimeout(r2, 200));
+      if (!daemonInfo().reachable && serviceNow().state !== 'not-installed' && serviceNow().state !== 'stopped') {
+        throw cliErr('service-busy', `${CLI_NAME} daemon doctor`, 'The VPN service does not answer, so a running session cannot be ruled out. Nothing was removed.');
+      }
+      r = await revokeDeviceAccess();
+    } finally { stopDaemonLink(); }
     need(r);
     o.print(`Removed. ${r.data}`, { signature: r.data });
   } else if (sub === 'switch') {
@@ -600,8 +611,8 @@ const settle: Cmd = async (a, o) => {
     throw walletMissingError();
   }
   // A typing error was taken as "a device with nothing to settle", or as one deposit to settle.
-  if (other && !isWalletAddress(other)) throw new UsageError(`"${other}" is not a device address`);
-  if (str(a, 'channel') && !isWalletAddress(str(a, 'channel')!)) throw new UsageError(`"${str(a, 'channel')}" is not a deposit address (settle list shows them)`);
+  if (other && !isWalletAddress(other)) throw new UsageError(`"${other}" is not a device address.`);
+  if (str(a, 'channel') && !isWalletAddress(str(a, 'channel')!)) throw new UsageError(`"${str(a, 'channel')}" is not a deposit address (settle list shows them).`);
   if (sub === 'list') {
     const l = await readSettlements(other);
     o.print(l.map(settleRow).join('\n') || 'Nothing to settle.', l);

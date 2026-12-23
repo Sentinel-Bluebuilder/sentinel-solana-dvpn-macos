@@ -21,12 +21,13 @@ export const NEEDS_ADMIN_NEXT = `Start-Process ${CLI_NAME} -Verb RunAs -Argument
 // Split from commands.ts (500-line rule); same services as the app's Diagnostics + Settings.
 import { cliErr, CLI_NAME, INIT_NEXT, installNotReadyNext, restoreDeadNext } from './cli-fail';
 import fs from 'node:fs';
+import { normalizeRoute } from '../core/split/apps';
 import { str, UsageError } from './args';
 import { confirm, need, walletRead, type Cmd } from './commands';
 import { restoreNetwork, adoptRunningSession } from '../main/services/connection';
 import { snapshot } from '../main/app-state';
 import { driversStatus, repairDrivers, driverLines, DRIVER_LABELS, type DriverReport } from '../main/system/drivers';
-import { daemon, daemonInfo, deviceRecord, dvpndPath, runDoctor, initDevice, installService, uninstallService } from '../main/daemon/manager';
+import { daemon, daemonInfo, deviceRecord, dvpndPath, runDoctor, serviceNow, initDevice, installService, uninstallService } from '../main/daemon/manager';
 import { readOtherWallet, switchNeeded, SWITCH_NEXT, switchAlsoNext } from './wallet-mismatch';
 import { ksRemoteCheck, KS_REMOTE_FLAG } from './remote-session';
 import { launchdState, LAUNCHD_LABEL, LAUNCHD_PLIST } from '../main/daemon/launchd-state';
@@ -117,6 +118,12 @@ export const daemonCmd: Cmd = async (a, o) => {
     // Other VPN adapters are a desktop check; Android has none to compete with.
     if (!isAndroid()) rows.push(rival);
     // rc9-d: a service set up for another wallet fails its preflight ("grant") however often it restarts: say why.
+    // A stopped service was not said at all: every other row looks at files, drivers and the network, and all said ok.
+    // Linux and the Mac have their own service row above.
+    if (process.platform === 'win32' && !isAndroid() && !daemonInfo().reachable) {
+      const v = serviceNow();
+      rows.unshift({ name: 'service', ok: false, level: 'fail', detail: v.sentence || 'The VPN service does not answer.' });
+    }
     const otherW = readOtherWallet(ownerAddress());
     if (otherW) rows.unshift({ name: 'service wallet', ok: false, level: 'fail', detail: `set up for another wallet (${otherW}), not the loaded one: it cannot start a session for this wallet. Run: ${SWITCH_NEXT} (${switchAlsoNext(otherW)})`, code: 'wallet-switch-needed', next: SWITCH_NEXT } as (typeof rows)[number]);
     // rc9-d (the testing team over SSH): ASCII only, as the payer line: a non-ASCII arrow reached the agent as mojibake.
@@ -262,7 +269,8 @@ export const daemonCmd: Cmd = async (a, o) => {
       next.split = {
         mode: (str(a, 'split-mode') ?? cur.mode) as SplitMode,
         apps: list(str(a, 'split-apps'), ';', cur.apps),
-        routes: list(str(a, 'split-routes'), ',', cur.routes),
+        // A single address is a range of one, as in the window; anything else is refused below with its own words.
+        routes: list(str(a, 'split-routes'), ',', cur.routes).map((r) => normalizeRoute(r) ?? r),
       };
     }
     // No readable service config: still refuse bad values first (exit 3), checked against a valid

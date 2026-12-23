@@ -74,8 +74,9 @@ export class ConfigError extends ShownError {
 
 // ─── TOML value rendering (only the shapes we write) ───
 function tomlString(s: string): string {
-  if (/['\n\r]/.test(s)) throw new ConfigError('A setting value contains a quote or newline: {value}.', { value: JSON.stringify(s) });
-  return `'${s}'`;
+  if (/["\n\r]/.test(s)) throw new ConfigError('A setting value contains a quote or newline: {value}.', { value: JSON.stringify(s) });
+  // An apostrophe (C:\\Users\\O'Brien) cannot stand in a '...' string: TOML's "..." string, with \\ doubled.
+  return s.includes("'") ? `"${s.replace(/\\/g, '\\\\')}"` : `'${s}'`;
 }
 
 function tomlValue(v: string | boolean | string[] | bigint): string {
@@ -121,6 +122,7 @@ export function patchToml(text: string, section: string, key: string, value: str
 }
 
 /** Read `key` from `[section]` — enough for strings, booleans, numbers and string arrays. */
+const unescapeToml = (s: string): string => s.replace(/\\\\/g, '\\');
 export function readToml(text: string, section: string, key: string): string | boolean | string[] | null {
   let current = '';
   for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
@@ -131,9 +133,9 @@ export function readToml(text: string, section: string, key: string): string | b
     if (!m || m[1] !== key) continue;
     const raw = m[2];
     if (raw === 'true' || raw === 'false') return raw === 'true';
-    if (raw.startsWith('[')) return [...raw.matchAll(/'([^']*)'|"([^"]*)"/g)].map((x) => x[1] ?? x[2]);
+    if (raw.startsWith('[')) return [...raw.matchAll(/'([^']*)'|"([^"]*)"/g)].map((x) => x[1] ?? unescapeToml(x[2]));
     const s = raw.match(/^'([^']*)'$|^"([^"]*)"$/);
-    if (s) return s[1] ?? s[2];
+    if (s) return s[1] ?? unescapeToml(s[2]);
     return raw;
   }
   return null;
@@ -221,7 +223,7 @@ export function validateSplit(s: SplitSettings, platform: string = hostPlatform(
   if (!Array.isArray(s.apps) || !Array.isArray(s.routes)) throw new ConfigError('Split apps and routes must be lists.');
   if (s.apps.length > 64 || s.routes.length > 256) throw new ConfigError('Too many split apps or routes (64 apps, 256 routes).');
   for (const a of s.apps) {
-    if (/['"\n\r]/.test(a)) throw new ConfigError('Split app path contains a quote or newline: {path}.', { path: JSON.stringify(a) });
+    if (/["\n\r]/.test(a)) throw new ConfigError('Split app path contains a quote or newline: {path}.', { path: JSON.stringify(a) });
     const windows = /^[A-Za-z]:[\\/]|^\\\\/.test(a);
     if (!windows && !a.startsWith('/')) throw new ConfigError('Split app must be a full path: {path}.', { path: a });
     if (windows && !/\.exe$/i.test(a)) throw new ConfigError('Split app must be an .exe file: {path}.', { path: a });
