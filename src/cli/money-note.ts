@@ -30,7 +30,7 @@ const NONE: readonly string[] = [
   // refused before paying (connection.ts reads the price and the open deposits first)
   'price-changed', 'deposit-unusable', 'deposits-unread',
   // agent-cmd's own checks and the shared service copy
-  'no-nodes', 'not-funded', 'no-subscription', 'service-down', 'service-not-ready',
+  'no-nodes', 'not-funded', 'no-subscription', 'provider-offline', 'service-down', 'service-not-ready',
   // L-RPC (the agent tools rc.8): the service's own preflight to its RPC failed ("waiting for network: preflight failed: rpc").
   'waiting-for-network',
   // TX-LAND (rc9-f2): the transaction expired and the chain never took it

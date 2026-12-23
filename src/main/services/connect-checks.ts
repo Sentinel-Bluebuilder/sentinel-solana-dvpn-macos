@@ -269,6 +269,13 @@ export async function heldTicket(subscription: string, node: string): Promise<st
   }
 }
 
+/** The servers this computer still has access to on a subscription: an unexpired ticket that no server refused. */
+export async function heldTicketNodes(subscription: string): Promise<string[]> {
+  const now = Math.floor(Date.now() / 1000);
+  return [...new Set((await daemon().listTickets())
+    .filter((x) => x.subscription === subscription && Number(x.expiresAt) > now + 60 && !reuseRefused(x.hash)).map((x) => x.node))];
+}
+
 export async function nodeHasRoom(address: string): Promise<boolean> {
   try {
     const n = await discoverNode(address);

@@ -16,6 +16,7 @@ import { refreshNodes, nodeViews } from '../main/services/nodes';
 import { connect, adoptRunningSession, sessionStateUnknown } from '../main/services/connection';
 import { readSettlements, runSettlement } from '../main/services/settlement';
 import { refreshSubscriptions, roster } from '../main/services/plans';
+import { heldTicketNodes } from '../main/services/connect-checks';
 import { daemonInfo, initDevice, deviceRecord } from '../main/daemon/manager';
 import { ksRemoteRiskFields } from './remote-session';
 import { readOtherWallet, switchNeeded, SWITCH_NEXT, switchAlsoNext, switchMessage } from './wallet-mismatch';
@@ -82,6 +83,20 @@ export function defaultsView(d: Defaults, settingBase: bigint | null, units: num
 
 function fail(message: string, code: string, next: string, alsoNext?: string): never {
   throw Object.assign(new Error(message), { code, action: next, ...(alsoNext ? { alsoNext } : {}) });
+}
+
+/** The servers a plan can use now. Live 51249178515: with the provider offline its list cannot be read, and a server whose
+ *  access is still held on this computer was refused too. Such a server needs nothing from the provider. */
+export async function planServers(sub: { provider: string; plan: string; subscription: string }, node: string | undefined,
+  read: { roster: typeof roster; held: typeof heldTicketNodes } = { roster, held: heldTicketNodes }): Promise<string[]> {
+  try {
+    return (await read.roster(sub.provider, sub.plan)).filter((r) => r.live).map((r) => r.node);
+  } catch (err) {
+    const held = await read.held(sub.subscription).catch((e: unknown) => { log.warn('stored plan access unreadable while the provider is offline', { err: (e as Error).message }); return [] as string[]; });
+    const usable = node ? held.filter((x) => x === node) : held;
+    if (usable.length) { log.info('the plan provider does not answer; using servers with stored access', { count: usable.length }); return usable; }
+    fail(`${(err as Error).message} Nothing was paid.`, 'provider-offline', `${CLI} agent up --yes again later with the same options, or without --plan`);
+  }
 }
 
 /** S5/E-71 (the agent tools rc.6): the engine's catch-all "Something went wrong. Retry." never reaches an agent as-is. The
@@ -465,7 +480,7 @@ const upOnce: Cmd = async (a, o) => {
     const sub = (await refreshSubscriptions()).find((x) => x.address === inp.plan && x.active);
     if (!sub) fail(`You do not hold an active subscription ${inp.plan}.`, 'no-subscription', `${CLI} plans list, then ${CLI} plans subscribe <plan> --yes`);
     subscription = { provider: sub!.provider, subscription: sub!.address };
-    only = (await roster(sub!.provider, sub!.plan)).filter((r) => r.live).map((r) => r.node);
+    only = await planServers({ provider: sub!.provider, plan: sub!.plan, subscription: sub!.address }, inp.node);
   }
   const [wallet] = await Promise.all([refreshWallet(), refreshNodes({ probe: true })]);
   // A switch never re-picks the live server (Q0559: re-picking the same server can fail late and lift the kill switch).

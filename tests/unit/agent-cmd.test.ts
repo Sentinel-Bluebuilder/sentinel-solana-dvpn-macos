@@ -42,6 +42,7 @@ vi.mock('../../src/cli/commands', () => ({
   disconnectCmd: async (_a: unknown, o: { print: (h: string, d?: unknown) => void }) => { st.calls.disconnect++; if (st.disconnectThrows) throw st.disconnectThrows; st.session = null; o.print('Disconnected.', { ok: true }); },
 }));
 vi.mock('../../src/cli/status-cmd', () => ({ within: <T>(p: Promise<T>) => p, STATUS_NET_BUDGET_MS: 2500, internetProbe: async () => st.internet, reconnectBlockedNext: () => rb.next, RECONNECT_BLOCKED_ALSO: 'then devnet-dvpn agent up --yes to reconnect, or devnet-dvpn agent down --yes to close the deposit' }));
+vi.mock('../../src/main/services/connect-checks', () => ({ heldTicketNodes: async () => [] }));
 vi.mock('../../src/main/app-state', () => ({ snapshot: () => ({ session: st.session, publicIp: st.publicIp, homeIp: st.homeIp, conn: rb.conn }) }));
 vi.mock('../../src/main/daemon/settings', () => ({ serviceUsesTun: () => st.tun }));
 vi.mock('../../src/main/home-ip', () => ({ loadHomeIp: () => undefined }));
@@ -1342,5 +1343,35 @@ describe('K2-T: no-nodes under a kill-switch block, and the price it names', () 
     const r = await run('agent up --max-price 0.01 --yes');
     expect(r.error?.message).toMatch(/cheapest matching node above your --max-price: 3 tDVPN\/GB/);
     expect(r.error?.action).toMatch(/--max-price 3 --yes$/);
+  });
+});
+
+// Live 51249178515: provider offline, a valid ticket for the named server held: "agent up --plan --node" was refused.
+describe('servers of a plan while its provider is offline', () => {
+  const sub = { provider: 'P', plan: 'PL', subscription: 'S' };
+  const offline = async (): Promise<never> => { throw new Error('This plan\'s provider is not answering right now.'); };
+  const up = async () => [{ node: 'A', live: true }, { node: 'B', live: false }] as never;
+  const load = async () => (await import('../../src/cli/agent-cmd')).planServers;
+
+  it('the provider answers: its live servers, stored access is not asked for', async () => {
+    const held = vi.fn(async () => ['X']);
+    expect(await (await load())(sub, undefined, { roster: up, held })).toEqual(['A']);
+    expect(held).not.toHaveBeenCalled();
+  });
+
+  it('offline with stored access: that server is used, with and without --node', async () => {
+    const held = async () => ['X', 'Y'];
+    expect(await (await load())(sub, 'X', { roster: offline, held })).toEqual(['X']);
+    expect(await (await load())(sub, undefined, { roster: offline, held })).toEqual(['X', 'Y']);
+  });
+
+  it('offline without access to the named server, or with the store unreadable: refused, and nothing was paid', async () => {
+    const { moneyOf } = await import('../../src/cli/money-note');
+    for (const held of [async () => ['Y'], async () => { throw new Error('service gone'); }]) {
+      const err = await (await load())(sub, 'X', { roster: offline, held }).catch((e: Error & { code: string }) => e) as Error & { code: string };
+      expect(err.code).toBe('provider-offline');
+      expect(err.message).toMatch(/Nothing was paid/);
+      expect(moneyOf(err.code)).toBe('none');
+    }
   });
 });
