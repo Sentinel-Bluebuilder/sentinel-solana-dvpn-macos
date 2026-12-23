@@ -105,11 +105,11 @@ describe('R2: cliErr + deviceNext (next on every answer)', () => {
   });
 });
 
-describe('R2 (S5): every coded failure links its CODES.md row', () => {
+describe('R2 (S5): every coded failure links its row in docs/AGENT-COMMANDS.md', () => {
   it('docUrl on a coded failure; none when the code is null', async () => {
     const { errorOutput } = await import('../../src/cli/error-out');
     const coded = JSON.parse(errorOutput(Object.assign(new Error('x'), { code: 'no-plan', action: 'devnet-dvpn plans list' }), true, 'plans').text);
-    expect(coded.docUrl).toBe('https://github.com/Sentinel-Bluebuilder/agentic-privacy-solana-devnet/blob/main/docs/CODES.md#code-no-plan');
+    expect(coded.docUrl).toBe('https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-macos/blob/main/docs/AGENT-COMMANDS.md#code-no-plan');
     expect(coded.next).toBe('devnet-dvpn plans list');
     const bare = JSON.parse(errorOutput(new Error('y'), true, 'plans').text);
     expect(bare.docUrl).toBeUndefined();

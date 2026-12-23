@@ -38,8 +38,8 @@ export function installNotReadyNext(hasDeviceKey: boolean): string {
     : `${CLI_NAME} daemon init --yes, then ${CLI_NAME} device setup --yes, then ${CLI_NAME} daemon install --yes`;
 }
 
-/** R2 (S5): the public row that explains a code (docs/CODES.md, one anchor per code, checked by check-glossary). */
-export const CODES_URL = 'https://github.com/Sentinel-Bluebuilder/agentic-privacy-solana-devnet/blob/main/docs/CODES.md';
+/** R2 (S5): the public row that explains a code (docs/AGENT-COMMANDS.md of this app, one anchor per code, checked by agent-commands-doc.test.ts). */
+export const CODES_URL = 'https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-macos/blob/main/docs/AGENT-COMMANDS.md';
 export function docUrlFor(code: string): string {
   return `${CODES_URL}#code-${code.toLowerCase().replace(/[^a-z0-9_-]+/g, '-')}`;
 }

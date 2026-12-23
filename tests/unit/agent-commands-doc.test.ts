@@ -3,6 +3,8 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as state from '../../src/core/session/state';
+import { docUrlFor } from '../../src/cli/cli-fail';
+import { MONEY_CODES } from '../../src/cli/money-note';
 
 // Ports (the Linux, macOS and Android apps) get CONNECT_CODES and the rpc-unavailable rewrite with a later sync: those checks skip until then.
 const CONNECT_CODES: readonly string[] | undefined = (state as { CONNECT_CODES?: readonly string[] }).CONNECT_CODES;
@@ -42,6 +44,15 @@ describe('docs/AGENT-COMMANDS.md', () => {
   });
   it('lists every code the error line can be rewritten to (daemonErrorCopy, rpc-unavailable)', () => {
     expect([...replaced, ...index].filter((c) => !documented(c))).toEqual([]);
+  });
+  // docUrl of a failure answer: the page of this app, at the row of the code.
+  const target = (code: string): boolean => doc.includes(`id="${docUrlFor(code).split('#')[1]}"`);
+  it('docUrl leads to this page, and every code has its place on it', () => {
+    expect(docUrlFor('usage')).toMatch(/\/docs\/AGENT-COMMANDS\.md#code-usage$/);
+    expect([...new Set([...raised, ...replaced, ...(CONNECT_CODES ?? []), ...MONEY_CODES])].filter((c) => !target(c))).toEqual([]);
+    const ids = all(doc, /id="(code-[^"]+)"/g);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(target('no-such-code-xyz')).toBe(false);
   });
   it('negative control: an unknown code is not found', () => {
     expect(documented('no-such-code-xyz')).toBe(false);

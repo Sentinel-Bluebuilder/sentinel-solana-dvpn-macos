@@ -46,7 +46,7 @@ describe('rc.8 (the agent tools T-A 14, T-C 18): usage errors with --json are on
     expect(o.stream).toBe('stdout');
     const j = JSON.parse(o.text);
     expect(j).toMatchObject({ ok: false, code: 'usage', error: '--units must be a whole number from 1 to 1000', usage: 'agent up [--units N]', next: 'devnet-dvpn help', action: 'devnet-dvpn help', money: 'Nothing was sent or signed.' });
-    expect(j.docUrl).toMatch(/CODES\.md#code-usage$/);
+    expect(j.docUrl).toMatch(/AGENT-COMMANDS\.md#code-usage$/);
     expect(o.text.endsWith('\n')).toBe(true);
     expect(o.text.split('\n').length).toBe(2);
   });
