@@ -6,7 +6,7 @@ import { tr } from './i18n';
 
 export const POLL_JOBS = {
   wallet: { label: () => tr('Wallet balances'), def: 60, min: 15, max: 3600 },
-  nodes: { label: () => tr('Node list'), def: 300, min: 60, max: 3600 },
+  nodes: { label: () => tr('Servers'), def: 300, min: 60, max: 3600 },
   plans: { label: () => tr('Plans'), def: 600, min: 60, max: 7200 },
   subscriptions: { label: () => tr('Subscriptions'), def: 600, min: 60, max: 7200 },
   settlements: { label: () => tr('Pending refunds'), def: 60, min: 15, max: 3600 },

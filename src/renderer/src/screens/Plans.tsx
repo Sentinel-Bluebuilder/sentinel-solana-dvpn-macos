@@ -5,7 +5,7 @@ import { call, useApp } from '../lib/store';
 import { ConfirmModal, CopyAddr, PageHeader, Section, Sheet, Skeleton, Flag } from '../components/ui';
 import { ProtocolList } from '../components/ProtocolMark';
 import { ConnectSheet } from '../components/ConnectSheet';
-import { tdvpn, formatTdvpn, formatTdvpnShort, short, formatCountdown, plural, formatPeriod as duration, planLength } from '../../../shared/format';
+import { tdvpn, formatBytes, formatTdvpn, formatTdvpnShort, short, formatCountdown, plural, formatPeriod as duration, planLength } from '../../../shared/format';
 import type { AppSnapshot, PlanRecord, NodeView, SubscriptionRecord } from '../../../shared/types';
 
 import type { RosterEntry } from '../../../core/plans/plans';
@@ -86,7 +86,7 @@ export function Plans({ snap }: { snap: AppSnapshot }) {
                   <div className="num shrink-0 whitespace-nowrap font-display text-value font-semibold leading-tight">{BigInt(p.price || '0') === 0n ? tr('Free') : <>{formatTdvpnShort(p.price)} <span className="text-meta font-normal text-fg-muted">tDVPN</span></>}</div>
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm" data-plan-facts>
-                  <span className="rounded-md border border-line bg-bg-input px-2 py-0.5 text-fg-dim">{p.dataCapGb ? `${p.dataCapGb} GB` : tr('Unlimited data')}</span>
+                  <span className="rounded-md border border-line bg-bg-input px-2 py-0.5 text-fg-dim">{p.dataCapGb ? (p.dataCapGb >= 1000 ? formatBytes(p.dataCapGb * 1e9) : `${p.dataCapGb} GB`) : tr('Unlimited data')}</span>
                   <span className="rounded-md border border-line bg-bg-input px-2 py-0.5 text-fg-dim">{p.maxConnections ? trPlural({ one: '{count} server', other: '{count} servers' }, p.maxConnections, { count: p.maxConnections }) : tr('Any number of servers')}</span>
                 </div>
                 <div className="mt-auto flex items-center justify-between gap-4 border-t border-line pt-3">

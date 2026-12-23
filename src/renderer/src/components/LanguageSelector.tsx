@@ -170,7 +170,7 @@ export function LanguageSelect({ value, onChange, look = 'row', languages, disab
         <LanguageFlag lang={shownLang} />
         {look === 'compact'
           ? <span className="shrink-0 text-meta font-semibold tracking-[0.08em]" data-lang-code>{shownLang.label}</span>
-          : <span className="min-w-0 flex-1 truncate text-meta text-fg-dim" lang={chosen?.code} dir="auto" data-lang-name>{chosen ? chosen.own : tr('System language')}</span>}
+          : <span className="min-w-0 flex-1 truncate text-meta text-fg-dim" lang={shownLang.code} dir="auto" data-lang-name>{shownLang.own}</span>}
         <Icon name="chevron-down" size={16} className={`shrink-0 text-fg-muted transition-transform duration-state ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 

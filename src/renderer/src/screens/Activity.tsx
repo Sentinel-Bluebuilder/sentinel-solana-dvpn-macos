@@ -139,8 +139,8 @@ export function Activity({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => v
                   {/* Country on top, the server's address under it (owner: the usual two-line server cell). */}
                   <td><div className="leading-snug" data-history-country>{h.country ? storedCountry(h.country) : '—'}</div><div className="text-meta text-fg-muted"><CopyAddr text={h.node} /></div></td>
                   <td>{h.service ? <ProtocolTag protocol={h.service} /> : '—'}</td>
-                  <td className="n">{formatBytes((BigInt(h.rxBytes || '0') + BigInt(h.txBytes || '0')).toString())}</td>
-                  <td className="n">{formatTdvpn(h.spent)}</td>
+                  <td className="n whitespace-nowrap">{formatBytes((BigInt(h.rxBytes || '0') + BigInt(h.txBytes || '0')).toString())}</td>
+                  <td className="n whitespace-nowrap">{formatTdvpn(h.spent)}</td>
                   <td className="text-meta text-fg-dim">{h.endedAt ? (h.closeReason ? closeReasonCopy(h.closeReason).message.replace(/\.$/, '') : tr('ended', undefined, 'session')) : tr('active', undefined, 'session')}</td>
                 </tr>
               ))}

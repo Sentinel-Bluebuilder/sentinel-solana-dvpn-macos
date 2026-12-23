@@ -48,17 +48,17 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | `nodes:recent` | readonly | ipc.ts:175 `recentNodes` | `nodes recent` | **no CLI test** | no button: loaded by a screen |
 | `node-test:plan` | readonly | ipc.ts:176 `planNodeTest` `protoList` `amount` | `test plan` | **no CLI test** | no button: loaded by a screen |
 | `node-test:history` | readonly | ipc.ts:177 `listRuns` `getRun` `nodeTestRunning` | `test history`, `test show` | **no CLI test** | NodeTest:306, NodeTest:314 |
-| `apps:list` | readonly | ipc.ts:126 `isArray` `listApps` `all` | `split apps` | **no CLI test** | SplitTunnel:210 |
+| `apps:list` | readonly | ipc.ts:126 `isArray` `listApps` `all` | `split apps` | **no CLI test** | SplitTunnel:214 |
 | `dns:probe` | readonly | ipc.ts:149 `isArray` `probeDns` `dnsProbeProblem` | `daemon dns-check` | **no CLI test** | no button: loaded by a screen |
 | `settle:list` | readonly | ipc.ts:138 `isWalletAddress` `tr` `readSettlements` | `settle list` | cli-settle-row.test.ts | Wallet:124, Wallet:169, Wallet:173 |
-| `apps:pick` | local | ipc.ts:208 `getFocusedWindow` `pick` `matches` | none: MISSING | — | SplitTunnel:237 |
+| `apps:pick` | local | ipc.ts:208 `getFocusedWindow` `pick` `matches` | none: MISSING | — | SplitTunnel:241 |
 | `settings:get` | local | ipc.ts:180 `getSettings` | `settings get` | **no CLI test** | no button: loaded by a screen |
 | `settings:set` | local | ipc.ts:181 `updateSettings` | `settings set` | **no CLI test** | components/PollSettings:36, components/PollSettings:43, components/SidebarFooter:78, components/SidebarFooter:81, Settings:177, Settings:183 +24 |
 | `settings:reset` | local | ipc.ts:182 `resetSettings` | `settings reset` | **no CLI test** | Settings:375 |
 | `nodes:favourite` | local | ipc.ts:183 `toggleFavourite` | `nodes fav` | **no CLI test** | Nodes:151 |
 | `history:export` | local | ipc.ts:184 `getFocusedWindow` `only` `uiSmokeEnv` | `history export` | **no CLI test** | Activity:126 |
-| `proxy:set` | local | ipc.ts:195 `clearSystemProxy` `snapshot` `tr` | `proxy on`, `proxy off` | **no CLI test** | Home:266, SplitTunnel:298 |
-| `proxy:browser` | local | ipc.ts:202 `snapshot` `tr` `endpoint` | `proxy browser` | **no CLI test** | SplitTunnel:301 |
+| `proxy:set` | local | ipc.ts:195 `clearSystemProxy` `snapshot` `tr` | `proxy on`, `proxy off` | **no CLI test** | Home:266, SplitTunnel:302 |
+| `proxy:browser` | local | ipc.ts:202 `snapshot` `tr` `endpoint` | `proxy browser` | **no CLI test** | SplitTunnel:305 |
 | `wallet:create` | local | ipc.ts:218 `createWallet` `refreshNow` | `wallet create` | agent-cmd.test.ts, state-matrix.test.ts | Onboarding:245 |
 | `wallet:import` | local | ipc.ts:219 `importWallet` `refreshNow` | `wallet import` | **no CLI test** | Onboarding:229 |
 | `wallet:import-file` | local | ipc.ts:221 `getFocusedWindow` `tr` `only` | `wallet import` | **no CLI test** | Onboarding:253 |
@@ -350,20 +350,20 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | screens/Settings.tsx:366 | button onClick | Restore default settings | `data-settings-reset` | local |
 | screens/Settings.tsx:375 | ConfirmModal onConfirm | (no label) |  | `settings:reset` |
 | screens/Settings.tsx:376 | ConfirmModal onClose | (no label) |  | local |
-| screens/SplitTunnel.tsx:195 | RadioCards onChange | data-split-mode | `data-split-mode` | local |
-| screens/SplitTunnel.tsx:209 | input onChange | (no label) |  | local |
-| screens/SplitTunnel.tsx:210 | button onClick | Refresh |  | `apps:list` |
-| screens/SplitTunnel.tsx:221 | input onChange | (no label) |  | local |
-| screens/SplitTunnel.tsx:237 | button onClick | Browse for an app… |  | `apps:pick` |
-| screens/SplitTunnel.tsx:251 | form onSubmit | } /> Add |  | local |
-| screens/SplitTunnel.tsx:252 | input onChange | 192.168.0.0/16 |  | local |
-| screens/SplitTunnel.tsx:259 | button onClick | × |  | local |
-| screens/SplitTunnel.tsx:280 | Switch onChange | data-whole-device | `data-whole-device` | local |
-| screens/SplitTunnel.tsx:292 | Switch onChange | data-proxy-on-connect | `data-proxy-on-connect` | `settings:set` |
-| screens/SplitTunnel.tsx:298 | Switch onChange | (no label) |  | `proxy:set` |
-| screens/SplitTunnel.tsx:301 | button onClick | Open browser through VPN |  | `proxy:browser` |
-| screens/SplitTunnel.tsx:338 | ApplyBar onApply | data-split-apply | `data-split-apply` | local |
-| screens/SplitTunnel.tsx:338 | ApplyBar onDiscard | data-split-apply | `data-split-apply` | local |
+| screens/SplitTunnel.tsx:199 | RadioCards onChange | data-split-mode | `data-split-mode` | local |
+| screens/SplitTunnel.tsx:213 | input onChange | (no label) |  | local |
+| screens/SplitTunnel.tsx:214 | button onClick | Refresh |  | `apps:list` |
+| screens/SplitTunnel.tsx:225 | input onChange | (no label) |  | local |
+| screens/SplitTunnel.tsx:241 | button onClick | Browse for an app… |  | `apps:pick` |
+| screens/SplitTunnel.tsx:255 | form onSubmit | } /> Add |  | local |
+| screens/SplitTunnel.tsx:256 | input onChange | 192.168.0.0/16 |  | local |
+| screens/SplitTunnel.tsx:263 | button onClick | × |  | local |
+| screens/SplitTunnel.tsx:284 | Switch onChange | data-whole-device | `data-whole-device` | local |
+| screens/SplitTunnel.tsx:296 | Switch onChange | data-proxy-on-connect | `data-proxy-on-connect` | `settings:set` |
+| screens/SplitTunnel.tsx:302 | Switch onChange | (no label) |  | `proxy:set` |
+| screens/SplitTunnel.tsx:305 | button onClick | Open browser through VPN |  | `proxy:browser` |
+| screens/SplitTunnel.tsx:342 | ApplyBar onApply | data-split-apply | `data-split-apply` | local |
+| screens/SplitTunnel.tsx:342 | ApplyBar onDiscard | data-split-apply | `data-split-apply` | local |
 | screens/Wallet.tsx:56 | button onClick | Claim refunds | `data-claim-refunds` | local |
 | screens/Wallet.tsx:69 | button onClick | Devnet SOL faucet |  | `app:open-external` |
 | screens/Wallet.tsx:76 | input onChange | (no label) |  | local |

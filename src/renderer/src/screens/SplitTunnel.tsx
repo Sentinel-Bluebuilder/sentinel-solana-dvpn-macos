@@ -87,7 +87,9 @@ function DesktopSplitTunnel({ snap }: { snap: AppSnapshot }) {
   const saved: SplitSettings = daemon?.settings.split ?? OFF;
   const setSplit = (next: Partial<SplitSettings>): void => setDraft({ ...draft, split: { ...split, ...next } });
 
+  const [loadingApps, setLoadingApps] = useState(false);
   const loadApps = async (): Promise<void> => {
+    setLoadingApps(true);
     try {
       const v = await call<{ supported: boolean; apps: PickerApp[]; error: string | null }>(window.api.IPC.APPS_LIST, { chosen: split.apps });
       setApps(v.apps);
@@ -96,6 +98,8 @@ function DesktopSplitTunnel({ snap }: { snap: AppSnapshot }) {
       console.warn('app list failed', err);
       setApps([]);
       setAppsError(tr('The app list could not be read. You can still browse for an app.'));
+    } finally {
+      setLoadingApps(false);
     }
   };
   // A kept list is shown at once and refreshed in place.
@@ -207,7 +211,7 @@ function DesktopSplitTunnel({ snap }: { snap: AppSnapshot }) {
           <div className="card mb-2 overflow-hidden p-0">
             <div className="flex items-center gap-2 border-b border-line p-3">
               <input className="input flex-1" placeholder={tr('Search apps')} aria-label={tr('Search apps')} value={q} onChange={(e) => setQ(e.target.value)} />
-              <button className="btn-ghost" onClick={() => void loadApps()}>{tr('Refresh')}</button>
+              <button className="btn-ghost" disabled={loadingApps} onClick={() => void loadApps()}>{tr('Refresh')}</button>
             </div>
             <div className="h-80 overflow-y-auto" data-app-list>
               {apps === null ? <AppRowsLoading /> : shown.length === 0 ? <p className="empty-line">{q ? tr('No app matches.') : tr('No apps found.')}</p> : shown.map((a) => {

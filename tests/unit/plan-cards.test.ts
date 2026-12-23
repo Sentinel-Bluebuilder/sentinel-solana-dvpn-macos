@@ -19,7 +19,7 @@ describe('plan card', () => {
   it('original layout: length + price on top, data and servers line, provider and Subscribe at the foot', () => {
     expect(s).toContain('data-plan-card={p.address}');
     expect(s).toContain("=== 0n ? tr('Free') : <>{formatTdvpnShort(p.price)}");
-    expect(s).toContain("{p.dataCapGb ? `${p.dataCapGb} GB` : tr('Unlimited data')}");
+    expect(s).toContain("{p.dataCapGb ? (p.dataCapGb >= 1000 ? formatBytes(p.dataCapGb * 1e9) : `${p.dataCapGb} GB`) : tr('Unlimited data')}");
     expect(s).toContain("{p.maxConnections ? trPlural({ one: '{count} server', other: '{count} servers' }, p.maxConnections, { count: p.maxConnections }) : tr('Any number of servers')}");
     expect(s).toContain('border-t border-line pt-3');
     expect(s).toContain('<button className="btn-primary btn-sm shrink-0" disabled={!p.providerListed} onClick={() => setConfirm(p)}>{tr(\'Subscribe\')}</button>');
