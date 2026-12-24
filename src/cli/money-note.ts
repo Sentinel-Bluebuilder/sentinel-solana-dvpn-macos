@@ -41,6 +41,9 @@ const NONE: readonly string[] = [
   'approval-revoked', // the open itself was refused, as not-enough-tdvpn
   // TX-LAND (rc9-f2): the transaction expired and the chain never took it
   'tx-not-landed',
+  // refused by a check before anything is signed: a deposit or plan that cannot be used, a test run that cannot start, the service itself
+  'wallet-is-device', 'bad-device', 'own-device', 'provider-inactive', 'not-found', 'not-owner', 'not-open', 'nothing', 'vpn-active',
+  'other-wallet', 'nothing-to-resume', 'no-limit', 'over-limit', 'invalid-daemon-setting', 'service-install-failed', 'service-start-failed', 'daemon-link', 'daemon-starting', 'not-an-app', 'not-splittable',
 ];
 
 const OPEN: readonly string[] = [
@@ -54,9 +57,10 @@ const OPEN: readonly string[] = [
   'channel_node_reopened', 'terms_rejected', 'rate_limited', 'voucher_signature_invalid', 'mode_not_voucher', 'mode_not_stream',
   // leaving, and the two answers of this CLI after a deposit
   'stop-failed', 'dns-revert-failed', 'tunnel-left', 'node-refused', 'server-stopped', 'no-answer',
+  'run-error', // a test run stopped in the middle: a deposit of it may be open
 ];
 
-const UNCLEAR: readonly string[] = ['unknown', 'connect-failed', 'payment-unknown', 'rpc-busy', 'rpc-timeout', 'rpc-network', 'rpc-unavailable', 'rpc-ws', 'tx-unknown']; // rpc-timeout, rpc-network: any call, also the one that sends the payment; tx-unknown: TX-LAND rc9-f2
+const UNCLEAR: readonly string[] = ['unknown', 'connect-failed', 'payment-unknown', 'rpc-busy', 'rpc-timeout', 'rpc-network', 'rpc-unavailable', 'rpc-ws', 'tx-unknown', 'revoke-failed', 'subscribe-failed', 'close-sub-failed', 'fund-failed', 'withdraw-failed']; // rpc-timeout, rpc-network: any call, also the one that sends the payment; tx-unknown: TX-LAND rc9-f2
 
 const REFUND: readonly string[] = ['settle-failed', 'refund-waiting', 'deposit-refused', 'daemon-gone']; // daemon-gone: the service stopped mid-refund (the testing team #3, rc.6)
 

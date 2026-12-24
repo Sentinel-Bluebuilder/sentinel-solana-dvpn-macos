@@ -54,6 +54,16 @@ describe('docs/AGENT-COMMANDS.md', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(target('no-such-code-xyz')).toBe(false);
   });
+  // Every code a command can answer, read from the source. src/main/ipc.ts answers the window only; codes of Node itself (ENOTFOUND) are capitals.
+  const sources = (dir: string): string[] => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(`${dir}/${e.name}`)
+    : /\.ts$/.test(e.name) && `${dir}/${e.name}` !== 'src/main/ipc.ts' ? [`${dir}/${e.name}`] : []));
+  it('every code in the source has its place on the page', () => {
+    const src = ['src/cli', 'src/core', 'src/main'].flatMap(sources).map(read).join('\n');
+    const codes = [...new Set([...all(src, /\bcliErr\('([a-z][a-z_-]+)'/g), ...all(src, /\bcode: '([a-z][a-z_-]+)'/g)])];
+    expect(codes.length).toBeGreaterThan(80);
+    expect(codes).toEqual(expect.arrayContaining(['invalid-address', 'withdraw-failed', 'vpn-active'])); // the scan finds them
+    expect(codes.filter((c) => !target(c))).toEqual([]);
+  });
   it('negative control: an unknown code is not found', () => {
     expect(documented('no-such-code-xyz')).toBe(false);
   });
