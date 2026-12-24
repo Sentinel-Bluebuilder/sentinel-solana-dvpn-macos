@@ -73,8 +73,10 @@ export function runningTunnelServices(): Promise<string[]> {
 }
 
 /** Remove our leftover tunnels, kill switch anchor, DNS change and orphaned protocol processes (one administrator prompt). Call only with no live session. */
-export async function removeTunnelServices(): Promise<{ ok: boolean; detail: string }> {
-  const r = await runElevated(scriptPath('remove-tunnels.sh'), { BinRoot: path.dirname(binPath('x')) }, 120_000);
+export async function removeTunnelServices(opts: { serviceDown?: boolean } = {}): Promise<{ ok: boolean; detail: string }> {
+  // serviceDown: the service does not answer, so the step also stops it, lets its own program release the kill switch, and starts it again.
+  const down: Record<string, string> = opts.serviceDown ? { ServiceDown: '1' } : {};
+  const r = await runElevated(scriptPath('remove-tunnels.sh'), { BinRoot: path.dirname(binPath('x')), ...down }, 120_000);
   log.info('leftover tunnels', { status: r.status, detail: r.detail });
   return { ok: r.status === 'ok', detail: r.detail };
 }

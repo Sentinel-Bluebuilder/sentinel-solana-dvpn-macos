@@ -10,6 +10,8 @@ const st = vi.hoisted(() => ({
   reachable: [] as boolean[],
   starts: 0,
   waits: [] as number[], // how long each wait for the service may take
+  detail: 'removed: kill switch (pf anchor sentinel-dvpn-c0), pf anchor attach line', // what the root step answers
+  sweepOpts: [] as unknown[],
   sweeps: 0, // RC9 PF-DEAD: root sweeps run while the daemon is down
   stops: 0, // RC9 PF-DEAD-2: StopSession calls (the release of a kill switch the respawned daemon re-applied)
   state: { session: null as unknown, conn: { phase: 'idle' } as Record<string, unknown>, lastConnectError: null as unknown },
@@ -40,7 +42,7 @@ vi.mock('../../src/main/logger', () => ({ log: { warn: vi.fn(), info: vi.fn(), e
 vi.mock('../../src/main/services/history', () => ({ recordStart: vi.fn(), recordEnd: vi.fn() }));
 vi.mock('../../src/main/services/settlement', () => ({ claimForReuse: () => true, settleChannelSoon: vi.fn(), settlesOnEnd: (r: string) => !/switching servers/i.test(r) }));
 vi.mock('../../src/main/system/proxy', () => ({ setSystemProxy: vi.fn(), clearSystemProxy: async () => undefined }));
-vi.mock('../../src/main/system/tunnels', () => ({ restoreNetworkSweep: () => false, openvpnRunning: async () => false, leftoverTunnels: async () => [], rivalVpns: async () => [], removeTunnelServices: async () => { st.sweeps += 1; return { ok: true, detail: 'removed: kill switch (pf anchor sentinel-dvpn-c0), pf anchor attach line' }; } }));
+vi.mock('../../src/main/system/tunnels', () => ({ restoreNetworkSweep: () => false, openvpnRunning: async () => false, leftoverTunnels: async () => [], rivalVpns: async () => [], removeTunnelServices: async (o?: unknown) => { st.sweeps += 1; st.sweepOpts.push(o); return { ok: true, detail: st.detail }; } }));
 vi.mock('../../src/main/system/dns-check', () => ({ dnsReallyLeftOver: async () => false, flushDnsCache: vi.fn() }));
 vi.mock('../../src/core/chain/rpc', () => ({ getRpcUrls: () => [], resetRpcTransport: vi.fn(), onRpcRetry: () => () => undefined }));
 vi.mock('../../src/main/daemon/settings', () => ({ getDaemonSettings: () => ({ settings: { killSwitch: 'off', dnsServers: [] } }), serviceUsesTun: () => false, splitForSession: vi.fn() }));
@@ -132,5 +134,25 @@ describe('restore network: no right to kickstart, but the service manager restar
     const r = await restoreNetwork();
     expect(r.code).toBe('daemon-unavailable');
     expect(st.starts).toBe(1);
+  });
+});
+
+describe('restore network: the service does not answer, so its own program releases the kill switch', () => {
+  it('the root step is told that the service is down', async () => {
+    st.svc = 'no-service'; st.sweepOpts = [];
+    await restoreNetwork();
+    expect(st.sweepOpts).toEqual([{ serviceDown: true }]);
+  });
+  it('a release that did not finish is shown with its own words; a clean one adds nothing', async () => {
+    st.svc = 'no-service';
+    const clean = await restoreNetwork();
+    expect(clean.error).not.toContain('(');
+    const kept = st.detail;
+    st.detail = 'none left; kill switch release failed: the DNS servers could not be put back';
+    try {
+      const r = await restoreNetwork();
+      expect(r.code).toBe('daemon-unavailable');
+      expect(r.error).toBe(`${clean.error} (the DNS servers could not be put back)`);
+    } finally { st.detail = kept; }
   });
 });

@@ -7,7 +7,7 @@
 #     instance for every protocol
 #   - hysteria2 / v2ray / xray run from our folders; openvpn run with the daemon's config
 #   - DNS servers the daemon set through networksetup, put back from the daemon's own backup file
-# Args: [--BinRoot <app bin dir>] [--DaemonHome] --Result
+# Args: [--BinRoot <app bin dir>] [--DaemonHome] [--ServiceDown 1] --Result
 set -uo pipefail
 source "$(cd -P "$(dirname "$0")" && pwd -P)/_lib.sh"
 parse_args "$@"
@@ -21,6 +21,20 @@ ours_exe() { # path → true when it is one of our binaries
   esac
   [ -n "$BIN_ROOT" ] && [[ "$1" == "$BIN_ROOT"/* ]]
 }
+
+# --ServiceDown 1: the VPN service does not answer. A version of it that knows "kill-switch release" lifts the block by
+# itself, but only while the service is stopped. An older version is left as it is. The service starts again at the end.
+DVPND="$LIB/sentinel-dvpnd"
+ks_note=''
+# An unknown subcommand can print the help of its parent and end with 0: only the command's own usage line counts.
+knows_release() { local h; h="$("$DVPND" kill-switch release --help 2>&1)" && grep -qE '^[[:space:]]*sentinel-dvpnd kill-switch release( |$)' <<< "$h"; }
+if [ "${ARG_ServiceDown:-}" = 1 ] && [ -x "$DVPND" ] && knows_release; then
+  trap 'svc_start >/dev/null 2>&1' EXIT
+  svc_stop
+  # macOS has no timeout(1): perl's alarm ends a release that hangs
+  ks_out="$(/usr/bin/perl -e 'alarm shift; exec @ARGV' 20 "$DVPND" kill-switch release --instance c0 2>&1)" || ks_note="; kill switch release failed: $(printf '%s' "$ks_out" | tr -s '[:space:]' ' ')"
+  [ -n "$ks_note" ] || grep -qx 'kill switch released' <<< "$ks_out" || ks_note='; kill switch release failed: it was not confirmed'
+fi
 
 # processes first: a live protocol process keeps its utun and routes
 for pid in $(pgrep -x 'hysteria2|v2ray|xray' 2>/dev/null); do
@@ -83,7 +97,7 @@ pf_has_our_attach && left+=('pf anchor attach line')
 for rd in /var/run/wireguard /var/run/amneziawg; do
   for n in dvpn-c0; do [ -f "$rd/$n.name" ] && left+=("$n"); done
 done
-if [ ${#left[@]} -gt 0 ]; then die "still present: ${left[*]}"; fi
+if [ ${#left[@]} -gt 0 ]; then die "still present: ${left[*]}$ks_note"; fi
 dns_note=''
 [ ${#dns_failed[@]} -gt 0 ] && dns_note="; dns not restored on: $(IFS=','; echo "${dns_failed[*]}" | sed 's/,/, /g') (backup kept)"
-if [ ${#removed[@]} -gt 0 ]; then write_result ok "removed: $(IFS=','; echo "${removed[*]}" | sed 's/,/, /g')$dns_note"; else write_result ok "none left$dns_note"; fi
+if [ ${#removed[@]} -gt 0 ]; then write_result ok "removed: $(IFS=','; echo "${removed[*]}" | sed 's/,/, /g')$dns_note$ks_note"; else write_result ok "none left$dns_note$ks_note"; fi

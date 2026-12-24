@@ -1837,13 +1837,16 @@ async function removeOrphanTunnels(sweep = false): Promise<string | null> {
 }
 
 /** RC9 PF-DEAD: the root clean-up (tunnels, kill-switch firewall table, DNS) with the daemon not answering. Never throws. */
-async function sweepAfterDeadDaemon(): Promise<void> {
+/** Returns what the service's own program said when it could not release the kill switch completely; otherwise null. */
+async function sweepAfterDeadDaemon(): Promise<string | null> {
   try {
-    const r = await removeTunnelServices();
+    const r = await removeTunnelServices({ serviceDown: true });
     if (r?.ok) log.info('restore network: root sweep with the daemon down', { detail: r.detail });
     else log.warn('restore network: root sweep with the daemon down did not finish', { detail: r?.detail ?? 'no result' });
+    return /kill switch release failed: (.+)$/s.exec(r?.detail ?? '')?.[1]?.trim().slice(0, 300) ?? null;
   } catch (err) {
     log.warn('restore network: root sweep with the daemon down failed', { err: (err as Error).message });
+    return null;
   }
 }
 
@@ -1883,7 +1886,7 @@ export async function restoreNetwork(retried = false): Promise<Result> {
     // RC9 PF-DEAD (the macOS app live run 44808199308, pf_restore): after kill -9 of the daemon no leftover LINK showed, so
     // removeOrphanTunnels() returned before the root step and the kill switch's firewall table (pf anchor + its
     // attach line) kept blocking everything. A dead daemon always gets the root sweep; it is idempotent.
-    await sweepAfterDeadDaemon();
+    const notReleased = await sweepAfterDeadDaemon();
     // A stopped service is started without elevation (old installs: 'no-right'); once it
     // answers, one more pass releases its kill switch. Same as linux-app 19bff7a7 (C18).
     // RC9 PF-DEAD: a killed daemon is restarted by launchd/systemd itself ('running'): wait for it and run once more too.
@@ -1899,7 +1902,8 @@ export async function restoreNetwork(retried = false): Promise<Result> {
       const maxMs = svc === 'started' ? 3 * SERVICE_WAIT_MS : SERVICE_WAIT_MS;
       if (comesBack && (await whileWatched(() => waitForDaemon(maxMs, daemonInfo))).reachable) return restoreNetwork(true);
     }
-    return { ok: false, error: tr('The VPN service is not answering. {osWord}, then press Restore network again.', { osWord: osWord('restartService', process.platform) }), code: 'daemon-unavailable' };
+    const down = tr('The VPN service is not answering. {osWord}, then press Restore network again.', { osWord: osWord('restartService', process.platform) });
+    return { ok: false, error: notReleased ? `${down} (${notReleased})` : down, code: 'daemon-unavailable' };
   }
 }
 
