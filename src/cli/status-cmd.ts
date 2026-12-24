@@ -2,6 +2,7 @@
 // Split from commands.ts (500-line rule). Same snapshot the app shows; a live session is
 // titled by core/session/coverage, measured here because the CLI runs no scheduler.
 import type { Cmd } from './commands';
+import { notKnownList } from './status-budget';
 import { log } from '../main/logger';
 import { runJobNow } from '../main/scheduler';
 import { patch, snapshot } from '../main/app-state';
@@ -85,6 +86,7 @@ export const statusCmd: Cmd = async (_a, o) => {
   const deadline = Date.now() + STATUS_NET_BUDGET_MS;
   const left = (): number => remainingMs(deadline);
   let adoptDone = false;
+  let ipDone = false;
   // The wallet read needs no session: it starts with the session read, under the same deadline.
   const walletRead = within(refreshWallet(), STATUS_NET_BUDGET_MS, 'the wallet read');
   await within(adoptRunningSession({ watch: false }).then(() => { adoptDone = true; }), STATUS_NET_BUDGET_MS, 'reading the daemon session');
@@ -94,6 +96,7 @@ export const statusCmd: Cmd = async (_a, o) => {
     patch({ proxyActive: systemProxyActive() });
     const r = await runJobNow('ip');
     if (r.error) log.warn('status: ip check failed', { err: r.error });
+    ipDone = true;
   };
   // Q0366 pass 2 (FLX2 fedora): with no session and the kill switch blocking, status took 5-8 s:
   // the wallet read, then the leftover check, then the internet probe, one after another. Once the
@@ -118,7 +121,7 @@ export const statusCmd: Cmd = async (_a, o) => {
   const lines = [
     `Wallet   ${s.owner ?? 'none'}${w ? `  ${sol(w.ownerLamports)} SOL  ${tdvpn(w.ownerTdvpn)} tDVPN  refundable ${tdvpn(w.userBalance)}` : s.owner ? '  balances unknown (the network could not be reached)' : ''}`,
     `Device   ${d.device ?? 'not set up'}${w?.grant ? `  allowance ${tdvpn(w.grant.allowance)} tDVPN  ${sol(w.deviceLamports)} SOL` : d.device ? (w ? '  no spending permission' : '  spending limit unknown (the network could not be reached)') : ''}`,
-    `Daemon   ${d.reachable ? `running ${d.version}${d.networkOk === false ? '  WRONG NETWORK' : ''}` : `not reachable (${d.error ?? d.bridge})`}`,
+    `Daemon   ${d.reachable ? `running ${d.version}${d.networkOk === false ? '  WRONG NETWORK' : ''}` : d.late ? 'no answer yet (it may be reconnecting)' : `not reachable (${d.error ?? d.bridge})`}`,
     `Session  ${s.session ? `${s.conn.title}  node ${short(s.session.node)}  ${s.session.service}  ${pay}  down ${formatBytes(s.session.rxBytes)}  up ${formatBytes(s.session.txBytes)}  spent ${tdvpn(s.session.spent)} tDVPN` : unknown ? 'unknown: the VPN service is running but did not answer (it may be reconnecting)' : s.conn.title}`,
   ];
   if (ipLine) lines.push(ipLine);
@@ -156,7 +159,9 @@ export const statusCmd: Cmd = async (_a, o) => {
   // E-41 (C): a reconnect that holds the internet names the way out, in text and --json.
   const reconnectNext = reconnectBlockedNext(snapshot().conn);
   if (reconnectNext) lines.push(`Next     ${reconnectNext}`, `Also     ${RECONNECT_BLOCKED_ALSO}`);
-  o.print(lines.join('\n'), { ...(reconnectNext ? { next: reconnectNext, alsoNext: RECONNECT_BLOCKED_ALSO } : {}), owner: s.owner, wallet: w, daemon: d, conn: snapshot().conn, session: s.session, payment: pay || null, coverage: s.coverage, publicIp: s.publicIp, homeIp: s.homeIp, leftover, internet });
+  const notKnown = notKnownList({ service: d.late === true, session: unknown, balances: !!s.owner && !w, exitAddress: !!live && !ipDone });
+  if (notKnown.length) lines.push(`Not read ${notKnown.join(', ')}: no answer in time. Ask again in a moment.`);
+  o.print(lines.join('\n'), { ...(notKnown.length ? { notKnown } : {}), ...(reconnectNext ? { next: reconnectNext, alsoNext: RECONNECT_BLOCKED_ALSO } : {}), owner: s.owner, wallet: w, daemon: d, conn: snapshot().conn, session: s.session, payment: pay || null, coverage: s.coverage, publicIp: s.publicIp, homeIp: s.homeIp, leftover, internet });
 };
 
 /** E-41 (C, Linux rc.3): reconnecting under the kill switch said "internet blocked" with no way out. */

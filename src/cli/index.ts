@@ -12,6 +12,7 @@ import { cliKeyStore } from './keystore';
 import { initRuntime, defaultDataDir } from '../main/runtime';
 import { startDaemonLink, stopDaemonLink, daemonReady } from '../main/daemon/manager';
 import { redactUrls, log } from '../main/logger';
+import { STATUS_READY_MS } from './status-budget';
 import '../main/ks-title-wire';
 import { consoleText } from './console-text';
 import { errorOutput, usageOutput } from './error-out';
@@ -106,7 +107,9 @@ async function main(): Promise<number> {
     if (cmd.needsDaemon) {
       startDaemonLink();
       linked = true;
-      await daemonReady();
+      // A status is a quick look: during a cut the service can take over 10 s for its first answer (12.4 s in all).
+      const quickLook = name === 'status' || (name === 'agent' && (args._[1] ?? 'status') === 'status');
+      await daemonReady(quickLook ? STATUS_READY_MS : undefined);
     }
     await cmd.run(args, out);
     return 0;

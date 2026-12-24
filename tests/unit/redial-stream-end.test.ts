@@ -101,3 +101,24 @@ describe('the warning of the service is on the shown session', () => {
     expect(shown()).toBe('');
   });
 });
+
+describe('a cut reads Reconnecting, never Disconnecting', () => {
+  beforeEach(() => { st.session = null; st.phase = 'idle'; st.watchers = []; });
+
+  it('"closing" right after "reconnecting" is the teardown before the next try', async () => {
+    st.list = [row('active', 'connection lost; reconnecting')];
+    await adoptRunningSession();
+    st.watchers.at(-1)!(row('active', 'connection lost; reconnecting'));
+    st.watchers.at(-1)!(row('closing'));
+    expect(st.phase).toBe('reconnecting');
+    st.watchers.at(-1)!(row('active'));
+    expect(st.phase).toBe('connected');
+  });
+  it('control: "closing" with no reconnect before it is a disconnect', async () => {
+    st.list = [row('active')];
+    await adoptRunningSession();
+    st.watchers.at(-1)!(row('active'));
+    st.watchers.at(-1)!(row('closing'));
+    expect(st.phase).toBe('disconnecting');
+  });
+});

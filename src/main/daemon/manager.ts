@@ -121,7 +121,7 @@ const emit = (): void => { for (const l of listeners) l(); };
 
 export function daemonInfo(): DaemonInfo {
   const d = readJson<DeviceRecord | null>(DEVICE_FILE, null);
-  return { ...info, home: d?.home ?? null, device: d?.device ?? null, service: serviceNow() };
+  return { ...info, ...(firstLate && resolveFirst && !info.reachable ? { late: true } : {}), home: d?.home ?? null, device: d?.device ?? null, service: serviceNow() };
 }
 
 // ─── Service state (the Windows app 490af3e / baff369, UI pass rows 119-142) ───
@@ -286,7 +286,14 @@ export function socketProbe(sock: string, stat: (p: string) => unknown = fs.stat
 /** Resolves once the first attach attempt finished (success or not). */
 let firstAttach: Promise<void> = Promise.resolve();
 let resolveFirst: (() => void) | null = null;
-export const daemonReady = (timeoutMs = 10_000): Promise<void> => Promise.race([firstAttach, new Promise<void>((r) => setTimeout(r, timeoutMs).unref())]);
+export async function daemonReady(timeoutMs = 10_000): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<boolean>((r) => { timer = setTimeout(() => r(true), timeoutMs); });
+  firstLate = await Promise.race([firstAttach.then(() => false), late]);
+  clearTimeout(timer);
+}
+/** A caller stopped waiting for the first answer. Until it comes (resolveFirst), nobody knows whether a session runs. */
+let firstLate = false;
 
 const settleFirst = (): void => { if (resolveFirst) { resolveFirst(); resolveFirst = null; } };
 

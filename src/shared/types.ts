@@ -62,6 +62,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 export interface DaemonInfo {
   reachable: boolean;
+  /** Its first answer has not come in the time the caller gave it: neither running nor stopped is known. */
+  late?: boolean;
   bridge: 'running' | 'stopped' | 'missing' | 'error';
   version: string | null;
   /** What dvpnd says it can do (core/session/protocol-choice.ts). Absent = an older dvpnd. */

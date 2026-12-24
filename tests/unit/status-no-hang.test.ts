@@ -117,3 +117,17 @@ describe('status during a dead network (Q0372)', () => {
     expect(await slow).toBeUndefined();
   });
 });
+
+describe('status says what it does not know yet', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  it('nothing answers: every unread part is named, in the text and in --json', async () => {
+    st.state.session = null; st.adoptHangs = true; st.unknown = false;
+    let text = ''; let data: { notKnown?: string[] } = {};
+    const done = statusCmd({ _: [], flags: {} } as never, { print: (t: string, d: { notKnown?: string[] }) => { text = t; data = d; } } as never);
+    await vi.advanceTimersByTimeAsync(STATUS_NET_BUDGET_MS * 3 + 50);
+    await done;
+    expect(data.notKnown).toEqual(['whether a session runs', 'the balances']);
+    expect(text).toMatch(/^Not read whether a session runs, the balances: no answer in time/m);
+  });
+});

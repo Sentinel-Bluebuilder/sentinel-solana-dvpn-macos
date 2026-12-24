@@ -8,6 +8,7 @@
 import { str, whole, flag, UsageError, type Args, requireValues } from './args';
 import { confirm, disconnectCmd, type Cmd } from './commands';
 import { within, internetProbe, STATUS_NET_BUDGET_MS, reconnectBlockedNext, RECONNECT_BLOCKED_ALSO } from './status-cmd';
+import { notKnownList, statusLeft } from './status-budget';
 import { cliActionHint, isLimitShort } from './action-hint';
 import { snapshot } from '../main/app-state';
 import { runJobNow } from '../main/scheduler';
@@ -429,8 +430,8 @@ function homeIp(): string | null {
   return snapshot().homeIp;
 }
 
-async function exitIp(sid: string): Promise<{ ip: string; directIp?: string | null; viaProxy?: boolean } | null> {
-  await within(runJobNow('ip'), IP_WAIT_MS, 'the exit IP check');
+async function exitIp(sid: string, waitMs = IP_WAIT_MS): Promise<{ ip: string; directIp?: string | null; viaProxy?: boolean } | null> {
+  await within(runJobNow('ip'), waitMs, 'the exit IP check');
   const p = snapshot().publicIp;
   return p && p.sid === sid ? p : null;
 }
@@ -938,6 +939,7 @@ function endedByServer(now = Date.now()): { node: string; endedAt: number; reaso
 }
 
 const status: Cmd = async (a, o) => {
+  let sessionRead = false;
   const owner = ownerAddress();
   // M-S (the agent tools rc.8, macOS kit): a key file others can read was named only by `agent up`; status read exit 0 with the
   // normal next. It stays a read (ok:true), names the problem and sends the agent to the chmod line first.
@@ -945,21 +947,25 @@ const status: Cmd = async (a, o) => {
   const [wallet, deposits, , clockRead] = await Promise.all([
     owner ? within(refreshWallet(), STATUS_NET_BUDGET_MS, 'the wallet read') : Promise.resolve(null),
     owner ? readDeposits() : Promise.resolve(null),
-    within(adoptRunningSession({ watch: false }), STATUS_NET_BUDGET_MS, 'reading the daemon session'),
+    within(adoptRunningSession({ watch: false }).then(() => { sessionRead = true; }), STATUS_NET_BUDGET_MS, 'reading the daemon session'),
     owner ? within(clockCheck(), STATUS_NET_BUDGET_MS, 'the chain clock') : Promise.resolve(null), // WIN-W7
   ]);
   // An earlier `agent down` could not reach Solana: the refund it asked for starts now that the deposits can be read.
   const refundDone = owner && deposits && refundOwedAt(owner) !== null ? await owedRefundNow() : null;
   const live = snapshot().session;
   const d = daemonInfo();
-  const ip = live ? await exitIp(live.id) : null;
+  const ipWait = statusLeft(IP_WAIT_MS), ipFrom = Date.now();
+  const ip = live ? await exitIp(live.id, ipWait) : null;
+  const ipLate = !!live && !ip && Date.now() - ipFrom >= ipWait - 50; // out of time; null at once = the check is off
+  // The service did not answer in time: it may be reconnecting. Never "no session", never a step that pays.
+  const notSure = !live && (!sessionRead || sessionStateUnknown());
   // E-35 / E-36: a session whose exit address is this computer's own is not tunnelled; one the server ended says why.
   const liveStopped = !!live && exitIsDirect(ip, homeIp());
   // L-STALE (the agent tools rc.8, Linux R4): a server that ended the session read server-stopped for 30 min, even after agent
   // down had closed its deposits and the block was lifted, so status hid the real state (the funding ask). With no
   // live session it is cleared once the internet answers direct and no deposit with that server is still open.
-  const noNet = !live && !sessionStateUnknown() ? await noInternet() : null;
-  const endedRaw = !live && !sessionStateUnknown() ? endedByServer() : null;
+  const noNet = !live && !notSure ? await noInternet() : null;
+  const endedRaw = !live && !notSure ? endedByServer() : null;
   // WIN-W5 (the agent tools rc.9, K3-L): the kill switch is on, dvpnd ended the session itself and the internet answers direct:
   // the block was released while the setting still reads on. Said, never hidden (holding the block is upstream).
   const ksLeak = !!endedRaw && noNet === false && killSwitchOn();
@@ -980,7 +986,7 @@ const status: Cmd = async (a, o) => {
   const dNext = !connected && !reconnecting && deposits ? depositNext(deposits) : null;
   // E-75 (blind round 3 T-C, Linux rc.4): with the service down, the blocker is the service, not the deposit wait;
   // `next` named only "agent down --yes after <2 h>", so an agent running it as printed never connected.
-  const serviceDown = !connected && !reconnecting && !stopped && !!owner && !d.reachable; // E-84: with or without a device
+  const serviceDown = !connected && !reconnecting && !stopped && !notSure && !!owner && !d.reachable; // E-84: with or without a device
   // E-82 (Linux rc.4 phase 7, T7): the server stopped AND the kill switch holds the block. `next` said only
   // "agent up --yes"; the way out of the block (restore-network) was never named, while plain `status` named it.
   // E-86 (Linux rc.5, the testing team): `next` is ONE runnable command. During a block that is restore-network; the reconnect
@@ -993,7 +999,7 @@ const status: Cmd = async (a, o) => {
   const otherW = !connected && !reconnecting && !stopped ? readOtherWallet(owner) : null;
   // audit:M9 (12-23): blocked with a deposit still open named only "agent down", and the way out of the block nowhere.
   const blockedDeposit = blocked && !!dNext && !serviceDown && !stopped && !reconnecting && !otherW;
-  const next0 = blockedDeposit ? `${CLI} daemon restore-network` : stopped ? stoppedNext : reconnectNext ? reconnectNext : direct ? `${CLI} agent status` : otherW ? SWITCH_NEXT : serviceDown ? startNext ?? nextFor('daemon-missing', process.platform) : dNext ?? statusNext({ owner, wallet, live: connected, reachable: d.reachable, device: d.device, blocked, noWalletNext: missing?.next, reconnectNext: null });
+  const next0 = notSure && owner ? `${CLI} agent status` : blockedDeposit ? `${CLI} daemon restore-network` : stopped ? stoppedNext : reconnectNext ? reconnectNext : direct ? `${CLI} agent status` : otherW ? SWITCH_NEXT : serviceDown ? startNext ?? nextFor('daemon-missing', process.platform) : dNext ?? statusNext({ owner, wallet, live: connected, reachable: d.reachable, device: d.device, blocked, noWalletNext: missing?.next, reconnectNext: null });
   // M-S: the chmod comes first, except where the way out of a block does (the internet back before anything else).
   // CLOCK-UNKNOWN (rc9-c, the testing team L3 w11): a read that missed the budget (public RPC 429) or found no chain time was
   // dropped silently, so status looked like a checked clock. Say it was not checked; never claim a skew.
@@ -1004,6 +1010,7 @@ const status: Cmd = async (a, o) => {
   const next1 = clock && !blockNext ? CLOCK_NEXT() : next0;
   const next = kfm && !blockNext ? keyfileModeNext(kfm.path) : next1;
   const message = stopped ? `${liveStopped ? NOT_THROUGH_NODE : END_MESSAGE[stopKind]} ${depositSafe(deposits ?? [])}` : null;
+  const notKnown = notKnownList({ service: d.late === true, session: notSure, balances: !!owner && !wallet, exitAddress: connected && ipLate });
   const ans = {
     ok: true, address: owner, ...(missing?.code === 'keyfile-missing' ? { keyfileMissing: missing.message } : {}), ...(kfm ? { keyfileMode: keyfileModeText(kfm) } : {}), ...(clock ? { clockSkewSec: clock.skewS, clock: clock.error } : clockUnknown ? { clock: 'unknown', clockNote: 'not checked: the chain clock did not answer in time' } : {}), ...(ksLeak ? { killSwitchHolding: false, killSwitch: KS_NOT_HOLDING } : {}), sol: wallet ? sol(wallet.ownerLamports) : null, solLamports: wallet ? String(wallet.ownerLamports) : null, tdvpn: wallet ? tdvpn(wallet.ownerTdvpn) : null, tdvpnBase: wallet ? String(wallet.ownerTdvpn) : null,
     held: wallet ? tdvpn(wallet.userBalance) : null, heldBase: wallet ? String(wallet.userBalance) : null, device: d.device, service: d.reachable,
@@ -1011,6 +1018,8 @@ const status: Cmd = async (a, o) => {
     ...(live && sessionWarningCopy(live.warning) ? { warning: live.warning, warningNote: sessionWarningCopy(live.warning) } : {}),
     ...(stopped ? { code: stopKind, message, nodeStopped: stopped, alsoNext: stoppedAlso } : {}),
     ...(otherW ? { code: 'wallet-switch-needed', serviceWallet: otherW, message: switchMessage(otherW, owner!), alsoNext: switchAlsoNext(otherW) } : {}),
+    ...(notSure ? { sessionUnknown: true, message: 'The VPN service did not answer in time, so it is not known yet whether a session runs. Ask again in a moment.' } : {}),
+    ...(notKnown.length ? { notKnown } : {}),
     ...(deposits?.length && depositRows(deposits).length ? { deposits: depositRows(deposits) } : {}),
     // A read that missed the budget (slow public RPC) looked like "no deposits": say it was not read.
     ...(owner && deposits === null ? { depositsUnread: true, depositsNote: `not read: the network did not answer in time, so open deposits may be missing here; ${CLI} settle list --json reads them` } : {}),
@@ -1022,7 +1031,7 @@ const status: Cmd = async (a, o) => {
     ...(serviceDown && startNext ? { alsoNext: `then ${CLI} agent up --yes${dNext ? ` (or ${dNext})` : ''}` } : serviceDown && dNext ? { alsoNext: dNext } : blockedDeposit ? { alsoNext: `then ${dNext}` } : {}),
     ...(!stopped && !reconnecting && !serviceDown && !dNext && statusAlso({ owner, live: connected, blocked, noWalletNext: missing?.next }) ? { alsoNext: statusAlso({ owner, live: connected, blocked, noWalletNext: missing?.next }) } : {}),
   };
-  o.print(`${connected && live ? `Connected to ${live.node} (${live.service})` : direct ? `Not connected: ${RECONNECT_DIRECT}` : reconnecting ? 'Reconnecting, and the internet is blocked to protect you' : stopped ? `Not connected: ${message}` : blocked ? 'Not connected, and the internet is blocked' : 'Not connected'}. Wallet ${owner ?? 'none'}${wallet ? `  ${sol(wallet.ownerLamports)} SOL  ${tdvpn(wallet.ownerTdvpn)} tDVPN` : ''}\nNext: ${next}`, ans);
+  o.print(`${connected && live ? `Connected to ${live.node} (${live.service})` : direct ? `Not connected: ${RECONNECT_DIRECT}` : reconnecting ? 'Reconnecting, and the internet is blocked to protect you' : stopped ? `Not connected: ${message}` : blocked ? 'Not connected, and the internet is blocked' : notSure ? 'Not known yet whether a session runs: the VPN service did not answer in time' : 'Not connected'}. Wallet ${owner ?? 'none'}${wallet ? `  ${sol(wallet.ownerLamports)} SOL  ${tdvpn(wallet.ownerTdvpn)} tDVPN` : ''}\nNext: ${next}`, ans);
 };
 
 export const agentCmd: Cmd = async (a, o) => {

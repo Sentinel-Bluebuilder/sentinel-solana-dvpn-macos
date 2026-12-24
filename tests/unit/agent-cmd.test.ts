@@ -67,10 +67,10 @@ vi.mock('../../src/cli/last-failed', async (orig) => ({
   recordFailed: (...x: unknown[]) => { lf.recorded.push(x); },
   clearFailed: () => { lf.cleared++; },
 }));
-const elsewhere = vi.hoisted(() => ({ running: false, ends: true, leaves: null as Record<string, unknown> | null, onRivals: null as null | (() => void) })); // a connect of another process
+const elsewhere = vi.hoisted(() => ({ unknown: false, running: false, ends: true, leaves: null as Record<string, unknown> | null, onRivals: null as null | (() => void) })); // a connect of another process
 vi.mock('../../src/main/services/connection', () => ({
   adoptRunningSession: async () => undefined,
-  sessionStateUnknown: () => false,
+  sessionStateUnknown: () => elsewhere.unknown,
   connectRunningElsewhere: () => elsewhere.running,
   stopOtherConnect: async () => { if (!elsewhere.running) return { stopped: false, ended: true }; st.order.push('stop-other'); if (elsewhere.ends) elsewhere.running = false; if (elsewhere.leaves) st.session = elsewhere.leaves; return { stopped: true, ended: elsewhere.ends }; },
   connect: async (req: unknown) => { st.calls.connect.push(req); return st.connectResult; },
@@ -1509,5 +1509,23 @@ describe('agent up: the tunnel carried nothing', () => {
     const named = 'This network drops large packets. A server with V2Ray or Xray usually works.';
     expect(withProtocolHint(named, 'tunnel-mtu')).toBe(named);
     expect(withProtocolHint('The server is full.', 'node-full')).toBe('The server is full.');
+  });
+});
+
+// During a cut the service can be too busy to answer: that is neither "no session" nor "the service is off".
+describe('agent status: the service did not answer in time', () => {
+  beforeEach(() => { elsewhere.unknown = false; });
+  it('says that it is not known, and next only asks again', async () => {
+    elsewhere.unknown = true;
+    st.reachable = false;
+    const r = await run('agent status');
+    expect(r.data[0]).toMatchObject({ connected: false, sessionUnknown: true, next: 'devnet-dvpn agent status' });
+    expect(r.data[0].notKnown).toContain('whether a session runs');
+    expect(r.data[0].blocked).toBeUndefined();
+    elsewhere.unknown = false;
+  });
+  it('control: it answered: no such field', async () => {
+    const r = await run('agent status');
+    expect(r.data[0].sessionUnknown).toBeUndefined();
   });
 });

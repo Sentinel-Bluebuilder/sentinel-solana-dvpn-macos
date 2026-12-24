@@ -1042,7 +1042,12 @@ function watch(id: string): void {
     // acting on it would show "Not connected" before the internet is back (W5d-b).
     if (disconnectRunning) return;
     const live = toLive(s);
-    const phase = phaseFromDaemon(s.status, s.error);
+    // Before it dials again the service tears the dead tunnel down, and its stream says "closing" right after
+    // "reconnecting", then nothing until the new try is over: the screen said "Disconnecting…" for the whole cut.
+    const word = phaseFromDaemon(s.status, s.error);
+    const phase = word === 'disconnecting' && streamSaid?.id === s.id && streamSaid.phase === 'reconnecting' ? 'reconnecting' : word;
+    // A closing the stream reports is followed further with the service's list, which knows a reconnect from an end.
+    if (phase === 'disconnecting') closingShownId = s.id;
     if (phase === 'idle') {
       // dvpnd brought it back as a new session: follow it, never an end (DIR/FWX 10-30)
       if (s.replacedBy) {
@@ -1083,7 +1088,7 @@ function watch(id: string): void {
       log.info('stream: back to ' + phase + ' within the grace; the Reconnecting view was never shown (Q0546)', { id: s.id });
     }
     if (phase !== shown) log.info('stream: phase change', { id: s.id, from: shown, to: phase, status: s.status, error: s.error || null });
-    patch({ session: live, conn: viewFor(phase, redialing(s.error) ? RETRYING_DETAIL() : '') });
+    patch({ session: live, conn: viewFor(phase, phase === 'reconnecting' || redialing(s.error) ? RETRYING_DETAIL() : '') });
   };
   try {
     unwatch = daemon().watchSession(id, onUpdate, (err) => {
@@ -1572,6 +1577,14 @@ onTransitionSettled(() => {
 /** True when the last session read failed while dvpnd was running: whether a session runs is unknown. */
 export function sessionStateUnknown(): boolean { return sessionsUnreadable; }
 /** daemonInfo() reads the device file and can throw before the host is set up (FAN 47b427a): never from a catch. */
+function daemonLate(): boolean {
+  try {
+    return daemonInfo().late === true;
+  } catch (err) {
+    log.warn('could not read the VPN service state', { err: (err as Error).message });
+    return false;
+  }
+}
 function daemonRunning(): boolean {
   try {
     return daemonInfo().reachable;
@@ -1606,7 +1619,7 @@ export function adoptRunningSession(opts: { applyProxy?: boolean; startedElsewhe
   // running" lines, 330 of them in pairs 2 ms apart because every link event asked again.
   if (!daemonRunning()) {
     known = true;
-    sessionsUnreadable = false;
+    sessionsUnreadable = daemonLate(); // no answer yet is not "no session"
     return Promise.resolve();
   }
   // A server test's session is the test's, not the user's: never shown, never taken over.
