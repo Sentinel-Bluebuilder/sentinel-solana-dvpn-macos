@@ -74,6 +74,7 @@
   "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.": "Android 本身會把每個應用程式保持在你選擇的那一側。此應用程式始終透過你的一般連線向伺服器付款，所以無論你如何選擇，付款都能正常進行。開啟終止開關後，如果 VPN 中斷連線，透過 VPN 發送的網路流量會被切斷；你排除在外的部分照常工作。",
   "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.": "Android 的「封鎖沒有 VPN 的連線」也已開啟：沒有工作階段時，任何應用程式都無法連上網路。",
   "Android's own protection": "Android 自帶的保護",
+  "Another program with administrator rights can open or remove this block.": "其他擁有系統管理員權限的程式可以開啟或移除此封鎖。",
   "Answering": "有回應",
   "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.": "任何應用程式連往這些位址時都遵循此規則。請輸入 IP 位址或範圍（IPv4 或 IPv6），而不是網站名稱。",
   "Any number of servers": "任意數量的伺服器",

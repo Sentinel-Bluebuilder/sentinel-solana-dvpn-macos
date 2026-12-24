@@ -74,6 +74,7 @@
   "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.": "Android가 직접 각 앱을 선택한 쪽에 두어요. 이 앱은 항상 일반 연결로 서버에 결제하므로 무엇을 선택하든 결제는 돼요. 킬 스위치가 켜져 있으면 VPN이 끊길 때 VPN으로 보낸 것은 차단되고, 제외한 것은 계속 작동해요.",
   "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.": "Android의 \"VPN 없는 연결 차단\"도 켜져 있어요. 세션이 없을 때는 어떤 앱도 나가지 못해요.",
   "Android's own protection": "Android 자체 보호",
+  "Another program with administrator rights can open or remove this block.": "관리자 권한이 있는 다른 프로그램이 이 차단을 열거나 없앨 수 있어요.",
   "Answering": "응답함",
   "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.": "이 주소에 접속하는 모든 앱이 이 규칙을 따라요. 사이트 이름이 아니라 IP 주소나 범위(IPv4 또는 IPv6)를 입력하세요.",
   "Any number of servers": "서버 수 제한 없음",

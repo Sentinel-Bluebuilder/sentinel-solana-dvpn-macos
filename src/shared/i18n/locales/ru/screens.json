@@ -74,6 +74,7 @@
   "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.": "Android сам держит каждое приложение на выбранной стороне. Это приложение всегда платит серверам через ваше обычное подключение, поэтому оплата работает при любом выборе. Если аварийное отключение включено и VPN обрывается, интернет блокируется для того, что вы направили через VPN; то, что вы исключили, продолжает работать.",
   "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.": "В Android также включено «Блокировать соединения без VPN»: пока нет сеанса, ни одно приложение не выходит в интернет.",
   "Android's own protection": "Собственная защита Android",
+  "Another program with administrator rights can open or remove this block.": "Другая программа с правами администратора может открыть или снять эту блокировку.",
   "Answering": "Отвечает",
   "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.": "Это правило действует для любого приложения, которое обращается к этим адресам. Введите IP-адрес или диапазон (IPv4 или IPv6), а не имя сайта.",
   "Any number of servers": "Любое число серверов",

@@ -49,7 +49,7 @@ Known issues on macOS (first listed for 0.3.0-rc2):
 2. The app ignores a plain `SIGTERM`. Quit, log-out and shut-down close it normally.
 3. After the VPN service is killed, "The VPN service is restarting" shows for about 10 s.
 4. `daemon doctor` run as your user warns that it cannot inspect the kernel (`pfctl`) while the kill switch holds a block.
-5. With the kill switch holding a block at log-in, the blocked view can take up to about 100 s to appear. Nothing leaks meanwhile.
+5. With the kill switch holding a block at log-in, the blocked view can take up to about 100 s to appear. The block is in place meanwhile (another program with administrator rights can open or remove it).
 
 ## License
 

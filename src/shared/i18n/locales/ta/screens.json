@@ -74,6 +74,7 @@
   "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.": "ஒவ்வொரு ஆப்பையும் அது தேர்ந்தெடுத்த பக்கத்தில் Android தானே வைத்திருக்கும். இந்த ஆப் எப்போதும் உங்கள் வழக்கமான இணைப்பு வழியாகச் சேவையகங்களுக்குச் செலுத்துகிறது, எனவே நீங்கள் எதைத் தேர்ந்தாலும் செலுத்துவது வேலை செய்யும். கில் ஸ்விட்ச் இயக்கத்தில் இருக்கும்போது VPN துண்டிக்கப்பட்டால், அதன் வழியாக அனுப்பியவை தடுக்கப்படும்; வெளியே விட்டவை தொடர்ந்து வேலை செய்யும்.",
   "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.": "Android-இன் \"VPN இல்லாமல் இணைப்புகளைத் தடு\" என்பதும் இயக்கத்தில் உள்ளது: அமர்வு இல்லாதபோது எந்த ஆப்பும் வெளியே செல்லாது.",
   "Android's own protection": "Android-இன் சொந்தப் பாதுகாப்பு",
+  "Another program with administrator rights can open or remove this block.": "நிர்வாகி உரிமைகள் உள்ள வேறொரு நிரல் இந்தத் தடையைத் திறக்கவோ நீக்கவோ முடியும்.",
   "Answering": "பதிலளிக்கிறது",
   "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.": "இந்த முகவரிகளை அடையும் எந்த ஆப்பும் இந்த விதியைப் பின்பற்றும். தளத்தின் பெயர் அல்ல, IP முகவரி அல்லது வரம்பை (IPv4 அல்லது IPv6) உள்ளிடவும்.",
   "Any number of servers": "எத்தனை சேவையகங்கள் வேண்டுமானாலும்",

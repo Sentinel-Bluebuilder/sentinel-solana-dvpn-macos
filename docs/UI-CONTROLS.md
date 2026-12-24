@@ -33,7 +33,7 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | `plans:roster` | readonly | ipc.ts:103 `roster` | `plans roster` | agent-cmd.test.ts | Plans:54 |
 | `cost:preview` | readonly | ipc.ts:104 `findNode` `ShownError` `costPreview` | `cost` | **no CLI test** | **not used by the app** |
 | `rpc:state` | readonly | ipc.ts:109 `getRpcState` | `rpc state` | **no CLI test** | Diagnostics:302 |
-| `daemon:doctor` | readonly | ipc.ts:110 `all` `runDoctor` `rivalVpnRow` | `daemon doctor` | agent-cmd.test.ts, agent-no-dead-end.test.ts, audit-final-cli.test.ts, cli-action-hint.test.ts | Diagnostics:224, Diagnostics:239, Diagnostics:251, Diagnostics:263, KillSwitch:211, android/KillSwitchAndroid:179 |
+| `daemon:doctor` | readonly | ipc.ts:110 `all` `runDoctor` `rivalVpnRow` | `daemon doctor` | agent-cmd.test.ts, agent-no-dead-end.test.ts, audit-final-cli.test.ts, cli-action-hint.test.ts | Diagnostics:224, Diagnostics:239, Diagnostics:251, Diagnostics:263, KillSwitch:214, android/KillSwitchAndroid:179 |
 | `drivers:status` | readonly | ipc.ts:117 `driversStatus` `split` | `daemon drivers` | agent-cmd.test.ts | Diagnostics:262, Diagnostics:263 |
 | `history:list` | readonly | ipc.ts:154 `listHistory` | `history list` | **no CLI test** | no button: loaded by a screen |
 | `wallet:qr` | readonly | ipc.ts:155 `ownerAddress` `toDataURL` | `wallet receive` | **no CLI test** | no button: loaded by a screen |
@@ -232,11 +232,11 @@ CLI needs `--yes`). "Tests" = test scripts or unit tests that run the CLI comman
 | screens/Home.tsx:309 | QuickPicks onPick | (no label) |  | local |
 | screens/Home.tsx:311 | ConnectSheet onClose | (no label) |  | local |
 | screens/Home.tsx:345 | button onClick | Connect |  | local |
-| screens/KillSwitch.tsx:94 | RadioCards onChange | data-ks-mode | `data-ks-mode` | local |
-| screens/KillSwitch.tsx:110 | Switch onChange | (no label) |  | local |
-| screens/KillSwitch.tsx:122 | ApplyBar onApply | data-ks-apply | `data-ks-apply` | local |
-| screens/KillSwitch.tsx:122 | ApplyBar onDiscard | data-ks-apply | `data-ks-apply` | local |
-| screens/KillSwitch.tsx:211 | button onClick | Checking… / Check now |  | `daemon:doctor` |
+| screens/KillSwitch.tsx:96 | RadioCards onChange | data-ks-mode | `data-ks-mode` | local |
+| screens/KillSwitch.tsx:113 | Switch onChange | (no label) |  | local |
+| screens/KillSwitch.tsx:125 | ApplyBar onApply | data-ks-apply | `data-ks-apply` | local |
+| screens/KillSwitch.tsx:125 | ApplyBar onDiscard | data-ks-apply | `data-ks-apply` | local |
+| screens/KillSwitch.tsx:214 | button onClick | Checking… / Check now |  | `daemon:doctor` |
 | screens/NodeTest.tsx:176 | button onClick | Continue the run |  | local |
 | screens/NodeTest.tsx:183 | button onClick | Select all shown |  | local |
 | screens/NodeTest.tsx:184 | button onClick | Clear |  | local |

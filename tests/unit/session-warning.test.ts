@@ -46,3 +46,13 @@ describe('warnings of the next service build', () => {
     expect(home).toMatch(/session\.warning === ROUTE_OUTSIDE \? <button[^>]*data-open-kill-switch onClick=\{\(\) => go\('killswitch'\)\}/);
   });
 });
+
+describe('the limit of the kill switch', () => {
+  it('is said under On, on the page where it is switched on', () => {
+    const page = fs.readFileSync(path.join(__dirname, '../../src/renderer/src/screens/KillSwitch.tsx'), 'utf8');
+    const on = page.slice(page.indexOf("{ id: 'persist'"), page.indexOf('const LEVEL_ICON'));
+    expect(on).toContain("limit: tr('Another program with administrator rights can open or remove this block.')");
+    expect(page).toContain('data-ks-mode-limit');
+    expect(page.slice(page.indexOf("{ id: 'off'"), page.indexOf("{ id: 'persist'"))).not.toContain('limit:'); // control: Off blocks nothing
+  });
+});

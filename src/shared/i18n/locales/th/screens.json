@@ -74,6 +74,7 @@
   "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.": "Android เองเป็นผู้กำหนดให้แต่ละแอปอยู่ฝั่งที่เลือกไว้ แอปนี้ชำระเงินให้เซิร์ฟเวอร์ผ่านการเชื่อมต่อปกติเสมอ การชำระเงินจึงทำได้ไม่ว่าจะเลือกแบบใด เมื่อเปิดคิลสวิตช์ หาก VPN หลุด สิ่งที่ส่งผ่าน VPN จะถูกบล็อก ส่วนที่ไม่ได้รวมไว้ยังใช้งานได้",
   "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.": "\"บล็อกการเชื่อมต่อโดยไม่ใช้ VPN\" ของ Android เปิดอยู่ด้วย: ไม่มีแอปใดออกไปได้ขณะที่ไม่มีเซสชัน",
   "Android's own protection": "การปกป้องของ Android เอง",
+  "Another program with administrator rights can open or remove this block.": "โปรแกรมอื่นที่มีสิทธิ์ผู้ดูแลระบบสามารถเปิดหรือลบการบล็อกนี้ได้",
   "Answering": "ตอบสนอง",
   "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.": "แอปใดก็ตามที่ติดต่อที่อยู่เหล่านี้จะทำตามกฎนี้ ป้อนที่อยู่ IP หรือช่วงที่อยู่ (IPv4 หรือ IPv6) ไม่ใช่ชื่อเว็บไซต์",
   "Any number of servers": "เซิร์ฟเวอร์กี่เครื่องก็ได้",

@@ -74,6 +74,7 @@
   "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.": "Android garde lui-même chaque application du côté choisi. Cette application paie toujours les serveurs par votre connexion normale, donc le paiement fonctionne quel que soit votre choix. Avec le coupe-circuit activé, une coupure du VPN bloque ce que vous y avez fait passer ; ce que vous avez laissé à l'écart continue de fonctionner.",
   "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.": "« Bloquer les connexions sans VPN » d'Android est aussi activé : aucune application ne sort tant qu'aucune session n'est active.",
   "Android's own protection": "Protection propre à Android",
+  "Another program with administrator rights can open or remove this block.": "Un autre programme doté de droits d'administrateur peut ouvrir ou supprimer ce blocage.",
   "Answering": "Répond",
   "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.": "Toute application qui joint ces adresses suit cette règle. Saisissez une adresse IP ou une plage (IPv4 ou IPv6), pas un nom de site.",
   "Any number of servers": "N'importe quel nombre de serveurs",

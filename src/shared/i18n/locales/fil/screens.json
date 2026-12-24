@@ -74,6 +74,7 @@
   "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.": "Ang Android mismo ang nagpapanatili sa bawat app sa piniling panig nito. Laging nagbabayad ang app na ito sa mga server sa iyong karaniwang koneksyon, kaya gumagana ang pagbabayad anuman ang piliin mo. Kapag naka-on ang kill switch at bumagsak ang VPN, naka-block ang ipinadaan mo rito; patuloy na gumagana ang iniwan mo sa labas.",
   "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.": "Naka-on din ang \"I-block ang mga koneksyong walang VPN\" ng Android: walang app na makakalabas habang walang session.",
   "Android's own protection": "Sariling proteksyon ng Android",
+  "Another program with administrator rights can open or remove this block.": "Maaaring buksan o alisin ng ibang program na may karapatan ng administrator ang block na ito.",
   "Answering": "Sumasagot",
   "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.": "Susunod sa panuntunang ito ang anumang app na umaabot sa mga address na ito. Maglagay ng IP address o range (IPv4 o IPv6), hindi pangalan ng site.",
   "Any number of servers": "Kahit ilang server",

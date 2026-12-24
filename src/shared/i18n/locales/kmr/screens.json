@@ -71,6 +71,7 @@
   "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.": "Android bi xwe her sepanê li aliyê wê yê hilbijartî dihêle. Ev sepan her tim bi rêya girêdana te ya asayî pereyan dide serveran, ji ber vê yekê dayîn dixebite tu çi hilbijêrî. Dema kill switch çalak be, heke VPN qut bibe ya ku te bi rêya wê şandiye tê astengkirin; ya ku te li derve hiştiye dixebite.",
   "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.": "\"Girêdanên bê VPN asteng bike\" ya Android jî vekirî ye: dema tu rûniştin tune be tu sepan dernakeve.",
   "Android's own protection": "Parastina Android bi xwe",
+  "Another program with administrator rights can open or remove this block.": "Bernameyeke din a bi mafên rêveber dikare vê astengiyê veke an rake.",
   "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.": "Her sepana ku digihîje van navnîşanan vê qaîdeyê dişopîne. Navnîşaneke IP an rêzeyekê binivîse (IPv4 an IPv6), ne navê malperekê.",
   "Any number of servers": "Her hejmara serveran",
   "Any other app: SOCKS5 proxy address, to paste into that app's network settings": "Her sepaneke din: navnîşana proxy ya SOCKS5, ji bo ku di sazkariyên torê yên wê sepanê de were pêvekirin",

@@ -74,6 +74,7 @@
   "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.": "Android itself keeps each app on its chosen side. This app always pays servers over your normal connection, so paying works whatever you choose. With the kill switch on, a dropped VPN blocks what you sent through it; what you left out keeps working.",
   "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.": "Android's \"Block connections without VPN\" is on too: no app gets out while no session is up.",
   "Android's own protection": "Android's own protection",
+  "Another program with administrator rights can open or remove this block.": "Another program with administrator rights can open or remove this block.",
   "Answering": "Answering",
   "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.": "Any app reaching these addresses follows this rule. Enter an IP address or a range (IPv4 or IPv6), not a site name.",
   "Any number of servers": "Any number of servers",
