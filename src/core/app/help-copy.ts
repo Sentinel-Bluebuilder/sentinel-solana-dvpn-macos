@@ -24,7 +24,7 @@ export const TERMS = () => ({
   v2ray: tr('V2Ray: looks like ordinary web traffic, so it gets through strict networks. Covers browsers and apps set to use it, not the whole computer.'),
   xray: tr('Xray: a newer V2Ray with stronger disguise. Covers browsers and apps set to use it, not the whole computer.'),
   hysteria2: tr('Hysteria2: built for slow or lossy connections. Covers browsers and apps set to use it, not the whole computer.'),
-  killSwitch: tr('Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.'),
+  killSwitch: tr('Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.'),
   splitTunnelling: tr('Lets you choose which apps use the VPN and which use your normal connection.'),
   wholeComputer: tr('Everything on this computer goes through the VPN, not only your browser.'),
   dns: tr('The service that turns site names into addresses. Through the VPN, your internet provider cannot see which sites you look up.'),

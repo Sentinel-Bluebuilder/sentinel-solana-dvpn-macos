@@ -34,7 +34,6 @@
   "At least {mbps} Mbps.": "لږ تر لږه {mbps} Mbps.",
   "Basis must be per_gb or per_hour.": "بنسټ باید per_gb یا per_hour وي.",
   "Blocking internet": "انټرنېټ بندېږي",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "که VPN پرې شي ستاسو انټرنېټ بندوي، ترڅو هیڅ شی بې ساتنې بهر ونه وځي. غیرفعال: انټرنېټ نه بندېږي. فعال: انټرنېټ تر هغه بند دی چې VPN بېرته راشي. تل: هر وخت چې نه یاست نښلول شوي انټرنېټ بند دی.",
   "Bosnia and Herzegovina": "بوسنیا او هرزګوینا",
   "Browsers and apps that use the Windows proxy": "هغه براوزرونه او کاریالونه چې د Windows پراکسي کاروي",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "هغه براوزرونه او کاریالونه چې د ډیسکټاپ پراکسي (GNOME/KDE) کاروي",

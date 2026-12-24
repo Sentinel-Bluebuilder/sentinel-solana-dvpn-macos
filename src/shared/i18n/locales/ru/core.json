@@ -36,7 +36,7 @@
   "At least {mbps} Mbps.": "Не меньше {mbps} Мбит/с.",
   "Basis must be per_gb or per_hour.": "Основа должна быть per_gb или per_hour.",
   "Blocking internet": "Интернет блокируется",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "Блокирует интернет, если VPN обрывается, чтобы ничего не ушло без защиты. Выкл.: без блокировки. Вкл.: блокировка, пока VPN не вернется. Всегда: блокировка всегда, когда вы не подключены.",
+  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.": "Блокирует интернет, если VPN обрывается, чтобы ничего не ушло без защиты. Выкл.: без блокировки. Вкл.: блокировка, в том числе после перезапуска, пока VPN не вернется, вы не отключитесь или не нажмете «Восстановить сеть».",
   "Bosnia and Herzegovina": "Босния и Герцеговина",
   "Browsers and apps that use the Windows proxy": "Браузеры и приложения, которые используют прокси Windows",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "Браузеры и приложения, которые используют прокси рабочего стола (GNOME/KDE)",

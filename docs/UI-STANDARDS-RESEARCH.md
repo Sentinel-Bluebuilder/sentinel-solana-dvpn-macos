@@ -90,7 +90,7 @@ restart (not instant → radio + Apply, no toggle). Support per protocol from
 
 ### We will
 1. Mode as a radio group of three cards — **Off** · **On** (blocks only when the VPN drops, like
-   Proton Standard / Nord default) · **Always** (blocks whenever not connected, survives restarts,
+   Proton Standard / Nord default) · **Always** (blocks after a drop, survives restarts, until connected, disconnected or restored; one with On since,
    like Proton Advanced / Mullvad Lockdown) — each with its consequence in one line; Always asks
    for confirmation (Proton/Nord confirm on enable).
 2. Live state picture: three steps (Connected → VPN drops → result) with the path the traffic

@@ -36,7 +36,7 @@
   "At least {mbps} Mbps.": "Sekurang-kurangnya {mbps} Mbps.",
   "Basis must be per_gb or per_hour.": "Asas mesti per_gb atau per_hour.",
   "Blocking internet": "Menyekat internet",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "Menyekat internet anda jika VPN terputus, supaya tiada apa-apa keluar tanpa perlindungan. Dimatikan: tiada sekatan. Dihidupkan: disekat sehingga VPN kembali. Sentiasa: disekat setiap kali anda tidak disambungkan.",
+  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.": "Menyekat internet anda jika VPN terputus, supaya tiada apa-apa keluar tanpa perlindungan. Dimatikan: tiada sekatan. Dihidupkan: disekat, juga selepas dimulakan semula, sehingga VPN kembali, anda memutuskan sambungan atau anda menekan Pulihkan rangkaian.",
   "Bosnia and Herzegovina": "Bosnia dan Herzegovina",
   "Browsers and apps that use the Windows proxy": "Pelayar dan apl yang menggunakan proksi Windows",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "Pelayar dan apl yang menggunakan proksi desktop (GNOME/KDE)",

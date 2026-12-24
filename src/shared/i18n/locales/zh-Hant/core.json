@@ -36,7 +36,7 @@
   "At least {mbps} Mbps.": "至少 {mbps} Mbps。",
   "Basis must be per_gb or per_hour.": "計費方式必須是 per_gb 或 per_hour。",
   "Blocking internet": "正在封鎖網路",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "VPN 中斷連線時切斷你的網路，這樣就不會有任何資料在未受保護的情況下發出。關閉：不阻止。開啟：阻止，直到 VPN 恢復。始終：只要你未連線就一直阻止。",
+  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.": "VPN 中斷連線時切斷你的網路，這樣就不會有任何資料在未受保護的情況下發出。關閉：不阻止。開啟：一直阻止，重新啟動後也一樣，直到 VPN 恢復、你中斷連線或按下「還原網路」。",
   "Bosnia and Herzegovina": "波士尼亞與赫塞哥維納",
   "Browsers and apps that use the Windows proxy": "使用 Windows 代理的瀏覽器和應用程式",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "使用桌面代理（GNOME/KDE）的瀏覽器和應用程式",

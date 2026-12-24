@@ -34,7 +34,6 @@
   "At least {mbps} Mbps.": "کم از کم {mbps} Mbps۔",
   "Basis must be per_gb or per_hour.": "بنیاد per_gb یا per_hour ہونی چاہیے۔",
   "Blocking internet": "انٹرنیٹ مسدود کیا جا رہا ہے",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "اگر VPN ٹوٹ جائے تو آپ کا انٹرنیٹ مسدود کر دیتا ہے، تاکہ کچھ بھی غیر محفوظ باہر نہ جائے۔ بند: کوئی رکاوٹ نہیں۔ آن: VPN واپس آنے تک مسدود۔ ہمیشہ: جب بھی آپ منسلک نہ ہوں، مسدود۔",
   "Bosnia and Herzegovina": "بوسنیا اور ہرزیگووینا",
   "Browsers and apps that use the Windows proxy": "وہ براؤزر اور ایپس جو Windows پراکسی استعمال کرتی ہیں",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "وہ براؤزر اور ایپس جو ڈیسک ٹاپ پراکسی (GNOME/KDE) استعمال کرتی ہیں",

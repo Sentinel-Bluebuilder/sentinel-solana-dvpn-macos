@@ -34,7 +34,7 @@
   "At least {mbps} Mbps.": "Herî kêm {mbps} Mbps.",
   "Basis must be per_gb or per_hour.": "Bingeh divê per_gb an per_hour be.",
   "Blocking internet": "Înternet tê astengkirin",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "Heke VPN qut bibe înterneta te asteng dike, da ku tiştek bêparastin dernekeve. Neçalak: înternet nayê astengkirin. Çalak: heta ku VPN vegere înternet tê astengkirin. Her tim: her dema ku tu ne girêdayî yî înternet tê astengkirin.",
+  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.": "Heke VPN qut bibe înterneta te asteng dike, da ku tiştek bêparastin dernekeve. Neçalak: înternet nayê astengkirin. Çalak: înternet tê astengkirin, piştî ji nû ve destpêkirinê jî, heta ku VPN vegere, tu girêdanê qut bikî an li Torê vegerîne bixî.",
   "Bosnia and Herzegovina": "Bosna û Hersek",
   "Browsers and apps that use the Windows proxy": "Gerok û sepanên ku proxyya Windows bi kar tînin",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "Gerok û sepanên ku proxyya sermaseyê (GNOME/KDE) bi kar tînin",

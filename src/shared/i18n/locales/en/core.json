@@ -36,7 +36,7 @@
   "At least {mbps} Mbps.": "At least {mbps} Mbps.",
   "Basis must be per_gb or per_hour.": "Basis must be per_gb or per_hour.",
   "Blocking internet": "Blocking internet",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.",
+  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.": "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.",
   "Browsers and apps that use the Windows proxy": "Browsers and apps that use the Windows proxy",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "Browsers and apps that use the desktop proxy (GNOME/KDE)",
   "Browsers and apps that use the macOS system proxy": "Browsers and apps that use the macOS system proxy",

@@ -31,7 +31,6 @@
   "At least {mbps} Mbps.": "অন্তত {mbps} Mbps।",
   "Basis must be per_gb or per_hour.": "ভিত্তি per_gb বা per_hour হতে হবে।",
   "Blocking internet": "ইন্টারনেট ব্লক করা হচ্ছে",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "VPN কেটে গেলে আপনার ইন্টারনেট ব্লক করে, যাতে কিছুই অসুরক্ষিত অবস্থায় বাইরে না যায়। বন্ধ: কোনো ব্লক নেই। চালু: VPN ফিরে না আসা পর্যন্ত ব্লক। সবসময়: আপনি কানেক্ট না থাকলেই ব্লক।",
   "Bosnia and Herzegovina": "বসনিয়া ও হার্জেগোভিনা",
   "Browsers and apps that use the Windows proxy": "যে ব্রাউজার ও অ্যাপগুলো Windows প্রক্সি ব্যবহার করে",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "যে ব্রাউজার ও অ্যাপগুলো ডেস্কটপ প্রক্সি (GNOME/KDE) ব্যবহার করে",

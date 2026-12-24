@@ -32,7 +32,6 @@
   "At least {mbps} Mbps.": "{mbps} Mbps على الأقل.",
   "Basis must be per_gb or per_hour.": "يجب أن يكون الأساس per_gb أو per_hour.",
   "Blocking internet": "جارٍ حظر الإنترنت",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "يحظر الإنترنت لديك إذا انقطعت VPN، حتى لا يخرج شيء دون حماية. إيقاف: لا حظر. تشغيل: محظور إلى أن تعود VPN. دائمًا: محظور كلما كنت غير متصل.",
   "Bosnia and Herzegovina": "البوسنة والهرسك",
   "Browsers and apps that use the Windows proxy": "المتصفحات والتطبيقات التي تستخدم الخادم الوكيل في Windows",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "المتصفحات والتطبيقات التي تستخدم الخادم الوكيل لسطح المكتب (GNOME/KDE)",

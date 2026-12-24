@@ -34,7 +34,6 @@
   "At least {mbps} Mbps.": "لانیکەم {mbps} Mbps.",
   "Basis must be per_gb or per_hour.": "بنەما دەبێت per_gb یان per_hour بێت.",
   "Blocking internet": "ئینتەرنێت بلۆک دەکرێت",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "ئەگەر VPN بپچڕێت ئینتەرنێتەکەت بلۆک دەکات، بۆ ئەوەی هیچ شتێک بێ پاراستن نەچێتە دەرەوە. ناچالاک: بێ بلۆک. چالاک: بلۆک تا VPN دەگەڕێتەوە. هەمیشە: بلۆک هەر کاتێک پەیوەست نەبیت.",
   "Bosnia and Herzegovina": "بۆسنە و هەرزەگۆڤینا",
   "Browsers and apps that use the Windows proxy": "وێبگەڕ و ئەپەکان کە پرۆکسی Windows بەکاردێنن",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "وێبگەڕ و ئەپەکان کە پرۆکسی دێسکتۆپ (GNOME/KDE) بەکاردێنن",

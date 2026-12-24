@@ -36,7 +36,7 @@
   "At least {mbps} Mbps.": "कम से कम {mbps} Mbps।",
   "Basis must be per_gb or per_hour.": "आधार per_gb या per_hour होना चाहिए।",
   "Blocking internet": "इंटरनेट ब्लॉक किया जा रहा है",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "वीपीएन टूटने पर आपका इंटरनेट ब्लॉक कर देता है, ताकि कुछ भी बिना सुरक्षा के बाहर न जाए। बंद: कोई ब्लॉक नहीं। चालू: वीपीएन लौटने तक ब्लॉक। हमेशा: जब भी आप कनेक्ट न हों, ब्लॉक।",
+  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.": "वीपीएन टूटने पर आपका इंटरनेट ब्लॉक कर देता है, ताकि कुछ भी बिना सुरक्षा के बाहर न जाए। बंद: कोई ब्लॉक नहीं। चालू: रीस्टार्ट के बाद भी ब्लॉक, जब तक वीपीएन न लौटे, आप डिस्कनेक्ट न करें या नेटवर्क वापस चालू करें न दबाएं।",
   "Bosnia and Herzegovina": "बोस्निया और हर्ज़ेगोविना",
   "Browsers and apps that use the Windows proxy": "Windows प्रॉक्सी इस्तेमाल करने वाले ब्राउज़र और ऐप्स",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "डेस्कटॉप प्रॉक्सी (GNOME/KDE) इस्तेमाल करने वाले ब्राउज़र और ऐप्स",

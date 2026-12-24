@@ -36,7 +36,7 @@
   "At least {mbps} Mbps.": "Pelo menos {mbps} Mbps.",
   "Basis must be per_gb or per_hour.": "A base deve ser per_gb ou per_hour.",
   "Blocking internet": "Bloqueando a internet",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "Bloqueia sua internet se a VPN cair, para que nada saia desprotegido. Desativado: sem bloqueio. Ativado: bloqueada até a VPN voltar. Sempre: bloqueada sempre que você não estiver conectado.",
+  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.": "Bloqueia sua internet se a VPN cair, para que nada saia desprotegido. Desativado: sem bloqueio. Ativado: bloqueada, mesmo depois de reiniciar, até a VPN voltar, você se desconectar ou tocar em Restaurar a rede.",
   "Bosnia and Herzegovina": "Bósnia e Herzegovina",
   "Browsers and apps that use the Windows proxy": "Navegadores e apps que usam o proxy do Windows",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "Navegadores e apps que usam o proxy da área de trabalho (GNOME/KDE)",

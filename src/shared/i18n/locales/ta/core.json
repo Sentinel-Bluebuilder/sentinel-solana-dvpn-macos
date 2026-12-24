@@ -35,7 +35,7 @@
   "At least {mbps} Mbps.": "குறைந்தது {mbps} Mbps.",
   "Basis must be per_gb or per_hour.": "அடிப்படை per_gb அல்லது per_hour ஆக இருக்க வேண்டும்.",
   "Blocking internet": "இணையத்தைத் தடுக்கிறது",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "VPN துண்டிக்கப்பட்டால் உங்கள் இணையத்தைத் தடுக்கும், எனவே பாதுகாப்பின்றி எதுவும் வெளியேறாது. ஆஃப்: தடை இல்லை. ஆன்: VPN திரும்பும் வரை தடுக்கப்படும். எப்போதும்: நீங்கள் இணைக்கப்படாத ஒவ்வொரு நேரத்திலும் தடுக்கப்படும்.",
+  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked, also after a restart, until the VPN is back, you disconnect, or you press Restore network.": "VPN துண்டிக்கப்பட்டால் உங்கள் இணையத்தைத் தடுக்கும், எனவே பாதுகாப்பின்றி எதுவும் வெளியேறாது. ஆஃப்: தடை இல்லை. ஆன்: மறுதொடக்கத்திற்குப் பிறகும், VPN திரும்பும் வரை, நீங்கள் துண்டிக்கும் வரை அல்லது நெட்வொர்க்கை மீட்டெடு என்பதை அழுத்தும் வரை தடுக்கப்படும்.",
   "Bosnia and Herzegovina": "போஸ்னியா மற்றும் ஹெர்சகோவினா",
   "Browsers and apps that use the Windows proxy": "Windows ப்ராக்ஸியைப் பயன்படுத்தும் உலாவிகளும் ஆப்ஸும்",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "டெஸ்க்டாப் ப்ராக்ஸியைப் (GNOME/KDE) பயன்படுத்தும் உலாவிகளும் ஆப்ஸும்",

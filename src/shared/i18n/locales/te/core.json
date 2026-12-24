@@ -31,7 +31,6 @@
   "At least {mbps} Mbps.": "కనీసం {mbps} Mbps.",
   "Basis must be per_gb or per_hour.": "ఆధారం per_gb లేదా per_hour అయి ఉండాలి.",
   "Blocking internet": "ఇంటర్నెట్‌ను బ్లాక్ చేస్తోంది",
-  "Blocks your internet if the VPN drops, so nothing leaves unprotected. Off: no block. On: blocked until the VPN is back. Always: blocked whenever you are not connected.": "VPN డ్రాప్ అయితే మీ ఇంటర్నెట్‌ను బ్లాక్ చేస్తుంది, కాబట్టి రక్షణ లేకుండా ఏదీ బయటకు వెళ్లదు. ఆఫ్: బ్లాక్ లేదు. ఆన్: VPN తిరిగి వచ్చే వరకు బ్లాక్ చేయబడుతుంది. ఎల్లప్పుడూ: మీరు కనెక్ట్ కాని ప్రతిసారీ బ్లాక్ చేయబడుతుంది.",
   "Bosnia and Herzegovina": "బోస్నియా మరియు హెర్జెగోవినా",
   "Browsers and apps that use the Windows proxy": "Windows ప్రాక్సీని వాడే బ్రౌజర్‌లు, యాప్‌లు",
   "Browsers and apps that use the desktop proxy (GNOME/KDE)": "డెస్క్‌టాప్ ప్రాక్సీని (GNOME/KDE) వాడే బ్రౌజర్‌లు, యాప్‌లు",
