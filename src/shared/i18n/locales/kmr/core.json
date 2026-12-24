@@ -502,10 +502,13 @@
   "{done} of {total}": "{done} ji {total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} negihîşt {target} (bersiva SOCKS {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} ne proxy ya SOCKS5 a bê-nasnameyê ye",
+  "{h} h": "{h} saet",
+  "{h} h {m} min": "{h} saet {m} deq",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps ({share}% ji leza te ya bê VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps, di bin {slow} Mbps ku serverek a dixebite digihîjê de ({share}% ji leza te ya bê VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches.": "{mbps} Mbps, di bin {slow} Mbps ku serverek a dixebite digihîjê de.",
   "{mbps} Mbps.": "{mbps} Mbps.",
+  "{m} min": "{m} deq",
   "{newKey} holds a different key than {oldKey}": "{newKey} mifteyeke cuda ji {oldKey} dihewîne",
   "{n} address ranges\u0005plural": {
     "one": "{n} rêzeya navnîşanan",

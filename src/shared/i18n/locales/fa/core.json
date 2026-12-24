@@ -494,10 +494,13 @@
   "{done} of {total}": "{done} از {total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} به {target} نرسید (پاسخ SOCKS ‏{buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} پروکسی SOCKS5 بدون احراز هویت نیست",
+  "{h} h": "{h} ساعت",
+  "{h} h {m} min": "{h} ساعت و {m} دقیقه",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps ({share}٪ از سرعت شما بدون VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps، کمتر از {slow} Mbps که یک سرور سالم به آن می‌رسد ({share}٪ از سرعت شما بدون VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches.": "{mbps} Mbps، کمتر از {slow} Mbps که یک سرور سالم به آن می‌رسد.",
   "{mbps} Mbps.": "{mbps} Mbps.",
+  "{m} min": "{m} دقیقه",
   "{newKey} holds a different key than {oldKey}": "{newKey} کلیدی متفاوت با {oldKey} دارد",
   "{n} address ranges\u0005plural": {
     "one": "{n} محدودهٔ نشانی",

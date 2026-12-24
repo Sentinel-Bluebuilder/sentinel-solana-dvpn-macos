@@ -495,10 +495,13 @@
   "{done} of {total}": "{done} له {total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} {target} ته ونه رسېد (د SOCKS ځواب {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} پرته له تصدیق SOCKS5 پراکسي نه ده",
+  "{h} h": "{h} ساعته",
+  "{h} h {m} min": "{h} ساعته او {m} دقیقې",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps (له VPN پرته ستاسو د سرعت {share}%).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps، چې د یو کار کوونکي سرور له {slow} Mbps ښکته دی (له VPN پرته ستاسو د سرعت {share}%).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches.": "{mbps} Mbps، چې د یو کار کوونکي سرور له {slow} Mbps ښکته دی.",
   "{mbps} Mbps.": "{mbps} Mbps.",
+  "{m} min": "{m} دقیقې",
   "{newKey} holds a different key than {oldKey}": "{newKey} له {oldKey} څخه بېله کیلي لري",
   "{n} address ranges\u0005plural": {
     "one": "{n} د پتو لړۍ",

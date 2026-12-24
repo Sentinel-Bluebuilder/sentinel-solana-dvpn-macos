@@ -532,6 +532,7 @@
   "{done} of {total}": "{total}개 중 {done}개",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint}이(가) {target}에 연결할 수 없음(SOCKS 응답 {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint}은(는) 인증 없는 SOCKS5 프록시가 아님",
+  "{h} h": "{h}시간",
   "{h} h {m} min": "{h}시간 {m}분",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps(VPN 없을 때 속도의 {share}%).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps로, 작동하는 서버가 내는 {slow} Mbps보다 낮아요(VPN 없을 때 속도의 {share}%).",

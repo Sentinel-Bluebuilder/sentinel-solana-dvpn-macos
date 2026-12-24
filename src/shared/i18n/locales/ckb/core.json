@@ -495,10 +495,13 @@
   "{done} of {total}": "{done} لە {total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} نەگەیشتە {target} (وەڵامی SOCKS {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} پرۆکسی SOCKS5 ی بێ ناسینەوە نییە",
+  "{h} h": "{h} کاتژمێر",
+  "{h} h {m} min": "{h} کاتژمێر و {m} خولەک",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps ({share}% ی خێراییت بێ VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps، کەمتر لەو {slow} Mbpsـەی ڕاژەکارێکی کارا پێی دەگات ({share}% ی خێراییت بێ VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches.": "{mbps} Mbps، کەمتر لەو {slow} Mbpsـەی ڕاژەکارێکی کارا پێی دەگات.",
   "{mbps} Mbps.": "{mbps} Mbps.",
+  "{m} min": "{m} خولەک",
   "{newKey} holds a different key than {oldKey}": "{newKey} کلیلێکی جیاواز لە {oldKey} ی هەیە",
   "{n} address ranges\u0005plural": {
     "one": "{n} مەودای ناونیشان",

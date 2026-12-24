@@ -16,15 +16,14 @@ export interface RefundLine {
 export const CLOSE_WAIT_S = 7200;
 export const SWEEP_MIN = 10;
 
-/** "1 h 40 min", "25 min", "under a minute". */
+/** "1 h 40 min", "25 min", in the person's language. The last minute reads "1 min": every sentence says "about" before it. */
 export function aboutTime(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
-  if (s < 60) return 'under a minute';
-  const total = Math.ceil(s / 60); // whole minutes, rounded up: never promise sooner than real
+  const total = Math.max(1, Math.ceil(s / 60)); // whole minutes, rounded up: never promise sooner than real
   const h = Math.floor(total / 60);
   const m = total % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  if (h === 0) return tr('{m} min', { m });
+  return m === 0 ? tr('{h} h', { h }) : tr('{h} h {m} min', { h, m });
 }
 
 /** `perHour`: a per-hour deposit (its clock runs while idle, so it is refunded within 10 min; per GB is kept a day). */

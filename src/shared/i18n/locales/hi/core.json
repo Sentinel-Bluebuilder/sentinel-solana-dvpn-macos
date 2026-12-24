@@ -539,6 +539,7 @@
   "{done} of {total}": "{total} में से {done}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint}, {target} तक नहीं पहुँच सका (SOCKS जवाब {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} बिना ऑथेंटिकेशन वाला SOCKS5 प्रॉक्सी नहीं है",
+  "{h} h": "{h} घंटे",
   "{h} h {m} min": "{h} घंटे {m} मिनट",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps (बिना वीपीएन आपकी स्पीड का {share}%)।",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps, जो काम करने वाले सर्वर के {slow} Mbps से कम है (बिना वीपीएन आपकी स्पीड का {share}%)।",

@@ -496,10 +496,13 @@
   "{done} of {total}": "{total} میں سے {done}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} {target} تک نہیں پہنچ سکا (SOCKS جواب {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} بغیر تصدیق والی SOCKS5 پراکسی نہیں",
+  "{h} h": "{h} گھنٹے",
+  "{h} h {m} min": "{h} گھنٹے {m} منٹ",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps (VPN کے بغیر آپ کی رفتار کا {share}%)۔",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps، جو کام کرنے والے سرور کی {slow} Mbps سے کم ہے (VPN کے بغیر آپ کی رفتار کا {share}%)۔",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches.": "{mbps} Mbps، جو کام کرنے والے سرور کی {slow} Mbps سے کم ہے۔",
   "{mbps} Mbps.": "{mbps} Mbps۔",
+  "{m} min": "{m} منٹ",
   "{newKey} holds a different key than {oldKey}": "{newKey} میں {oldKey} سے مختلف کلید ہے",
   "{n} address ranges\u0005plural": {
     "one": "{n} پتوں کی رینج",

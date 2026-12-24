@@ -539,6 +539,7 @@
   "{done} of {total}": "{done} de {total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} no pudo llegar a {target} (respuesta SOCKS {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} no es un proxy SOCKS5 sin autenticación",
+  "{h} h": "{h} h",
   "{h} h {m} min": "{h} h {m} min",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps ({share} % de tu velocidad sin VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps, por debajo de los {slow} Mbps que alcanza un servidor que funciona ({share} % de tu velocidad sin VPN).",

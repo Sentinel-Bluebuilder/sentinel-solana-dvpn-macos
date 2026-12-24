@@ -532,6 +532,7 @@
   "{done} of {total}": "{done} dari {total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} tidak dapat menjangkau {target} (balasan SOCKS {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} bukan proxy SOCKS5 tanpa autentikasi",
+  "{h} h": "{h} jam",
   "{h} h {m} min": "{h} j {m} mnt",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps ({share}% dari kecepatan Anda tanpa VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps, di bawah {slow} Mbps yang dicapai server yang berfungsi ({share}% dari kecepatan Anda tanpa VPN).",

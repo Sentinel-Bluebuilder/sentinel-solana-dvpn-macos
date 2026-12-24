@@ -532,6 +532,7 @@
   "{done} of {total}": "{done}/{total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} 无法连接 {target}（SOCKS 回复 {buf}）",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} 不是无需认证的 SOCKS5 代理",
+  "{h} h": "{h} 小时",
   "{h} h {m} min": "{h} 小时 {m} 分钟",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps（为不使用 VPN 时速度的 {share}%）。",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps，低于可用服务器能达到的 {slow} Mbps（为不使用 VPN 时速度的 {share}%）。",

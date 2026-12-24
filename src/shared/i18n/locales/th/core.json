@@ -532,6 +532,7 @@
   "{done} of {total}": "{done} จาก {total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} เข้าถึง {target} ไม่ได้ (การตอบกลับ SOCKS {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} ไม่ใช่พร็อกซี SOCKS5 แบบไม่ต้องยืนยันตัวตน",
+  "{h} h": "{h} ชั่วโมง",
   "{h} h {m} min": "{h} ชม. {m} นาที",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps ({share}% ของความเร็วเมื่อไม่ใช้ VPN)",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps ต่ำกว่า {slow} Mbps ที่เซิร์ฟเวอร์ที่ใช้งานได้ทำได้ ({share}% ของความเร็วเมื่อไม่ใช้ VPN)",

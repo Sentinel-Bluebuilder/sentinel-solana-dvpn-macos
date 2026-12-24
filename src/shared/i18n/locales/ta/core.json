@@ -532,6 +532,7 @@
   "{done} of {total}": "{total}-இல் {done}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint}-ஆல் {target}-ஐ அடைய முடியவில்லை (SOCKS பதில் {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} அங்கீகாரம் இல்லாத SOCKS5 ப்ராக்ஸி அல்ல",
+  "{h} h": "{h} மணி",
   "{h} h {m} min": "{h} மணி {m} நிமி",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps (VPN இல்லாத உங்கள் வேகத்தில் {share}%).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps, இயங்கும் சேவையகம் எட்டும் {slow} Mbps-க்குக் கீழே (VPN இல்லாத உங்கள் வேகத்தில் {share}%).",

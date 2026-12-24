@@ -539,6 +539,7 @@
   "{done} of {total}": "{done} sa {total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "Hindi naabot ng {endpoint} ang {target} (sagot ng SOCKS {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "Hindi SOCKS5 proxy na walang auth ang {endpoint}",
+  "{h} h": "{h} oras",
   "{h} h {m} min": "{h} oras {m} min",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps ({share}% ng iyong bilis nang walang VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps, mas mababa sa {slow} Mbps na naaabot ng gumaganang server ({share}% ng iyong bilis nang walang VPN).",

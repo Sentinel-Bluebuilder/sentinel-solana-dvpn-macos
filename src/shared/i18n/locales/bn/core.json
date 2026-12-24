@@ -487,10 +487,13 @@
   "{done} of {total}": "{total}-এর মধ্যে {done}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} {target}-এ পৌঁছাতে পারেনি (SOCKS উত্তর {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} অথেনটিকেশন ছাড়া SOCKS5 প্রক্সি নয়",
+  "{h} h": "{h} ঘণ্টা",
+  "{h} h {m} min": "{h} ঘণ্টা {m} মিনিট",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps (VPN ছাড়া আপনার গতির {share}%)।",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps, যা একটি কাজ করা সার্ভারের {slow} Mbps-এর চেয়ে কম (VPN ছাড়া আপনার গতির {share}%)।",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches.": "{mbps} Mbps, যা একটি কাজ করা সার্ভারের {slow} Mbps-এর চেয়ে কম।",
   "{mbps} Mbps.": "{mbps} Mbps।",
+  "{m} min": "{m} মিনিট",
   "{newKey} holds a different key than {oldKey}": "{newKey}-এ {oldKey}-এর চেয়ে আলাদা চাবি আছে",
   "{n} address ranges\u0005plural": {
     "one": "{n}টি অ্যাড্রেস রেঞ্জ",

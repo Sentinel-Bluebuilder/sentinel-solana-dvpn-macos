@@ -522,10 +522,13 @@
   "{done} of {total}": "{done} من {total}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "تعذّر على {endpoint} الوصول إلى {target} (رد SOCKS ‏{buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} ليس خادمًا وكيلًا SOCKS5 بلا مصادقة",
+  "{h} h": "{h} س",
+  "{h} h {m} min": "{h} س و{m} د",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps ({share}% من سرعتك دون VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps، أقل من {slow} Mbps التي يبلغها خادم يعمل ({share}% من سرعتك دون VPN).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches.": "{mbps} Mbps، أقل من {slow} Mbps التي يبلغها خادم يعمل.",
   "{mbps} Mbps.": "{mbps} Mbps.",
+  "{m} min": "{m} د",
   "{newKey} holds a different key than {oldKey}": "{newKey} يحمل مفتاحًا مختلفًا عن {oldKey}",
   "{n} address ranges\u0005plural": {
     "zero": "{n} نطاق عناوين",

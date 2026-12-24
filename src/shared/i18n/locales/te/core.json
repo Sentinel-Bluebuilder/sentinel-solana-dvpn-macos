@@ -487,10 +487,13 @@
   "{done} of {total}": "{total}లో {done}",
   "{endpoint} could not reach {target} (SOCKS reply {buf})": "{endpoint} {target}ను చేరుకోలేకపోయింది (SOCKS రిప్లై {buf})",
   "{endpoint} is not a no-auth SOCKS5 proxy": "{endpoint} no-auth SOCKS5 ప్రాక్సీ కాదు",
+  "{h} h": "{h} గం",
+  "{h} h {m} min": "{h} గం {m} నిమి",
   "{mbps} Mbps ({share}% of your speed without VPN).": "{mbps} Mbps (VPN లేకుండా మీ వేగంలో {share}%).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches ({share}% of your speed without VPN).": "{mbps} Mbps, పనిచేసే సర్వర్ చేరే {slow} Mbps కంటే తక్కువ (VPN లేకుండా మీ వేగంలో {share}%).",
   "{mbps} Mbps, under the {slow} Mbps a working server reaches.": "{mbps} Mbps, పనిచేసే సర్వర్ చేరే {slow} Mbps కంటే తక్కువ.",
   "{mbps} Mbps.": "{mbps} Mbps.",
+  "{m} min": "{m} నిమి",
   "{newKey} holds a different key than {oldKey}": "{newKey}లో {oldKey} కంటే వేరే కీ ఉంది",
   "{n} address ranges\u0005plural": {
     "one": "{n} అడ్రస్ పరిధి",

@@ -1,7 +1,8 @@
 // ─── Deposits say what happens next and when (owner 2026-11-12) ───
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aboutTime, refundLine, HELP } from '../../src/core/session/refund-copy';
+import { setLanguage } from '../../src/shared/i18n';
 
 const NOW = 1_800_000_000_000;
 
@@ -22,11 +23,27 @@ describe('refund status lines', () => {
     }
   });
   it('times read like a person says them', () => {
-    expect(aboutTime(30)).toBe('under a minute');
+    expect(aboutTime(30)).toBe('1 min'); // "Arrives in about 1 min."
+    expect(aboutTime(0)).toBe('1 min');
     expect(aboutTime(25 * 60)).toBe('25 min');
     expect(aboutTime(7200)).toBe('2 h');
     expect(aboutTime(6000)).toBe('1 h 40 min');
     expect(aboutTime(3599)).toBe('1 h');
+  });
+  it('the time is translated with its sentence, in every language', () => {
+    const dir = 'src/shared/i18n/locales';
+    const codes = readdirSync(dir).filter((c) => c !== 'en');
+    expect(codes.length).toBeGreaterThanOrEqual(22);
+    try {
+      for (const code of codes) {
+        const cat = JSON.parse(readFileSync(`${dir}/${code}/core.json`, 'utf8')) as Record<string, string>;
+        for (const k of ['{h} h', '{m} min', '{h} h {m} min']) expect(cat[k], `${code}: ${k}`).toBeTruthy();
+      }
+      setLanguage('ru', JSON.parse(readFileSync(`${dir}/ru/core.json`, 'utf8')) as never);
+      expect(aboutTime(5400)).toBe('1 ч 30 мин');
+      expect(aboutTime(1800)).toBe('30 мин');
+      expect(refundLine('closing', 5n, NOW / 1000 + 5400, NOW).text).not.toMatch(/[a-z]/i);
+    } finally { setLanguage('en'); }
   });
 });
 
