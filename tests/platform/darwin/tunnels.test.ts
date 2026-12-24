@@ -82,7 +82,9 @@ describe('dvpnd ledger audit refusals (Mac rig 2026-10-22, gap #73)', () => {
   it('a server that billed more than measured gets plain words, never the catch-all', () => {
     const c = connectErrorCopy('StartSession: failed precondition: node settled exceeds the recorded sessions');
     expect(c.code).toBe('node-ledger');
-    expect(c.message).toMatch(/Nothing more was paid/);
+    // The app cannot know that nothing was paid here, so it says only what it will do.
+    expect(c.message).toMatch(/won't pay it again from this deposit/);
+    expect(c.message).not.toMatch(/Nothing more was paid/);
     expect(c.message).not.toMatch(/Something went wrong/);
     expect(c.retry).toBe(false);
     for (const e of ['node claims unpaid usage', 'node usage exceeds local usage beyond tolerance', 'node ledger disagrees with the chain']) {

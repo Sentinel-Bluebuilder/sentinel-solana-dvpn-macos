@@ -1,7 +1,7 @@
 // ─── P3 (the agent tools plan): the CLI entry (src/cli/index.ts) — argv → command → exit code and the one-line error ───
 // index.ts runs main() on import, so each case sets process.argv, stubs process.exit and imports it fresh.
 // Exit codes (index.ts header): 0 ok, 1 error, 2 needs --yes, 3 usage. Every collaborator is a stub.
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest';
 
 const h = vi.hoisted(() => {
   class NeedsConfirm extends Error {}
@@ -49,6 +49,11 @@ vi.mock('../../src/cli/error-out', () => ({
 }));
 
 const DEFAULT_RUN = h.state.run;
+// The entry ends the process 400 ms after its answer (src/cli/index.ts), so that timer can fire after its own test:
+// the stub stays for the whole file and goes only when the last timer has run.
+const realExit = process.exit;
+process.exit = (() => undefined) as never;
+afterAll(async () => { await new Promise((r) => setTimeout(r, 600)); process.exit = realExit; });
 let stdout = ''; let stderr = '';
 const argv0 = process.argv;
 beforeEach(() => {
@@ -56,7 +61,6 @@ beforeEach(() => {
   h.state.daemonCalls = []; h.state.initCalls = []; h.state.run = DEFAULT_RUN;
   vi.spyOn(process.stdout, 'write').mockImplementation((c: string | Uint8Array) => { stdout += String(c); return true; });
   vi.spyOn(process.stderr, 'write').mockImplementation((c: string | Uint8Array) => { stderr += String(c); return true; });
-  vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
   vi.resetModules();
 });
 afterEach(() => { process.argv = argv0; process.exitCode = undefined; vi.restoreAllMocks(); });
