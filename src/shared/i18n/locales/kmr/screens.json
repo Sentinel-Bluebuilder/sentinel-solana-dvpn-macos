@@ -24,6 +24,8 @@
   "A server you pick": "Serverek ku tu hilbijêrî",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "Sazkirinek li ser vê komputerê di nîvê rê de rawestiya. Rakirina wê tenê tiştên ku wê sazkirinê li dû xwe hiştine jê dibe; cizdanê te, depozîtoyên te û servîsa VPN ya sazkirî wek xwe dimînin.",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "Hinek SOL ku li vir tê parastin da ku dema tu girê didî heqê tora Solana bide. Ji cizdanê te tê dagirtin.",
+  "A wallet is already on this computer": "Jixwe cizdanek li ser vê kompûterê heye",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "Cizdanek ku bi rêzika fermanê hatiye çêkirin li ser vê kompûterê heye, lê sepan nikare wê bixwîne. Wekî bikarhênerê ku ew çêkiriye têkeve, paşê sepanê ji nû ve bide destpêkirin. Cizdan nehat guhertin.",
   "AI agent": "Ajanê AI",
   "About": "Derbarê",
   "About & credits": "Derbarê & spas",

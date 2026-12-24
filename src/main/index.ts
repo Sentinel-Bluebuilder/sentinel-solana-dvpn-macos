@@ -6,6 +6,7 @@ import { app, BrowserWindow, session, shell } from 'electron';
 import path from 'node:path';
 import { initRuntime, APP_DIR_NAME } from './runtime';
 import { safeStorageKeyStore } from './wallet/electron-keystore';
+import { appKeyStore } from './wallet/app-keystore';
 import { attachGlobalHandlers, log } from './logger';
 import { registerIpc } from './ipc';
 import { enableHeldReconnect } from './services/held-reconnect';
@@ -154,7 +155,7 @@ app.whenReady().then(async () => {
     // electron-builder extraResources copies resources/ to <resourcesPath>/resources.
     resourcesDir: app.isPackaged ? path.join(process.resourcesPath, 'resources') : path.join(app.getAppPath(), 'resources'),
     dataDir: app.getPath('userData'),
-    keyStore: TEST_KEYFILE ? cliKeyStore(app.getPath('userData'), TEST_KEYFILE) : safeStorageKeyStore(app.getPath('userData')),
+    keyStore: TEST_KEYFILE ? cliKeyStore(app.getPath('userData'), TEST_KEYFILE) : appKeyStore(safeStorageKeyStore(app.getPath('userData')), cliKeyStore(app.getPath('userData'))),
     emit: (channel, payload) => {
       for (const b of BrowserWindow.getAllWindows()) if (!b.isDestroyed()) b.webContents.send(channel, payload);
       if (channel === EVENTS.STATE) updateTray();

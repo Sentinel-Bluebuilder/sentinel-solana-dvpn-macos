@@ -26,6 +26,8 @@
   "A server you pick": "A server you pick",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.",
+  "A wallet is already on this computer": "A wallet is already on this computer",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.",
   "AI agent": "AI agent",
   "About": "About",
   "About & credits": "About & credits",

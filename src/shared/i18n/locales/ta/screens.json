@@ -26,6 +26,8 @@
   "A server you pick": "நீங்கள் தேர்ந்தெடுக்கும் சேவையகம்",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "இந்தக் கணினியில் ஒரு அமைப்பு பாதியில் நின்றுவிட்டது. அதை அகற்றினால் அந்த அமைப்பு விட்டுச்சென்றவை மட்டுமே நீக்கப்படும்; உங்கள் வாலட், உங்கள் பாதுகாப்பு வைப்புத்தொகைகள், நிறுவப்பட்ட VPN சேவை அப்படியே இருக்கும்.",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "நீங்கள் இணைக்கும்போது Solana நெட்வொர்க் கட்டணத்தைச் செலுத்த இங்கே வைக்கப்படும் சிறிய அளவு SOL. இது உங்கள் வாலட்டிலிருந்து நிரப்பப்படும்.",
+  "A wallet is already on this computer": "இந்தக் கணினியில் ஏற்கனவே ஒரு வாலட் உள்ளது",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "கட்டளை வரியில் உருவாக்கப்பட்ட வாலட் இந்தக் கணினியில் உள்ளது, ஆனால் ஆப்பால் அதைப் படிக்க முடியவில்லை. அதை உருவாக்கிய பயனராக உள்நுழைந்து, ஆப்பை மீண்டும் தொடங்கவும். வாலட் மாற்றப்படவில்லை.",
   "AI agent": "AI ஏஜென்ட்",
   "About": "அறிமுகம்",
   "About & credits": "அறிமுகம் & நன்றிகள்",

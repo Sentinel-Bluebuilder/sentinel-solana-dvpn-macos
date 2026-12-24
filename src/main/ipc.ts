@@ -39,6 +39,7 @@ import { launchBrowser } from './system/browser';
 import { listApps, APP_PICK_DIALOG, resolvePickedApp } from './system/apps';
 import { splitApps, splitGet, splitRoutesSet, splitSet } from './android/split-apps';
 import { createWallet, importWallet, logout, ownerAddress } from './wallet/vault';
+import { walletLocked } from './wallet/app-keystore';
 import { isAddress, isWalletAddress } from '../core/wallet/keys';
 import { costPreview, type Basis } from '../core/pricing/cost';
 import { getRpcState } from '../core/chain/rpc';
@@ -92,6 +93,7 @@ export const HANDLERS: Record<IpcChannel, Handler> = {
     // The key file answers "is there a wallet?" at once; balances follow from RPC.
     const owner = ownerAddress();
     if (owner && !snapshot().hasWallet) patch({ hasWallet: true, owner });
+    if (!owner && !snapshot().walletLocked && walletLocked()) patch({ walletLocked: true });
     return snapshot();
   },
   [IPC.NODES_LIST]: () => nodeViews(),

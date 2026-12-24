@@ -26,6 +26,8 @@
   "A server you pick": "Server na pipiliin mo",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "Huminto sa kalagitnaan ang isang setup sa computer na ito. Ang pag-alis nito ay nagbubura lang ng iniwan ng setup na iyon; mananatili ang iyong wallet, ang iyong mga security deposit at ang naka-install na serbisyo ng VPN.",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "Kaunting SOL na nakatabi rito para magbayad ng bayad sa network ng Solana kapag kumonekta ka. Dinadagdagan ito mula sa iyong wallet.",
+  "A wallet is already on this computer": "May wallet na sa computer na ito",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "May wallet na ginawa gamit ang command line sa computer na ito, pero hindi ito mabasa ng app. Mag-sign in bilang user na gumawa nito, saka simulan ulit ang app. Hindi ito binago.",
   "AI agent": "AI agent",
   "About": "Tungkol sa",
   "About & credits": "Tungkol sa at mga credit",

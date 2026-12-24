@@ -7,6 +7,7 @@ import type { Keypair } from '@solana/web3.js';
 import { keypairFromInput, keypairFromMnemonic, newMnemonic } from '../../core/wallet/keys';
 import { keypairSigner, type OwnerSigner } from '../../core/app/signer';
 import { getHost } from '../host';
+import { lockedWallet } from './app-keystore';
 import { log } from '../logger';
 import { ShownError, tr } from '../../shared/i18n';
 
@@ -25,6 +26,7 @@ export function ownerKeypair(): Keypair | null {
 export function ownerAddress(): string | null {
   // Q0567: never decrypt only to show the address; signing (ownerKeypair/ownerSigner) still does.
   if (cached) return cached.publicKey.toBase58();
+  if (getHost().keyStore.unreadable?.()) return null; // said by noWallet() and the setup screen
   return getHost().keyStore.address?.() ?? ownerKeypair()?.publicKey.toBase58() ?? null;
 }
 
@@ -39,6 +41,7 @@ export function noWallet(): { error: string; code: 'no-wallet' | 'keyfile-missin
     const path = ks.path || 'named by --keyfile or DVPN_KEYFILE';
     return { error: tr('The key file {path} is missing: restore it from your backup. Nothing was paid.', { path }), code: 'keyfile-missing' };
   }
+  if (ks.unreadable?.()) return { error: tr('A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.'), code: 'no-wallet' };
   return { error: tr('Set up a wallet first.'), code: 'no-wallet' };
 }
 
@@ -52,6 +55,7 @@ export function ownerSigner(): OwnerSigner {
 function refuseIfWallet(incoming?: string): void {
   // A --keyfile wallet is read-only: its own save() refusal says what to do (unset DVPN_KEYFILE).
   if (getHost().keyStore.kind === 'keyfile') return;
+  if (getHost().keyStore.unreadable?.()) throw lockedWallet();
   const cur = ownerAddress();
   if (!cur || cur === incoming) return;
   throw new ShownError('A wallet is already set up on this computer ({address}). Back up its recovery phrase, log out, then try again. Nothing was changed.', { address: cur });

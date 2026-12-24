@@ -26,6 +26,8 @@
   "A server you pick": "직접 고른 서버",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "이 컴퓨터의 설정이 중간에 멈췄어요. 제거하면 그 설정이 남긴 것만 지워지고, 지갑과 보증금, 설치된 VPN 서비스는 그대로 남아요.",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "연결할 때 Solana 네트워크 수수료를 결제하기 위해 여기에 두는 소량의 SOL이에요. 지갑에서 충전돼요.",
+  "A wallet is already on this computer": "이 컴퓨터에 이미 지갑이 있어요",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "이 컴퓨터에 명령줄로 만든 지갑이 있지만 앱이 읽을 수 없어요. 지갑을 만든 사용자로 로그인한 다음 앱을 다시 시작하세요. 지갑은 변경되지 않았어요.",
   "AI agent": "AI 에이전트",
   "About": "정보",
   "About & credits": "정보 및 크레딧",

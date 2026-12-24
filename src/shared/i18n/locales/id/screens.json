@@ -26,6 +26,8 @@
   "A server you pick": "Server yang Anda pilih",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "Penyiapan di komputer ini berhenti di tengah jalan. Menghapusnya hanya menghapus apa yang ditinggalkan penyiapan itu; dompet Anda, uang jaminan Anda, dan layanan VPN yang terpasang tetap seperti semula.",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "Sedikit SOL yang disimpan di sini untuk membayar biaya jaringan Solana saat Anda terhubung. Saldonya diisi dari dompet Anda.",
+  "A wallet is already on this computer": "Sudah ada dompet di komputer ini",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "Ada dompet yang dibuat dengan baris perintah di komputer ini, tetapi aplikasi tidak dapat membacanya. Masuk sebagai pengguna yang membuatnya, lalu mulai ulang aplikasi. Dompet itu tidak diubah.",
   "AI agent": "Agen AI",
   "About": "Tentang",
   "About & credits": "Tentang & kredit",

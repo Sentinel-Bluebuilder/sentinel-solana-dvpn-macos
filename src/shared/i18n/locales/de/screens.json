@@ -26,6 +26,8 @@
   "A server you pick": "Ein Server Ihrer Wahl",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "Eine Einrichtung auf diesem Computer wurde mittendrin abgebrochen. Beim Entfernen wird nur gelöscht, was diese Einrichtung hinterlassen hat; Ihre Wallet, Ihre Kautionen und der installierte VPN-Dienst bleiben, wie sie sind.",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "Eine kleine Menge SOL, die hier bleibt, um beim Verbinden die Netzwerkgebühren von Solana zu zahlen. Sie wird aus Ihrer Wallet aufgefüllt.",
+  "A wallet is already on this computer": "Auf diesem Computer ist bereits eine Wallet vorhanden",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "Auf diesem Computer ist eine mit der Befehlszeile erstellte Wallet vorhanden, aber die App kann sie nicht lesen. Melden Sie sich als der Benutzer an, der sie erstellt hat, und starten Sie die App neu. Sie wurde nicht verändert.",
   "AI agent": "KI-Agent",
   "About": "Über",
   "About & credits": "Über & Danksagungen",

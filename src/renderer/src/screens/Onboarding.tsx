@@ -108,7 +108,7 @@ export function Onboarding({ snap, onContinue, phrase, setPhrase }: { snap: AppS
             ))}
           </ol>
           <div className="card-raised rounded-xl p-4 md:p-6">
-            {phrase ? <PhraseCard phrase={phrase} onDone={() => setPhrase(null)} /> : step === 'wallet' && <WalletStep onCreated={setPhrase} />}
+            {phrase ? <PhraseCard phrase={phrase} onDone={() => setPhrase(null)} /> : step === 'wallet' && (snap.walletLocked ? <LockedWallet /> : <WalletStep onCreated={setPhrase} />)}
             {!phrase && step === 'device' && <DeviceStep snap={snap} />}
             {!phrase && step === 'service' && <ServiceStep snap={snap} />}
           </div>
@@ -211,6 +211,16 @@ function PhraseCard({ phrase, onDone }: { phrase: string; onDone: () => void }) 
 const failText = (err: unknown, fallback: string): string => ((err as Error | null)?.message || '').trim() || fallback;
 function StepError({ text }: { text: string | null }) {
   return text ? <p className="mt-3 text-sm text-bad" role="alert" data-step-error>{text}</p> : null;
+}
+
+/** A wallet is here that the app cannot read: no button for a new one, which would leave the first behind. */
+function LockedWallet() {
+  return (
+    <div data-wallet-locked>
+      <h2 className="mb-2 font-display text-section">{tr('A wallet is already on this computer')}</h2>
+      <p className="text-sm text-fg-dim" role="alert">{tr('A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.')}</p>
+    </div>
+  );
 }
 
 function WalletStep({ onCreated }: { onCreated: (phrase: string) => void }) {

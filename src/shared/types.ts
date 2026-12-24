@@ -124,6 +124,8 @@ export interface PendingSettlement {
 
 export interface AppSnapshot {
   hasWallet: boolean;
+  /** A wallet of the command line is here that the window cannot read (hasWallet is false then). */
+  walletLocked?: boolean;
   owner: string | null;
   signerKind: 'in-app' | 'browser' | null;
   wallet: WalletStatus | null;

@@ -26,6 +26,8 @@
   "A server you pick": "आपका चुना हुआ सर्वर",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "इस कंप्यूटर पर एक सेटअप बीच में रुक गया। इसे हटाने से सिर्फ़ वही हटता है जो उस सेटअप ने पीछे छोड़ा है; आपका वॉलेट, आपके सिक्योरिटी डिपॉज़िट और इंस्टॉल की गई वीपीएन सेवा जैसे हैं वैसे ही रहते हैं।",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "कनेक्ट करते समय Solana नेटवर्क फ़ीस का भुगतान करने के लिए यहाँ रखी गई थोड़ी-सी SOL। इसे आपके वॉलेट से भरा जाता है।",
+  "A wallet is already on this computer": "इस कंप्यूटर पर पहले से एक वॉलेट है",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "इस कंप्यूटर पर कमांड लाइन से बनाया गया एक वॉलेट है, लेकिन ऐप उसे पढ़ नहीं पा रहा। जिस यूज़र ने उसे बनाया था, उसी से साइन इन करें, फिर ऐप दोबारा शुरू करें। वॉलेट में कोई बदलाव नहीं हुआ।",
   "AI agent": "AI एजेंट",
   "About": "परिचय",
   "About & credits": "परिचय और आभार",

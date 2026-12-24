@@ -15,6 +15,7 @@ import { toBaseUnits, toLamports, tdvpn as tdvpnText } from '../../core/chain/am
 import { errorText } from '../../core/chain/errors';
 import { isWalletAddress } from '../../core/wallet/keys';
 import { hasWallet, ownerAddress, ownerSigner } from '../wallet/vault';
+import { walletLocked } from '../wallet/app-keystore';
 import { daemonInfo, deviceRecord, installPending, installService, startServiceIfStopped, stageSwitchDevice, switchHome, commitSwitch, deviceStateFor, discardHalfFinishedSetup } from '../daemon/manager';
 import { getHost } from '../host';
 import { isAndroid } from '../../shared/is-android';
@@ -26,7 +27,12 @@ import { tr } from '../../shared/i18n';
 export async function refreshWallet(): Promise<WalletStatus | null> {
   const owner = ownerAddress();
   patchDeviceState(owner); // rc.4 E-55: the Connect sheet asks before a wallet switch; Diagnostics offers the removal
-  if (!owner) { patch({ wallet: null, hasWallet: false, owner: null }); return null; }
+  if (!owner) {
+    patch({ wallet: null, hasWallet: false, owner: null });
+    const locked = walletLocked();
+    if (locked !== !!snapshot().walletLocked) patch({ walletLocked: locked });
+    return null;
+  }
   if (!snapshot().hasWallet) patch({ hasWallet: true, owner });
   try {
     const w = await readWalletStatus(owner, daemonInfo().device);

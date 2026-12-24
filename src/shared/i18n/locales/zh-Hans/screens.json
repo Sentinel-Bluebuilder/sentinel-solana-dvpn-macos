@@ -26,6 +26,8 @@
   "A server you pick": "你选择的服务器",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "此电脑上的一次设置中途停止了。移除它只会删除该次设置留下的内容；你的钱包、押金和已安装的 VPN 服务都保持不变。",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "保留在这里的少量 SOL，用于在你连接时支付 Solana 网络费。它从你的钱包充值。",
+  "A wallet is already on this computer": "此电脑上已有钱包",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "此电脑上有一个用命令行创建的钱包，但应用无法读取它。请以创建该钱包的用户身份登录，然后重新启动应用。该钱包未被更改。",
   "AI agent": "AI 智能体",
   "About": "关于",
   "About & credits": "关于与致谢",

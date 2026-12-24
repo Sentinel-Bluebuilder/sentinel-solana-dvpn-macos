@@ -26,6 +26,8 @@
   "A server you pick": "Сервер, который выберете вы",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "Настройка на этом компьютере остановилась на полпути. Удаление убирает только то, что осталось от этой настройки; ваш кошелек, ваши залоги и установленная служба VPN остаются как есть.",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "Небольшая сумма SOL, которая хранится здесь для оплаты комиссии сети Solana при подключении. Она пополняется из вашего кошелька.",
+  "A wallet is already on this computer": "На этом компьютере уже есть кошелек",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "На этом компьютере есть кошелек, созданный через командную строку, но приложение не может его прочитать. Войдите под пользователем, который его создал, и снова запустите приложение. Кошелек не изменен.",
   "AI agent": "ИИ-агент",
   "About": "О приложении",
   "About & credits": "О приложении и благодарности",

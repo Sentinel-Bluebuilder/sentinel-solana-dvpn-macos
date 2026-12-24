@@ -12,6 +12,8 @@ export interface KeyStore {
   remove(): void;
   /** Q0567: the public address without decrypting (null = not known; then load() is used). */
   address?(): string | null;
+  /** A wallet is here but cannot be read (wallet/app-keystore.ts): never treated as "no wallet". */
+  unreadable?(): boolean;
   /** rc.4 E-18: the file a 'keyfile' store reads, so a missing one can be named. */
   path?: string;
 }

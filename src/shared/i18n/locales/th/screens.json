@@ -26,6 +26,8 @@
   "A server you pick": "เซิร์ฟเวอร์ที่เลือกเอง",
   "A setup on this computer stopped half-way. Removing it deletes only what that setup left behind; your wallet, your deposits and the installed VPN service stay as they are.": "การตั้งค่าครั้งหนึ่งในคอมพิวเตอร์เครื่องนี้หยุดกลางคัน การนำออกจะลบเฉพาะสิ่งที่การตั้งค่านั้นทิ้งไว้ กระเป๋าเงิน เงินมัดจำ และบริการ VPN ที่ติดตั้งไว้ของคุณยังคงเหมือนเดิม",
   "A small amount of SOL kept here to pay Solana network fees when you connect. It is topped up from your wallet.": "SOL จำนวนเล็กน้อยที่เก็บไว้ที่นี่เพื่อชำระค่าธรรมเนียมเครือข่าย Solana เมื่อเชื่อมต่อ โดยเติมจากกระเป๋าเงิน",
+  "A wallet is already on this computer": "มีกระเป๋าเงินอยู่ในคอมพิวเตอร์นี้แล้ว",
+  "A wallet made with the command line is on this computer, but the app cannot read it. Sign in as the user who made it, then start the app again. It was not changed.": "มีกระเป๋าเงินที่สร้างด้วยบรรทัดคำสั่งอยู่ในคอมพิวเตอร์นี้ แต่แอปอ่านไม่ได้ ลงชื่อเข้าใช้ด้วยผู้ใช้ที่สร้างกระเป๋าเงินนั้น แล้วเริ่มแอปใหม่ กระเป๋าเงินไม่ถูกเปลี่ยนแปลง",
   "AI agent": "เอเจนต์ AI",
   "About": "เกี่ยวกับ",
   "About & credits": "เกี่ยวกับและเครดิต",
