@@ -9,6 +9,7 @@ import { MODE_STREAM, MODE_VOUCHER, PROGRAM_ID, MINT } from '../core/chain/idl';
 import { lanRanges } from '../core/net/lan';
 import { tailLog, log } from '../main/logger';
 import type { Args } from './args';
+import { needAddress } from './address';
 import { flag, str, whole, UsageError, requireValues } from './args';
 import { PROTOCOLS } from '../shared/protocols';
 import { isAddress, isWalletAddress } from '../core/wallet/keys';
@@ -386,6 +387,7 @@ const nodes: Cmd = async (a, o) => {
   } else if (sub === 'show' || sub === 'probe') {
     const addr = a._[2];
     if (!addr) throw new UsageError(`nodes ${sub} <node>`);
+    needAddress(addr, 'server');
     const n = await discoverNode(addr);
     if (!n) throw cliErr('node-gone', `${CLI_NAME} nodes list --online --json`, 'No such node.');
     const probe = await probeNode(n);
@@ -407,6 +409,7 @@ const nodes: Cmd = async (a, o) => {
 
 // ─── cost / connect / disconnect / sessions ───
 const cost: Cmd = async (a, o) => {
+  if (a._[1]) needAddress(a._[1], 'server');
   const n = a._[1] ? await discoverNode(a._[1]) : null;
   if (!n) throw new UsageError('cost <node> [--basis per_gb|per_hour] [--units N]');
   const basis = basisOf(a);
@@ -417,6 +420,7 @@ const cost: Cmd = async (a, o) => {
 const connectCmd: Cmd = async (a, o) => {
   const node = a._[1];
   if (!node) throw new UsageError('connect <node> [--basis] [--units N] [--plan <subscription>] --yes');
+  needAddress(node, 'server', true);
   // E-21 (money): `--plan` with nothing after it read as "no plan" and paid a deposit.
   requireValues(a, ['plan', 'basis', 'units', 'protocol']);
   const asked = str(a, 'protocol')?.toLowerCase();
@@ -543,6 +547,7 @@ const sessions: Cmd = async (a, o) => {
     const ch = a._[2];
     const amt = str(a, 'tdvpn');
     if (!ch || !amt) throw new UsageError('channels fund <channel> --tdvpn N --yes');
+    needAddress(ch, 'deposit', true);
     parsedOrUsage(() => toBaseUnits(amt)); // CODE-AUDIT U-25: refused before --yes, as fundChannel would after it
     confirm(a, o, `Add ${amt} tDVPN to deposit ${ch}. Unused deposit is refunded automatically.`);
     const r = await fundChannel(ch, amt);
