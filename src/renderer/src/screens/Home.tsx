@@ -18,7 +18,7 @@ import { protocolLabel } from '../../../shared/protocols';
 /** The server Quick connect is offering now; kept across page visits, cleared when a session ends. */
 let QUICK_OFFER: string | null = null;
 import { coverageCopy } from '../../../core/session/coverage';
-import { restoreInPanel, sessionWarningCopy } from '../../../core/session/state';
+import { KILL_SWITCH_GONE, restoreInPanel, sessionWarningCopy } from '../../../core/session/state';
 import { actionSentence, connectActionButton } from '../../../shared/connect-action';
 import { byPlatform, onAndroid, osPick, thisDevice } from '../lib/platform';
 import { rowStatus, useCensus, type CensusView } from '../lib/use-census';
@@ -171,7 +171,7 @@ export function Home({ snap, go }: { snap: AppSnapshot; go: (s: Screen) => void 
         </Banner>
       )}
       {session && sessionWarningCopy(session.warning) && (
-        <Banner key="warning" kind="warn"><span data-session-warning={session.warning}>{sessionWarningCopy(session.warning)}</span></Banner>
+        <Banner key="warning" kind={session.warning === KILL_SWITCH_GONE ? 'error' : 'warn'} action={session.warning === KILL_SWITCH_GONE ? <RestoreNetworkButton small /> : undefined}><span data-session-warning={session.warning}>{sessionWarningCopy(session.warning)}</span></Banner>
       )}
       {conn.restoreNetwork && !explainsBlock && (
         <Banner key="blocked" kind="error" action={<RestoreNetworkButton small />}>

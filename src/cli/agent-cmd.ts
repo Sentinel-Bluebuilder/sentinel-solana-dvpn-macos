@@ -32,7 +32,7 @@ import { writeAgentMarker } from '../main/services/agent-marker';
 import { ownerAddress, noWallet } from '../main/wallet/vault';
 import { payerNote } from './payer';
 import { recentFailed, recordFailed, clearFailed, serverFailed, withoutFailed, skippedNote } from './last-failed';
-import { exitIsDirect, stoppedReason, depositSafe, depositRows, depositNext, SERVER_STOPPED_MESSAGE, SERVER_STOPPED_NEXT, SERVER_STOPPED_ALSO } from './server-stopped';
+import { exitIsDirect, stoppedReason, depositSafe, depositRows, depositNext, endKind, END_MESSAGE, NOT_THROUGH_NODE, SERVER_STOPPED_NEXT, SERVER_STOPPED_ALSO } from './server-stopped';
 import { listHistory } from '../main/services/history';
 import { costPreview, type Basis } from '../core/pricing/cost';
 import { tdvpn, sol, toBaseUnits } from '../core/chain/amounts';
@@ -45,7 +45,7 @@ import { canChooseProtocol } from '../core/session/protocol-choice';
 import { pickQuickNode, cheapestBand } from '../shared/quick-pick';
 import { isAndroid } from '../shared/is-android';
 import type { LiveSession, NodeView, PendingSettlement } from '../shared/types';
-import { PREFLIGHT_CODES } from '../core/session/state';
+import { PREFLIGHT_CODES, sessionWarningCopy } from '../core/session/state';
 import { deviceLimitFor, DEPOSITS_PER_RAISE } from '../core/session/device-limit';
 import { keyfileModeProblem, keyfileModeNext } from './keystore';
 import { clockBlock, clockCheck } from './clock-gate';
@@ -117,7 +117,8 @@ export const LIMIT_NEXT = `${CLI} device setup --allowance <N> --yes (N = grant.
 
 export function nextFor(code: string | undefined, platform: string = process.platform, refusal?: { action?: string | null; error?: string | null; open?: PendingSettlement | null }): string {
   // E-22 (a): a deposit open with this server beats every code's mapping (clock skew answered "unauthorized" after it opened).
-  if (refusal?.open) return openDepositNext(refusal.open);
+  // A refused deposit is being closed already: the step is a new one, with its price shown first.
+  if (refusal?.open && code !== 'deposit-refused') return openDepositNext(refusal.open);
   // E-6: a 'preflight' refusal carries the app's button (Open settings / Open diagnostics / Repair drivers): its command.
   if (code === 'preflight' && refusal) {
     const hint = cliActionHint(refusal.action, refusal.error ?? '');
@@ -244,6 +245,8 @@ export const SWEEP1_NEXT: Record<string, string> = {
   'tunnel-failed': OTHER_PROTOCOL, 'tunnel-dead': OTHER_PROTOCOL, 'tunnel-mtu': OTHER_PROTOCOL, 'port-in-use': OTHER_PROTOCOL,
   'tunnel-closing': AGAIN('in a few seconds'),
   'dns-apply': `${CLI} daemon set --dns-mode none --yes (the VPN's DNS off), then ${CLI} agent up --yes`,
+  'deposit-refused': `${CLI} agent up (it shows the price of a new deposit), then ${CLI} agent up --yes to pay it`,
+  'chain-behind': AGAIN('in a moment (the same deposit is used)'), 'rpc-wrong-network': SET_RPC,
   'deposit-pending': AGAIN('in a few minutes (it never pays twice)'),
   'rpc-network': `${LOOK_FIRST}${SET_RPC}`, 'rpc-quota': SET_RPC, 'rpc-unavailable': SET_RPC, 'rpc-ws': SET_RPC,
   'rpc-timeout': `${LOOK_FIRST}${AGAIN('in a minute')}; if it keeps failing, ${SET_RPC}`,
@@ -454,7 +457,6 @@ const upOnce: Cmd = async (a, o) => {
   // It is never reused: that server is skipped and the connect below switches away from it.
   const liveIp = already ? await exitIp(already.id) : null;
   const dead = !!already && exitIsDirect(liveIp, homeIp());
-  if (dead) recordFailed(already!.node, 'server-stopped');
   if (already && !dead) {
     const countryOf = (): string | null => nodeViews().find((n) => n.address === already.node)?.countryCode ?? null;
     if (inp.country && !countryOf()) await refreshNodes({ probe: false });
@@ -637,7 +639,7 @@ const upOnce: Cmd = async (a, o) => {
   const ans = upAnswer(r.data!, node!.countryCode, deposit, await exitIp(r.data!.id), homeIp(), sessionWholeDevice(r.data!));
   if (blockedBefore) ans.blockedBefore = true;
   if (defaults) ans.defaults = defaults;
-  if (dead) { ans.replaced = { node: already!.node, code: 'server-stopped' }; ans.replacedNote = `${SERVER_STOPPED_MESSAGE} Switched to ${r.data!.node}; ${already!.node} is skipped next time.`; }
+  if (dead) { ans.replaced = { node: already!.node, code: 'no-answer' }; ans.replacedNote = `The VPN session with ${already!.node} did not carry your traffic. Switched to ${r.data!.node}.`; }
   if (skipped) { ans.skipped = skipped; ans.skippedNote = skippedNote(skipped); }
   // W91b (the agent tools rc.9): a first connect whose limit was capped at the wallet says so, as `device setup` does (W91).
   if (!subscription && allowanceBefore === null && settingBase !== null) {
@@ -861,7 +863,7 @@ function killSwitchOn(): boolean {
     return false;
   }
 }
-export const KS_NOT_HOLDING = 'The kill switch is on but is not blocking: the server ended the session and traffic now goes out directly, not through the VPN.';
+export const KS_NOT_HOLDING = 'The kill switch is on but is not blocking: the VPN session ended and traffic now goes out directly, not through the VPN.';
 
 /** The session the node ended within the last 30 min (dvpnd's own reason in history), else null. */
 function endedByServer(now = Date.now()): { node: string; endedAt: number; reason: string } | null {
@@ -896,14 +898,15 @@ const status: Cmd = async (a, o) => {
   // down had closed its deposits and the block was lifted, so status hid the real state (the funding ask). With no
   // live session it is cleared once the internet answers direct and no deposit with that server is still open.
   const noNet = !live && !sessionStateUnknown() ? await noInternet() : null;
-  const endedRaw = !live ? endedByServer() : null;
+  const endedRaw = !live && !sessionStateUnknown() ? endedByServer() : null;
   // WIN-W5 (the agent tools rc.9, K3-L): the kill switch is on, dvpnd ended the session itself and the internet answers direct:
   // the block was released while the setting still reads on. Said, never hidden (holding the block is upstream).
   const ksLeak = !!endedRaw && noNet === false && killSwitchOn();
   const stillOpen = (node: string): boolean => (deposits ?? []).some((x) => x.node === node && (x.status === 'open' || x.status === 'in-use'));
   const ended = endedRaw && !(noNet === false && !stillOpen(endedRaw.node)) ? endedRaw : null;
   const stopped = liveStopped ? { node: live!.node, session: live!.id, reason: 'the exit address is this computer\'s own' } : ended ? { node: ended.node, session: null, reason: ended.reason } : null;
-  if (stopped) recordFailed(stopped.node, 'server-stopped');
+  const stopKind = ended ? endKind(ended.reason) ?? 'no-answer' : 'no-answer';
+  if (ended) recordFailed(ended.node, stopKind); // never for a session the service still runs
   // E-87 (Linux rc.6 Q5, the testing team): a session that reconnects with the internet held passes no traffic: it read
   // connected:true with no blocked and a prose next. Now connected:false, reconnecting + blocked true, next = one command.
   const reconnectNext = !!live && !liveStopped ? reconnectBlockedNext(snapshot().conn) : null;
@@ -939,12 +942,13 @@ const status: Cmd = async (a, o) => {
   const blockNext = next0.startsWith(`${CLI} daemon restore-network`);
   const next1 = clock && !blockNext ? CLOCK_NEXT() : next0;
   const next = kfm && !blockNext ? keyfileModeNext(kfm.path) : next1;
-  const message = stopped ? `${SERVER_STOPPED_MESSAGE} ${depositSafe(deposits ?? [])}` : null;
+  const message = stopped ? `${liveStopped ? NOT_THROUGH_NODE : END_MESSAGE[stopKind]} ${depositSafe(deposits ?? [])}` : null;
   const ans = {
     ok: true, address: owner, ...(missing?.code === 'keyfile-missing' ? { keyfileMissing: missing.message } : {}), ...(kfm ? { keyfileMode: keyfileModeText(kfm) } : {}), ...(clock ? { clockSkewSec: clock.skewS, clock: clock.error } : clockUnknown ? { clock: 'unknown', clockNote: 'not checked: the chain clock did not answer in time' } : {}), ...(ksLeak ? { killSwitchHolding: false, killSwitch: KS_NOT_HOLDING } : {}), sol: wallet ? sol(wallet.ownerLamports) : null, solLamports: wallet ? String(wallet.ownerLamports) : null, tdvpn: wallet ? tdvpn(wallet.ownerTdvpn) : null, tdvpnBase: wallet ? String(wallet.ownerTdvpn) : null,
     held: wallet ? tdvpn(wallet.userBalance) : null, heldBase: wallet ? String(wallet.userBalance) : null, device: d.device, service: d.reachable,
     connected, ...(connected && live ? { session: live.id, node: live.node, protocol: live.service, spent: tdvpn(live.spent), spentBase: String(live.spent), exitIp: ip?.ip ?? null, wholeDevice: sessionWholeDevice(live), socks: live.proxyEndpoint && !isAndroid() ? `socks5h://${live.proxyEndpoint}` : null } : {}),
-    ...(stopped ? { code: 'server-stopped', message, nodeStopped: stopped, alsoNext: stoppedAlso } : {}),
+    ...(live && sessionWarningCopy(live.warning) ? { warning: live.warning, warningNote: sessionWarningCopy(live.warning) } : {}),
+    ...(stopped ? { code: stopKind, message, nodeStopped: stopped, alsoNext: stoppedAlso } : {}),
     ...(otherW ? { code: 'wallet-switch-needed', serviceWallet: otherW, message: switchMessage(otherW, owner!), alsoNext: switchAlsoNext(otherW) } : {}),
     ...(deposits?.length && depositRows(deposits).length ? { deposits: depositRows(deposits) } : {}),
     // A read that missed the budget (slow public RPC) looked like "no deposits": say it was not read.

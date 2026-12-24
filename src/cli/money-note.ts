@@ -33,6 +33,7 @@ const NONE: readonly string[] = [
   'no-nodes', 'not-funded', 'no-subscription', 'provider-offline', 'service-down', 'service-not-ready',
   // L-RPC (the agent tools rc.8): the service's own preflight to its RPC failed ("waiting for network: preflight failed: rpc").
   'waiting-for-network',
+  'chain-behind', 'rpc-wrong-network', // service build 2: said before anything is signed
   // the service's first step, before the deposit; startWithRetry checks its list of deposits (state.ts NOTHING_PAID_CODES)
   'chain-unreachable', 'node-identity', 'tunnel-closing',
   'switch-offline', // between two servers, before the new one is asked
@@ -52,12 +53,12 @@ const OPEN: readonly string[] = [
   'credit_exhausted', 'peer_limit_reached', 'lease_insufficient', 'subscription_invalid', 'ticket_invalid', 'unauthorized', 'cannot cover the prepay', 'voucher_exceeds_escrow',
   'channel_node_reopened', 'terms_rejected', 'rate_limited', 'voucher_signature_invalid', 'mode_not_voucher', 'mode_not_stream',
   // leaving, and the two answers of this CLI after a deposit
-  'stop-failed', 'dns-revert-failed', 'tunnel-left', 'node-refused', 'server-stopped',
+  'stop-failed', 'dns-revert-failed', 'tunnel-left', 'node-refused', 'server-stopped', 'no-answer',
 ];
 
 const UNCLEAR: readonly string[] = ['unknown', 'connect-failed', 'payment-unknown', 'rpc-busy', 'rpc-timeout', 'rpc-network', 'rpc-unavailable', 'rpc-ws', 'tx-unknown']; // rpc-timeout, rpc-network: any call, also the one that sends the payment; tx-unknown: TX-LAND rc9-f2
 
-const REFUND: readonly string[] = ['settle-failed', 'refund-waiting', 'daemon-gone']; // daemon-gone: the service stopped mid-refund (the testing team #3, rc.6)
+const REFUND: readonly string[] = ['settle-failed', 'refund-waiting', 'deposit-refused', 'daemon-gone']; // daemon-gone: the service stopped mid-refund (the testing team #3, rc.6)
 
 /** The class of a failure code. A code nobody classified is 'unclear' (never "nothing was paid"). */
 export function moneyOf(code: string | null | undefined): Money {

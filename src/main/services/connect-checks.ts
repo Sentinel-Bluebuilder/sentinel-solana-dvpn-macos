@@ -220,7 +220,7 @@ export async function reusableChannel(node: string, mode: number, minLeft: bigin
     const now = Math.floor(Date.now() / 1000);
     const c = chans.find((ch) => {
       const chain = onChain.get(ch.address);
-      if (chain === undefined || ch.node !== node || Number(ch.mode) !== mode || reuseRefused(ch.address)) return false;
+      if (chain === undefined || ch.node !== node || Number(ch.mode) !== mode || reuseRefused(ch.address) || /retiring/i.test(ch.status ?? '')) return false;
       // Per hour: the node charges wall-clock time since the stream started, not traffic, so an
       // old channel can be spent even if the daemon's voucher total is small ("credit exhausted").
       if (mode === MODE_STREAM) return streamLeft(chain, now) >= minLeft;

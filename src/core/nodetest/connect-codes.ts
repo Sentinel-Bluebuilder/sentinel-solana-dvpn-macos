@@ -69,6 +69,8 @@ export const CONNECT_CODE_TO_RESULT: Readonly<Record<string, ResultCode>> = {
   'rpc-network': 'SOLANA_BUSY',
   'chain-encoding': 'SOLANA_BUSY',
   'deposit-pending': 'SOLANA_BUSY',
+  'chain-behind': 'SOLANA_BUSY',
+  'rpc-wrong-network': 'SERVICE_NOT_READY',
   // CODE-AUDIT E12: the open-deposit read before paying failed; nothing was paid, try again (never the server's fault)
   'deposits-unread': 'SOLANA_BUSY',
   // money
@@ -80,6 +82,7 @@ export const CONNECT_CODE_TO_RESULT: Readonly<Record<string, ResultCode>> = {
   'node-error': 'CONNECT_REFUSED',
   // CODE-AUDIT E3: a reused deposit the server refused, or one whose refund started (not reached by the test's own connect)
   'deposit-unusable': 'CONNECT_REFUSED',
+  'deposit-refused': 'CONNECT_REFUSED',
   // CODE-AUDIT U-13/U-15: the price went up since the deposit was sized; nothing was paid
   'price-changed': 'CONNECT_REFUSED',
   'node-offline': 'UNREACHABLE',

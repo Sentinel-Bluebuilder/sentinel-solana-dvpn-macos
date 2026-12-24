@@ -55,12 +55,14 @@ const maxBig = (a: string, b: string): string => (BigInt(a) > BigInt(b) ? a : b)
 
 /** Channels behind the daemon's live sessions, and what the daemon has signed per channel. Throws if the
  *  daemon is up but cannot answer: settling blind could close the channel of the session in use. */
-async function liveFromDaemon(): Promise<{ channels: string[]; cumulative: Map<string, string> }> {
-  if (!daemonInfo().reachable) return { channels: [], cumulative: new Map() }; // no daemon → no tunnel
+async function liveFromDaemon(): Promise<{ channels: string[]; cumulative: Map<string, string>; retiring: Set<string> }> {
+  if (!daemonInfo().reachable) return { channels: [], cumulative: new Map(), retiring: new Set() }; // no daemon → no tunnel
   const [sessions, chans] = await Promise.all([daemon().listSessions(), daemon().listChannels()]);
   return {
     channels: sessions.filter((x) => phaseFromDaemon(x.status, x.error) !== 'idle').map((x) => x.channel).filter(Boolean),
     cumulative: new Map(chans.map((c) => [c.address, c.cumulative || '0'])),
+    // Refused by its server for good: the service closes it (its sweep, every 10 min). The chain says open until then.
+    retiring: new Set(chans.filter((c) => c.status === 'retiring').map((c) => c.address)),
   };
 }
 
@@ -128,7 +130,7 @@ export async function readSettlements(other?: string, { background = false } = {
   if (other && other === daemonInfo().device) throw new Error(`That is ${isAndroid() ? 'this phone' : 'this computer'}'s device: leave out --device.`);
   // This computer's device, when its record is the loaded wallet's (a record naming another wallet: none is).
   const mine = recordFor(owner)?.device ?? null;
-  const liveRead = other ? Promise.resolve({ channels: [], cumulative: new Map<string, string>() }) : liveFromDaemon();
+  const liveRead = other ? Promise.resolve({ channels: [], cumulative: new Map<string, string>(), retiring: new Set<string>() }) : liveFromDaemon();
   const [chans, cfg, live] = await Promise.all([depositsOf(owner, background, () => liveRead), fetchConfig(), liveRead]);
   const others = [...new Set(chans.map((raw) => toChain(raw).opener).filter((d) => d !== mine && (!other || d === other)))];
   const spends = new Map(await Promise.all(others.map(async (d) => [d, await canStillSpend(owner, d)] as const)));
@@ -143,14 +145,15 @@ export async function readSettlements(other?: string, { background = false } = {
     if (other && ch.opener !== other) continue;
     const fromOther = ch.opener !== mine;
     const a = planChannel(ch, { now, graceSeconds: cfg.channelCloseGraceSeconds, inUse: fromOther ? new Set<string>() : inUse });
+    const retiring = !fromOther && (a.kind === 'start-close' || a.kind === 'close') && live.retiring.has(ch.address);
     out.push({
       ...(fromOther ? { device: ch.opener } : {}),
       ...(fromOther && a.kind === 'start-close' && spends.get(ch.opener) !== false ? { unverified: true } : {}),
       channel: ch.address, node: ch.node, mode: ch.mode, escrow: ch.escrow, redeemed: ch.redeemed,
-      status: a.kind === 'in-use' ? 'in-use' : a.kind === 'start-close' ? 'open' : a.kind === 'wait' ? 'closing' : 'ready',
+      status: retiring ? 'closing' : a.kind === 'in-use' ? 'in-use' : a.kind === 'start-close' ? 'open' : a.kind === 'wait' ? 'closing' : 'ready',
       readyAt: a.kind === 'wait' ? a.readyAt : null,
       openedAt: Number((raw as { openedAt?: unknown }).openedAt ?? 0) || undefined,
-      ...(reuseRefused(ch.address) ? { reuseRefused: true } : {}),
+      ...(retiring || reuseRefused(ch.address) ? { reuseRefused: true } : {}),
       ...(ch.mode === MODE_STREAM && /^[1-9]\d*$/.test(String((raw as { ratePerHour?: unknown }).ratePerHour ?? '')) ? { ratePerHour: String((raw as { ratePerHour?: unknown }).ratePerHour) } : {}),
       // Per hour: the node is owed elapsed time (closing settles it), so only the unspent time comes back.
       // Per GB: on-chain redeemed lags until the node redeems; the daemon's last signed voucher is the real spend.

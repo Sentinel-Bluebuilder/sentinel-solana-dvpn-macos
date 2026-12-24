@@ -24,7 +24,7 @@ const STATUS_COPY = (): Record<PendingSettlement['status'], string> => ({
 /** The VPN service's status words, in plain ones (UI-049). An unknown one is shown as it is. */
 const RECORD_STATUS = (): Record<string, string> => (Object.fromEntries([
   ['active', tr('In use')], ['connected', tr('In use')], ['connecting', tr('Connecting')], ['pending', tr('Starting')], ['open', tr('Open', undefined, 'deposit')],
-  ['closing', tr('Refunding')], ['closed', tr('Closed', undefined, 'deposit')], ['ended', tr('Ended')], ['failed', tr('Problem')], ['error', tr('Problem')], ['expired', tr('Expired')],
+  ['closing', tr('Refunding')], ['retiring', tr('Refunding')], ['closed', tr('Closed', undefined, 'deposit')], ['ended', tr('Ended')], ['failed', tr('Problem')], ['error', tr('Problem')], ['expired', tr('Expired')],
 ]));
 
 interface Lists { sessions: LiveSession[]; channels: DaemonChannel[]; tickets: DaemonTicket[]; error: string | null }

@@ -14,7 +14,7 @@ import { prepayCost, preflight, reusableChannel, planLimitReached, heldTicket, n
 import { ensureHomeIp } from '../home-ip';
 import { withCheckingWatch } from '../../core/session/checking-watch';
 import type { Copy } from '../../core/session/state';
-import { closeReasonCopy, connectErrorCopy, connectErrorBeforeStart, preflightCode, phaseFromDaemon, viewFor, TICKET_RETRY_DELAYS_MS, RPC_BUSY_DELAYS_MS, openedChannelOn429, newDepositAfter429, adoptedChannelMissing, ADOPT_LAG_DELAYS_MS, NOTHING_PAID_CODES, unfinishedDeposit, mayPayAgain, DEPOSITS_UNKNOWN, EARLIER_DEPOSIT } from '../../core/session/state';
+import { closeReasonCopy, connectErrorCopy, connectErrorBeforeStart, preflightCode, phaseFromDaemon, viewFor, TICKET_RETRY_DELAYS_MS, RPC_BUSY_DELAYS_MS, openedChannelOn429, newDepositAfter429, adoptedChannelMissing, ADOPT_LAG_DELAYS_MS, NOTHING_PAID_CODES, unfinishedDeposit, mayPayAgain, DEPOSITS_UNKNOWN, EARLIER_DEPOSIT, DEPOSIT_REFUSED_RE, UNSTABLE_RE, redialing } from '../../core/session/state';
 import { discoverNode as lookupNode } from '../../core/nodes/discovery';
 import { costPreview } from '../../core/pricing/cost';
 import { MODE_STREAM, MODE_VOUCHER } from '../../core/chain/idl';
@@ -108,7 +108,7 @@ export async function stopOtherConnect(waitMs = 60_000): Promise<{ stopped: bool
 }
 /** Sessions picked up while the app was open but started elsewhere (the CLI): shown, never auto-settled. */
 /** dvpnd's own words for an RPC rate limit, besides 429 (2026-11-12: "unavailable: the network is unreachable or busy"). */
-export const RPC_BUSY_RE = /429|Too Many Requests|network is unreachable or busy/i;
+export const RPC_BUSY_RE = /429|Too Many Requests|network is unreachable or busy|network service is busy/i;
 /** The call never left this app: the link to the VPN service was down when it was made (gRPC's own words). */
 export const LINK_NEVER_SENT_RE = /No connection established/i;
 const LINK_SETTLE_MS = process.env.VITEST ? 0 : 1500;
@@ -198,7 +198,7 @@ export function toLive(s: DaemonSession): LiveSession {
     channel: s.channel ?? '',
     proxyEndpoint: s.proxyEndpoint ?? '',
     error: s.error ?? '',
-    warning: s.warning ?? '',
+    warning: s.warning || (UNSTABLE_RE.test(s.error ?? '') ? 'unstable' : ''),
     // the chain's first start: one timer across a reconnect that came back as a new session
     startedAt: chainStart > 0 ? chainStart * 1000 : c?.start ? c.start : s.startedAt ? Number(s.startedAt.seconds) * 1000 : null,
   };
@@ -266,7 +266,7 @@ type KeptDeposit = { channel: string; amount: string };
 /** Row 79: the deposit this computer holds with a server after a failed connect, with what is left of it (base
  *  units). The newest open one. null = none, or the service could not be asked (then nothing is claimed). */
 export function keptOf(channels: Array<{ address: string; node: string; escrow: string; cumulative: string; openedAt: string; status: string }>, node: string): KeptDeposit | null {
-  const open = channels.filter((c) => c.node === node && !/clos|settl/i.test(c.status));
+  const open = channels.filter((c) => c.node === node && !/clos|settl|retir/i.test(c.status));
   if (!open.length) return null;
   const c = open.reduce((a, b) => (Number(b.openedAt) > Number(a.openedAt) ? b : a));
   try {
@@ -356,6 +356,7 @@ async function startWithRetry(node: string, firstCred: Credential, isTicket: boo
     } catch (err) {
       last = err;
       const msg = (err as Error).message;
+      if (DEPOSIT_REFUSED_RE.test(msg)) throw err; // the person opens the next deposit, never this loop
       // Windows VM 2026-11-15 (c975868, case C): the service restarted while Connect was at "Paying deposit…".
       // The start was never sent ("No connection established"), so nothing was paid, yet Connect gave up at once
       // with "The VPN service is off". Wait for the service to answer again and send the start once more.
@@ -788,6 +789,11 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
       } else {
         if (!('channel' in cred)) throw err;
         const msg = (err as Error).message;
+        if (DEPOSIT_REFUSED_RE.test(msg)) {
+          markReuseRefused(cred.channel);
+          void readSettlements().catch((e: unknown) => log.warn('settlements refresh after a refused deposit failed', { err: (e as Error).message }));
+          throw err; // worded by connectErrorCopy; the next Connect shows the price of a new deposit
+        }
         // peer_limit_reached on a REUSED channel usually means the node still holds that channel's
         // last session (its close was lost; it frees after idle_timeout); with free slots it is the deposit.
         const busyChannel = /peer_limit_reached/.test(msg) && await nodeHasRoom(req.node);
@@ -1015,7 +1021,7 @@ async function endedUnlessRedialing(live: LiveSession, s: DaemonSession): Promis
     if (disconnectRunning) return;
     if (still) {
       log.info('the session\'s tunnel ended but the VPN service is still reconnecting it; kept (Q0366)', { id: s.id, status: still.status, error: still.error });
-      patch({ session: toLive(still), conn: viewFor(phaseFromDaemon(still.status, still.error), still.error ? RETRYING_DETAIL() : '') });
+      patch({ session: toLive(still), conn: viewFor(phaseFromDaemon(still.status, still.error), redialing(still.error) ? RETRYING_DETAIL() : '') });
       watch(s.id);
       return;
     }
@@ -1071,7 +1077,7 @@ function watch(id: string): void {
       log.info('stream: back to ' + phase + ' within the grace; the Reconnecting view was never shown (Q0546)', { id: s.id });
     }
     if (phase !== shown) log.info('stream: phase change', { id: s.id, from: shown, to: phase, status: s.status, error: s.error || null });
-    patch({ session: live, conn: viewFor(phase, s.error ? RETRYING_DETAIL() : '') });
+    patch({ session: live, conn: viewFor(phase, redialing(s.error) ? RETRYING_DETAIL() : '') });
   };
   try {
     unwatch = daemon().watchSession(id, onUpdate, (err) => {

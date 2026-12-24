@@ -51,7 +51,8 @@ export async function withChainStatus(chans: DaemonChannel[]): Promise<DaemonCha
       const ch = onChain.get(c.address);
       if (!ch) return { ...c, status: 'closed' };
       const s = Number(ch.status);
-      const status = s === CHANNEL_STATUS_OPEN ? 'open' : s === CHANNEL_STATUS_CLOSING ? 'closing' : c.status;
+      // Refused by its server and about to be closed: the chain still says open until the close lands.
+      const status = s === CHANNEL_STATUS_OPEN && c.status === 'retiring' ? 'retiring' : s === CHANNEL_STATUS_OPEN ? 'open' : s === CHANNEL_STATUS_CLOSING ? 'closing' : c.status;
       const escrow = BigInt(String(ch.escrow ?? '0')) > BigInt(c.escrow || '0') ? String(ch.escrow) : c.escrow;
       // dvpnd cf4c372 lists deposits opened by the older build with node "" and mode 0 (seen by the Linux app).
       const node = c.node || (ch.node ? String(ch.node) : '');

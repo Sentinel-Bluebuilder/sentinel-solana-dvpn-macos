@@ -9,6 +9,13 @@ import { tr } from '../../shared/i18n';
 
 const SERVICE_OFF_COPY = serviceView('stopped').sentence;
 export const DEPOSITS_UNREAD_COPY = (): string => tr('Your open deposits could not be read, so nothing was paid (a second deposit with this server is never opened beside one you have). Try again in a moment.');
+/** The server refused this deposit for good; the service closes it and opens no new one by itself (service build 2). */
+export const DEPOSIT_REFUSED_RE = /this server refused the deposit/i;
+/** Loss of contact for a moment: the session is up and nothing is being redialled (service build 2). */
+export const UNSTABLE_RE = /^no answer from the server for a moment/i;
+/** The error of a live session that means "the service is connecting again". */
+export const redialing = (error: string | null | undefined): boolean => !!error && !UNSTABLE_RE.test(error);
+const DEPOSIT_REFUSED_COPY = (): string => tr('Nothing was paid. This server refused the deposit; the unused part is coming back.');
 // CODE-AUDIT U-20: a bare 429 also matched an address or port in the text (dial tcp 203.0.113.42:4290).
 export const RATE_LIMITED_RE = /\b429 Too Many|status(?: code)?:? 429\b|\b429\b(?![.:\d])(?<![.:]\d*429)|Too Many Requests|rate limit/i;
 
@@ -73,7 +80,7 @@ export function phaseFromDaemon(status: string, error = ''): ConnPhase {
   switch (status) {
     case 'open': return 'connecting';
     case 'checking': return 'checking'; // dvpnd's tunnel check (Q0357): never Protected yet
-    case 'active': return error ? 'reconnecting' : 'connected';
+    case 'active': return redialing(error) ? 'reconnecting' : 'connected';
     case 'closing': return 'disconnecting';
     case 'ended':
     case 'closed': return 'idle';
@@ -93,11 +100,16 @@ export function restoreInPanel(conn: { phase: string; restoreNetwork?: boolean; 
 // ─── A warning on a live session (Q0357, FAN; same copy on all 4 apps) ───
 // dvpnd sets Session.warning when full-size traffic still fails after its MSS/MTU clamp (or the OS
 // has no clamp): the session stays up, and the screen says what to expect.
+export const KILL_SWITCH_GONE = 'kill-switch-gone';
 export const SESSION_WARNING_COPY = (): Readonly<Record<string, string>> => ({
   'large-packets': tr('This network drops large packets; some sites may not load. V2Ray or Xray usually works.'),
+  [KILL_SWITCH_GONE]: tr('The kill switch is NOT blocking traffic right now. Disconnect or press Restore network, then connect again.'),
+  unstable: tr('The connection is unstable right now. You are still connected.'), // set by this app (connection.ts toLive)
 });
+/** A warning this app does not know is shown too: a newer service may say something that matters. */
 export function sessionWarningCopy(code: string | null | undefined): string | null {
-  return (code && SESSION_WARNING_COPY()[code]) || null;
+  if (!code) return null;
+  return Object.hasOwn(SESSION_WARNING_COPY(), code) ? SESSION_WARNING_COPY()[code] : tr('The VPN service reports a problem with this connection: {code}.', { code });
 }
 
 // ─── Why a session ended (docs/29 §4) ───
@@ -105,6 +117,10 @@ export interface Copy { message: string; action: string | null }
 
 const CLOSE_REASONS = (): Array<[RegExp, Copy]> => ([
   [/closed by client|stopped by user/i, { message: tr('Disconnected.'), action: null }],
+  // Service build 2. A cause follows each of these, so they come before the rules that could match the cause.
+  [DEPOSIT_REFUSED_RE, { message: DEPOSIT_REFUSED_COPY(), action: 'Connect again' }],
+  [/deposit cannot be used any more/i, { message: tr('The deposit for this session was closed.'), action: 'Connect with a new deposit' }],
+  [/plan does not admit this session/i, { message: tr('Your plan doesn\'t include this server, or it expired.'), action: 'Pick another server' }],
   [/credit exhausted|escrow exhausted/i, { message: tr('Your deposit ran out.'), action: 'Add funds and reconnect' }],
   // Q0366: nothing passed through the tunnel and one redial failed.
   [/server stopped working/i, { message: tr('The connection to this server stopped working.'), action: 'Pick another server' }],
@@ -205,8 +221,9 @@ export const EARLIER_DEPOSIT = 'an earlier deposit is still being confirmed'; //
 export const NOTHING_PAID_CODES: readonly string[] = [
   'deposits-unread', 'waiting-for-network', 'session-active', 'ticket-other-owner', 'approval-revoked', 'not-enough-tdvpn',
   'tunnel-closing', 'kill-switch-held', 'node-identity', 'spending-limit', 'device-sol', 'node-offline', 'chain-unreachable',
-  'ticket_request_stale', 'provider_unreachable', 'daemon-unavailable',
+  'ticket_request_stale', 'provider_unreachable', 'daemon-unavailable', 'chain-behind', 'rpc-wrong-network',
 ];
+// 'deposit-refused' says it too but is not in this list: the deposit it speaks of is in the service's list, being closed.
 
 export function connectErrorCopy(errText: string): ConnectError {
   const t = String(errText ?? '');
@@ -215,6 +232,14 @@ export function connectErrorCopy(errText: string): ConnectError {
   // asked for it, so it wins over the step's own error (Linux edge races: the catch-all, or "tunnel
   // didn't come up"). A deposit sent before the stop is not lost: it comes back when it closes.
   if (/stop requested while connecting/i.test(t)) return { code: 'cancelled', message: tr('Connecting stopped because you disconnected. If a deposit was already sent, its unused part is refunded automatically.'), action: 'Connect again', retry: true, internal: false };
+  // Service build 2: a cause follows, so these come before the rules that could match the cause.
+  if (DEPOSIT_REFUSED_RE.test(t)) return { code: 'deposit-refused', message: DEPOSIT_REFUSED_COPY(), action: 'Connect again', retry: false, internal: false };
+  if (/answer about this server is older than the deposit/i.test(t)) return { code: 'chain-behind', message: tr('The Solana network does not show your deposit yet, so nothing was paid. Try again in a moment; the same deposit is used.'), action: 'Retry in a moment', retry: true, internal: false };
+  if (/the node's network service is busy/i.test(t)) return { code: 'rate_limited', message: tr('The server is busy.'), action: 'Retry later', retry: true, internal: false };
+  if (/the rpc server is on another network/i.test(t)) return { code: 'rpc-wrong-network', message: `${tr('The VPN service is on a different network.')} ${tr('Nothing was paid.')}`, action: 'Open settings', retry: false, internal: false };
+  if (/chain server wants to be paid first/i.test(t)) return { code: 'rpc-quota', message: tr('The VPN service\'s Solana connection has run out of credit. Set another address in Settings, under Solana connection for the VPN service.'), action: 'Open settings', retry: false, internal: false };
+  // Only the new service proves it; the present one can say it after a failed read. So nothing is promised.
+  if (/\bblockhash expired\b/i.test(t)) return { code: 'payment-unknown', message: tr('The payment expired before the Solana network confirmed it. It is not known whether it went through. Check your deposits before you try again.'), action: 'Check your deposits', retry: true, internal: false };
   // dvpnd started before the network was up (boot, before Wi-Fi) and is still waiting for the Solana
   // endpoint (Q0232): nothing was paid, connecting again works once the network is back.
   // CODE-AUDIT E12: the open deposits could not be read before paying (main/services/connect-checks reusableChannel).
@@ -355,7 +380,7 @@ export const CONNECT_CODES: readonly string[] = [
   'waiting-for-network', 'ticket-other-owner', 'approval-revoked', 'service-stopped-connecting',
   'node-identity', 'node-ledger', 'node-price', 'node-error', 'kill-switch-failed',
   'tunnel-failed', 'tunnel-dead', 'tunnel-mtu', 'tunnel-closing', 'port-in-use', 'dns-apply', 'protocol-missing', 'protocol-mismatch',
-  'deposit-pending', 'deposit-unusable', 'price-changed', 'deposits-unread', 'payment-unknown', 'chain-unreachable', 'rpc-network', 'rpc-timeout', 'rpc-quota', 'rpc-busy', 'rpc-unavailable', 'rpc-ws', 'timeout', 'chain-encoding',
+  'deposit-pending', 'deposit-unusable', 'deposit-refused', 'chain-behind', 'price-changed', 'deposits-unread', 'payment-unknown', 'chain-unreachable', 'rpc-network', 'rpc-timeout', 'rpc-quota', 'rpc-busy', 'rpc-unavailable', 'rpc-ws', 'rpc-wrong-network', 'timeout', 'chain-encoding',
   // a node's own refusal (NODE_ERRORS)
   'credit_exhausted', 'peer_limit_reached', 'lease_insufficient', 'subscription_invalid', 'ticket_request_stale',
   'provider_unreachable', 'ticket_invalid', 'unauthorized', 'cannot cover the prepay', 'voucher_exceeds_escrow',
@@ -392,6 +417,7 @@ export function newDepositAfter429(
 ): { action: 'adopt'; channel: string } | { action: 'retry' } | { action: 'unknown' } {
   if (!before || !after) return { action: 'unknown' };
   const fresh = after.find((c) => c.node === node && !before.has(c.address) && !/closed/i.test(c.status));
+  if (fresh && /retiring/i.test(fresh.status)) return { action: 'unknown' }; // paid and refused: neither used nor paid again
   return fresh ? { action: 'adopt', channel: fresh.address } : { action: 'retry' };
 }
 

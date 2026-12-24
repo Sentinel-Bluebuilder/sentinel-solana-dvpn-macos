@@ -13,11 +13,19 @@ describe('session warning', () => {
     expect(SESSION_WARNING_COPY()['large-packets']).toBe(sessionWarningCopy('large-packets'));
   });
 
-  it('no warning, or one this app does not know, shows nothing', () => {
+  it('no warning shows nothing', () => {
     expect(sessionWarningCopy('')).toBeNull();
     expect(sessionWarningCopy(undefined)).toBeNull();
     expect(sessionWarningCopy(null)).toBeNull();
-    expect(sessionWarningCopy('something-new')).toBeNull();
+  });
+
+  it('one this app does not know is still shown, with its code', () => {
+    expect(sessionWarningCopy('something-new')).toBe('The VPN service reports a problem with this connection: something-new.');
+    expect(sessionWarningCopy('constructor')).toContain('constructor');
+  });
+
+  it('a kill switch that is gone is said plainly', () => {
+    expect(sessionWarningCopy('kill-switch-gone')).toMatch(/^The kill switch is NOT blocking traffic right now\./);
   });
 
   it('the bundled proto carries Session.warning = 13 (proto-loader drops unknown fields)', () => {

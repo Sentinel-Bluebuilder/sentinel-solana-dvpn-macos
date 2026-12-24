@@ -36,7 +36,7 @@ describe('WIN-W5: kill switch on, session ended by dvpnd, traffic direct', () =>
   it('K3-L shape: killSwitchHolding false + the sentence; next stays the reconnect', async () => {
     const s = await status();
     expect(s.killSwitchHolding).toBe(false);
-    expect(String(s.killSwitch)).toBe('The kill switch is on but is not blocking: the server ended the session and traffic now goes out directly, not through the VPN.');
+    expect(String(s.killSwitch)).toBe('The kill switch is on but is not blocking: the VPN session ended and traffic now goes out directly, not through the VPN.');
     expect(s.next).toBe('devnet-dvpn agent up --yes');
   });
   it('persist is the same', async () => {

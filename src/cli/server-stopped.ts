@@ -17,12 +17,22 @@ export function exitIsDirect(ip: ExitIp | null | undefined, home: string | null 
   return !!ip?.ip && !!home && ip.ip === home;
 }
 
-/** dvpnd's own words for a session the node ended (daemon log: "the connection to this server stopped working"). */
-export function stoppedReason(reason: string | null | undefined): boolean {
-  return !!reason && /stopped working|connection (to this server )?(was )?lost|node api refused|server stopped/i.test(reason);
+export type EndKind = 'server-stopped' | 'no-answer';
+/** Why the service ended a session. "stopped working" and "connection lost" mean it got no answer and gave up: the
+ *  server may be fine and the path cut, so that is never told as "the server stopped". null = another reason. */
+export function endKind(reason: string | null | undefined): EndKind | null {
+  if (!reason) return null;
+  if (/node api refused|server stopped(?! working)/i.test(reason)) return 'server-stopped';
+  return /stopped working|connection (to this server )?(was )?lost/i.test(reason) ? 'no-answer' : null;
 }
+export function stoppedReason(reason: string | null | undefined): boolean { return endKind(reason) !== null; }
 
-export const SERVER_STOPPED_MESSAGE = 'The node stopped serving; your traffic is NOT going through it.';
+export const END_MESSAGE: Readonly<Record<EndKind, string>> = {
+  'server-stopped': 'The node stopped serving; your traffic is NOT going through it.',
+  'no-answer': 'No answer from the node, so the VPN connection ended; your traffic is NOT going through it.',
+};
+/** The session is still listed as running, but its exit address is this computer's own. */
+export const NOT_THROUGH_NODE = 'The VPN session is up, but your traffic is NOT going through the node.';
 export const SERVER_STOPPED_NEXT = `${CLI} agent up --yes`;
 export const SERVER_STOPPED_ALSO = `${CLI} agent down --yes`;
 

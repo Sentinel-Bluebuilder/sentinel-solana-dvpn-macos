@@ -12,12 +12,12 @@ export const HELD_MAX_MS = 2 * 60 * 60_000;
 
 /** The ends that a new try can mend. A used-up deposit, a price change or a server that closed it is not among them. */
 export function retriesAfter(reason: string): boolean {
-  return /\breplaced\b|stopped working|connection lost/i.test(reason);
+  return !refusedForGood(reason) && /\breplaced\b|stopped working|connection lost/i.test(reason);
 }
 
 /** A refusal that stays the same however often the same deposit is offered. */
 export function refusedForGood(err: string): boolean {
-  return /cannot cover the prepay|prepay_below_minimum|channel_not_open|channel_node_reopened|channel_node_stale|account not found|credit_exhausted|spending permission|allowance|delegat|current session/i.test(err);
+  return /cannot cover the prepay|prepay_below_minimum|channel_not_open|channel_node_reopened|channel_node_stale|account not found|credit_exhausted|spending permission|allowance|delegat|current session|refused the deposit|deposit cannot be used any more|plan does not admit/i.test(err);
 }
 
 export interface HeldTry {
