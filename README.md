@@ -55,7 +55,10 @@ Known issues on macOS (first listed for 0.3.0-rc2):
 
 [Sentinel dVPN License](LICENSE). The app and its packages bundle third-party software (the Sentinel daemon, the Xray, Hysteria and V2Ray transports, and fonts), each under its own license. They are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). The VPN tunnel tools are not in the packages: **Repair drivers** installs them from Homebrew, each under its own license.
 
-macOS note: the app is ad-hoc signed and **not notarized**. The first time you open it, right-click it and choose **Open**.
+macOS note: the app is ad-hoc signed and **not notarized**, so macOS blocks it the first time. Check the download against `SHA256SUMS` first, then:
+
+- **macOS 15 or newer:** open the app once and close the warning. Then open **System Settings > Privacy & Security**, scroll down to the message about Devnet dVPN and click **Open Anyway**. macOS asks for an administrator's password.
+- **macOS 12 to 14:** right-click the app and choose **Open**.
 
 ## Install
 
