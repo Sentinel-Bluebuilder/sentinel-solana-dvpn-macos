@@ -148,6 +148,7 @@ starts its 2-hour close. Exit 0:
 |---|---|---|
 | `ok` | `true` | |
 | `disconnected` | object \| null | `disconnect`'s own answer, e.g. `{ok, next}`; `session` and `killSwitchReleased` appear only when it has them. null if it printed none. |
+| `stoppedConnect` | boolean | `true` only when a connect was still running on this computer (another command, or the app window). It was stopped first, and its deposit is among the ones closed here. If it does not stop within a minute, `agent down` fails with `stop-failed` and closes nothing: run it again. |
 | `spent` | string \| null | tDVPN used by the deposits this run settled. null only when there was nothing to settle; a second `agent down` with no session can still show the closing deposits' use. |
 | `deposited` / `depositedBase` | string | The sum of the deposits over `pending` (tDVPN / base units), not only the session it ended. |
 | `refundable` | string | The sum of `refundable` over `pending`: tDVPN still to come back from the deposits left. Not the `held` balance of `agent status`. A lower bound: on the Linux run of 2026-11-15 a deposit listed 0.001883 and 0.001999 came back. |

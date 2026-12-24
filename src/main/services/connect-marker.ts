@@ -91,3 +91,35 @@ export async function waitConnectEnded(dir: string, target: ConnectMarker, ms: n
     await new Promise((r) => setTimeout(r, everyMs));
   }
 }
+
+/**
+ * Ask every connect of another live process to stop, and wait until none is left. The request is written again when it
+ * is gone (connect() drops one written before its own start), and the service is asked again every 3 s, because it only
+ * ends a start it is already in. Two looks in a row must find nothing: the marker is rewritten between two steps.
+ */
+export async function stopConnects(
+  dir: string,
+  askService: () => Promise<void>,
+  o: { waitMs?: number; everyMs?: number; alive?: (pid: number) => boolean } = {},
+): Promise<{ stopped: boolean; ended: boolean }> {
+  const { waitMs = 60_000, everyMs = 300, alive = pidAlive } = o;
+  const end = Date.now() + waitMs;
+  let seen = false;
+  let quiet = 0;
+  let askAt = 0;
+  for (;;) {
+    const other = otherConnect(dir, process.pid, Date.now(), alive);
+    if (other) {
+      if (!seen) log.info('a connect is running in another process; asking it to stop', { pid: other.pid, node: other.node });
+      seen = true;
+      quiet = 0;
+      if (Date.now() >= end) return { stopped: true, ended: false };
+      if (!cancelRequested(dir, other.pid)) requestCancel(dir, other);
+      if (Date.now() >= askAt) {
+        await askService();
+        askAt = Date.now() + 3000;
+      }
+    } else if (!seen || ++quiet >= 2) return { stopped: seen, ended: true };
+    await new Promise((r) => setTimeout(r, everyMs));
+  }
+}

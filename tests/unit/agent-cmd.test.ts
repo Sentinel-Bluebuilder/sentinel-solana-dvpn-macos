@@ -67,9 +67,12 @@ vi.mock('../../src/cli/last-failed', async (orig) => ({
   recordFailed: (...x: unknown[]) => { lf.recorded.push(x); },
   clearFailed: () => { lf.cleared++; },
 }));
+const elsewhere = vi.hoisted(() => ({ running: false, ends: true, leaves: null as Record<string, unknown> | null, onRivals: null as null | (() => void) })); // a connect of another process
 vi.mock('../../src/main/services/connection', () => ({
   adoptRunningSession: async () => undefined,
   sessionStateUnknown: () => false,
+  connectRunningElsewhere: () => elsewhere.running,
+  stopOtherConnect: async () => { if (!elsewhere.running) return { stopped: false, ended: true }; st.order.push('stop-other'); if (elsewhere.ends) elsewhere.running = false; if (elsewhere.leaves) st.session = elsewhere.leaves; return { stopped: true, ended: elsewhere.ends }; },
   connect: async (req: unknown) => { st.calls.connect.push(req); return st.connectResult; },
 }));
 const SILENT = vi.hoisted(() => 'all RPC endpoints failed:\n(no answer after 20 s)');
@@ -91,7 +94,7 @@ vi.mock('../../src/main/daemon/launchd-state', () => ({
   launchdState: async () => ld.now, // macOS W47
   LAUNCHD_LABEL: 'co.sentinel.sentinel-dvpnd.c0', LAUNCHD_PLIST: '/Library/LaunchDaemons/co.sentinel.sentinel-dvpnd.c0.plist',
 }));
-vi.mock('../../src/main/system/tunnels', () => ({ rivalVpns: async () => [] }));
+vi.mock('../../src/main/system/tunnels', () => ({ rivalVpns: async () => { elsewhere.onRivals?.(); return []; } }));
 vi.mock('../../src/main/system/settings', () => ({ getSettings: () => ({ defaultBasis: 'per_gb', defaultGb: 1, defaultHours: 1, ...(st.allowanceTdvpn ? { allowanceTdvpn: st.allowanceTdvpn } : {}) }) }));
 vi.mock('../../src/main/wallet/vault', () => ({ ownerAddress: () => st.owner, noWallet: () => ({ error: 'Set up a wallet first.', code: 'no-wallet' }) }));
 
@@ -1425,5 +1428,40 @@ describe('servers of a plan while its provider is offline', () => {
       expect(err.message).toMatch(/Nothing was paid/);
       expect(moneyOf(err.code)).toBe('none');
     }
+  });
+});
+
+// ─── agent down while a connect is still on its way ───
+describe('agent down: a connect running elsewhere is stopped first', () => {
+  beforeEach(() => { elsewhere.running = false; elsewhere.ends = true; elsewhere.leaves = null; elsewhere.onRivals = null; });
+  it('it is stopped before the disconnect, and the answer says so', async () => {
+    elsewhere.running = true;
+    const r = await run('agent down --yes');
+    expect(r.data[0]).toMatchObject({ ok: true, stoppedConnect: true });
+    expect(st.order.indexOf('stop-other')).toBeGreaterThanOrEqual(0);
+    expect(st.order.indexOf('stop-other')).toBeLessThan(st.order.indexOf('disconnect'));
+  });
+  it('one that came up before the stop landed is ended like any session', async () => {
+    elsewhere.running = true; elsewhere.leaves = { ...live };
+    await run('agent down --yes');
+    expect(st.calls.disconnect).toBe(1);
+    expect(st.session).toBeNull();
+  });
+  it('one that does not stop: a failure, never ok, and nothing is closed', async () => {
+    elsewhere.running = true; elsewhere.ends = false;
+    expect((await run('agent down --yes')).error).toMatchObject({ code: 'stop-failed' });
+    expect(st.calls.disconnect).toBe(0);
+  });
+  it('control: with none running the answer has no such field', async () => {
+    const r = await run('agent down --yes');
+    expect(r.data[0]).not.toHaveProperty('stoppedConnect');
+  });
+  it('agent up asked to stop before it pays: connect is never called', async () => {
+    elsewhere.onRivals = () => fs.writeFileSync(path.join(hostDir.dir, 'connect-cancel.json'), JSON.stringify({ pid: process.pid, at: Date.now() }));
+    const r = await run('agent up --yes');
+    elsewhere.onRivals = null;
+    expect(r.error).toMatchObject({ code: 'cancelled' });
+    expect(r.error?.message).toMatch(/Nothing was paid/);
+    expect(st.calls.connect).toHaveLength(0);
   });
 });

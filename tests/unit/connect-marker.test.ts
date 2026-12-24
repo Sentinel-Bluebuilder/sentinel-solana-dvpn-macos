@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { cancelRequested, clearConnecting, markConnecting, otherConnect, requestCancel, waitConnectEnded, MARKER_STALE_MS } from '../../src/main/services/connect-marker';
+import { cancelRequested, clearConnecting, markConnecting, otherConnect, requestCancel, stopConnects, waitConnectEnded, MARKER_STALE_MS } from '../../src/main/services/connect-marker';
 
 let dir = '';
 beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ddv-dc1-')); });
@@ -61,6 +61,25 @@ describe('cross-process connect marker (DC1)', () => {
     expect(await waitConnectEnded(dir, other!, 10_000, 100)).toBe(true);
     expect(await exited).toBe(0);
   }, 20_000);
+
+  it('stopConnects asks again when the connect took its next step, and returns once it is over', async () => {
+    markConnecting(dir, 'agent up', 4242);
+    let asked = 0;
+    const steps = setTimeout(() => markConnecting(dir, 'nodeA', 4242), 120); // connect() starts: the first request is gone
+    const over = setInterval(() => { if (asked && fs.readFileSync(path.join(dir, 'connect-in-progress.json'), 'utf8').includes('nodeA') && cancelRequested(dir, 4242)) { clearInterval(over); clearConnecting(dir, 4242); } }, 20);
+    const r = await stopConnects(dir, async () => { asked++; }, { waitMs: 10_000, everyMs: 50, alive: () => true });
+    clearTimeout(steps); clearInterval(over);
+    expect(r).toEqual({ stopped: true, ended: true });
+    expect(asked).toBeGreaterThan(0);
+  }, 20_000);
+
+  it('stopConnects says when it did not end, and does nothing with none running', async () => {
+    let asked = 0;
+    expect(await stopConnects(dir, async () => { asked++; }, { waitMs: 200, everyMs: 20 })).toEqual({ stopped: false, ended: true });
+    expect(asked).toBe(0);
+    markConnecting(dir, 'nodeA', 4242);
+    expect(await stopConnects(dir, async () => { asked++; }, { waitMs: 200, everyMs: 20, alive: () => true })).toEqual({ stopped: true, ended: false });
+  });
 
   it('the wait gives up (false) while the other connect keeps running', async () => {
     markConnecting(dir, 'nodeA', 4242);

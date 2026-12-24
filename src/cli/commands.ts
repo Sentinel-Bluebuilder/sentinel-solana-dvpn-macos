@@ -502,7 +502,8 @@ export const disconnectCmd: Cmd = async (_a, o) => {
     if (other.stopped) {
       await adoptRunningSession();
       if (!snapshot().session) {
-        o.print(other.ended ? 'Stopped the connect that was still in progress.' : 'Asked the connect that is still in progress to stop. Run "status" in a moment to check.', { ok: true, session: null, stoppedConnect: true, ended: other.ended });
+        if (!other.ended) throw Object.assign(new Error('Another connect on this computer did not stop within a minute, so the VPN may still come up.'), { code: 'stop-failed', action: `${CLI_NAME} disconnect` });
+        o.print('Stopped the connect that was still in progress.', { ok: true, session: null, stoppedConnect: true, ended: true });
         return;
       }
       // It got up before the stop landed: disconnect it below like any session.

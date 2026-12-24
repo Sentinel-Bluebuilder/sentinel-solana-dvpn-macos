@@ -43,7 +43,7 @@ import { internetReachable } from '../../core/quality/reachability';
 import { getRpcUrls, onRpcRetry, overLimitState, resetRpcTransport } from '../../core/chain/rpc';
 import { waitForDirectPath } from './net-settle';
 import { getHost } from '../host';
-import { cancelRequested, clearConnecting, markConnecting, otherConnect, requestCancel, waitConnectEnded } from './connect-marker';
+import { cancelRequested, clearConnecting, markConnecting, otherConnect, stopConnects } from './connect-marker';
 import { nodeTestElsewhere } from './node-test-marker';
 import { dnsReallyLeftOver, flushDnsCache } from '../system/dns-check';
 import { leftoverTunnels, openvpnRunning, removeTunnelServices, restoreNetworkSweep, rivalVpns } from '../system/tunnels';
@@ -93,18 +93,19 @@ function isCancelled(): boolean {
  */
 export async function stopOtherConnect(waitMs = 60_000): Promise<{ stopped: boolean; ended: boolean }> {
   const dir = markerDir();
-  const other = dir ? otherConnect(dir) : null;
-  if (!dir || !other) return { stopped: false, ended: true };
-  log.info('disconnect: a connect is running in another process; asking it to stop', { pid: other.pid, node: other.node });
-  requestCancel(dir, other);
-  try {
-    await daemon().stopSession('');
-  } catch (err) {
-    if ((err as { kind?: string }).kind !== 'not-found') log.warn('disconnect: could not ask the VPN service to stop connecting', { err: (err as Error).message });
-  }
-  const ended = await waitConnectEnded(dir, other, waitMs);
-  if (!ended) log.warn('disconnect: the other connect did not end in time', { pid: other.pid, waitMs });
-  return { stopped: true, ended };
+  if (!dir) return { stopped: false, ended: true };
+  // A session that is up is not stopped here at once: the caller's own disconnect ends it, with its books kept.
+  let skipAsk = !!snapshot().session;
+  const r = await stopConnects(dir, async () => {
+    if (skipAsk) { skipAsk = false; return; }
+    try {
+      await daemon().stopSession('');
+    } catch (err) {
+      if ((err as { kind?: string }).kind !== 'not-found') log.warn('disconnect: could not ask the VPN service to stop connecting', { err: (err as Error).message });
+    }
+  }, { waitMs });
+  if (!r.ended) log.warn('disconnect: the other connect did not end in time', { waitMs });
+  return r;
 }
 /** Sessions picked up while the app was open but started elsewhere (the CLI): shown, never auto-settled. */
 /** dvpnd's own words for an RPC rate limit, besides 429 (2026-11-12: "unavailable: the network is unreachable or busy"). */
@@ -1329,6 +1330,7 @@ export async function disconnect(opts: { keepKillSwitch?: boolean; purpose?: 'te
     if (other.stopped) {
       await adoptRunningSession();
       if (snapshot().session) return disconnect(opts); // it got up before the stop landed: take it down
+      if (!other.ended) return { ok: false, error: tr('Could not leave the current server.'), code: 'stop-failed', action: 'Try again' };
     }
   }
   if (!live) {
