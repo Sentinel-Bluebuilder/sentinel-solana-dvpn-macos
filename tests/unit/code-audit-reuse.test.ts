@@ -18,7 +18,6 @@ const st = vi.hoisted(() => ({
   claim: true,
   refused: [] as string[],
   tickets: [] as Array<Record<string, string>>,
-  cancelAt: -1,
   firstData: 0,
   state: { session: null as unknown, conn: { phase: 'idle' } as Record<string, unknown>, lastConnectError: null as unknown },
 }));
@@ -62,11 +61,11 @@ vi.mock('../../src/main/services/stop-session', () => ({ stopLiveOrCurrent: asyn
 vi.mock('../../src/main/services/first-data', () => ({ firstData: async () => { st.firstData += 1; } }));
 vi.mock('../../src/main/services/net-settle', () => ({ waitForDirectPath: async () => true }));
 vi.mock('../../src/main/services/connect-marker', () => ({
-  cancelRequested: () => st.starts.length === st.cancelAt, clearConnecting: vi.fn(), markConnecting: vi.fn(),
+  cancelRequested: () => false, clearConnecting: vi.fn(), markConnecting: vi.fn(),
   otherConnect: () => null, requestCancel: vi.fn(), waitConnectEnded: async () => true,
 }));
 
-const { connect, DEPOSIT_UNUSABLE_COPY, PRICE_CHANGED_COPY, priceRaised, txGapMs } = await import('../../src/main/services/connection');
+const { cancelConnect, connect, DEPOSIT_UNUSABLE_COPY, PRICE_CHANGED_COPY, priceRaised, txGapMs } = await import('../../src/main/services/connection');
 const { connectActionButton } = await import('../../src/shared/connect-action');
 // U-M4-1 (rc9-c2): every caller that opens a new deposit sends the amount it showed; a shown amount at or above
 // the fresh one never blocks (priceRaised), so the fixtures send one well above the mocked price.
@@ -74,7 +73,7 @@ const req = { node: 'NodeA', basis: 'per_gb' as const, units: 1, confirmed: true
 const isNew = (c: unknown): boolean => !!c && typeof c === 'object' && 'newChannel' in c;
 
 beforeEach(() => {
-  st.starts = []; st.sessions = []; st.reuse = 'ChOld'; st.claim = true; st.refused = []; st.cancelAt = -1; st.firstData = 0;
+  st.starts = []; st.sessions = []; st.reuse = 'ChOld'; st.claim = true; st.refused = []; st.firstData = 0;
   st.state = { session: null, conn: { phase: 'idle' }, lastConnectError: null };
 });
 
@@ -180,8 +179,10 @@ describe('a stored ticket: a new one is asked for only when the server refused t
     expect(r.code).toBe('credit_exhausted');
   });
   it('Cancel during the first try: nothing more is started', async () => {
-    st.cancelAt = 1;
     answers('handshake did not complete', null);
+    const answer = st.startImpl;
+    // The real Cancel button: without a data folder the app has no marker of another process to ask.
+    st.startImpl = async (cred) => { if (st.starts.length === 1) void cancelConnect(); return answer(cred); };
     const r = await connect(sub);
     expect(st.starts).toEqual([held]);
     expect(r.code).toBe('cancelled');
