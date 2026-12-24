@@ -5,6 +5,8 @@
 // Before: every deposit was refunded 10 min after its session, so a reconnect later than that always
 // locked a new deposit (EMDjZ9 23:37 → refund 23:47 → new 53 tDVPN deposit at 00:33).
 
+import { connectedElsewhere, ELSEWHERE_KEEP_S } from '../session/elsewhere';
+
 export const KEEP_PER_GB_S = 24 * 3600;
 export const KEEP_PER_HOUR_S = 10 * 60;
 
@@ -47,6 +49,16 @@ export function dueForAutoRefund(deposits: IdleDeposit[], lastActive: Map<string
     if (nowS - last >= keepFor(d.mode, streamMode)) out.push(d.channel);
   }
   return out;
+}
+
+/** Deposits that another device or app of this wallet took over: its connection may still use them, so they wait a day. */
+export function takenElsewhere(sessions: Array<{ channel: string; error: string; endedAt: number | null }>, nowS: number): Set<string> {
+  const last = new Map<string, { at: number; away: boolean }>();
+  for (const s of sessions) {
+    const at = s.endedAt ?? nowS;
+    if (s.channel && at >= (last.get(s.channel)?.at ?? 0)) last.set(s.channel, { at, away: s.endedAt !== null && connectedElsewhere(s.error) });
+  }
+  return new Set([...last].filter(([, l]) => l.away && nowS - l.at < ELSEWHERE_KEEP_S).map(([channel]) => channel));
 }
 
 /**

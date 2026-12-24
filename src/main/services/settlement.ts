@@ -12,7 +12,8 @@ import { overLimitState } from '../../core/chain/rpc';
 import { approveDelegate, closeChannel, startCloseChannel, withdrawUserBalance } from '../../core/chain/builders';
 import { balanceGone, channelGone, daemonWentAway, planChannel, refundable, streamLeft, type ChainChannel, type StreamFields } from '../../core/settlement/settlement';
 import { MODE_STREAM } from '../../core/chain/idl';
-import { dueForAutoRefund, idleCandidate, owedRefunds } from '../../core/settlement/auto-refund';
+import { dueForAutoRefund, idleCandidate, owedRefunds, takenElsewhere } from '../../core/settlement/auto-refund';
+import { connectedElsewhere } from '../../core/session/elsewhere';
 import { clearRefundOwed, refundOwedAt } from './refund-owed';
 import { reuseRefused } from './connect-checks';
 import { signAndSend } from '../../core/app/signer';
@@ -38,9 +39,10 @@ const CLOSING_MS = 120_000;
  */
 export const SETTLE_AFTER_MS = 10 * 60_000;
 
-/** A "switching servers" end queues no close: the user is moving between servers and may be back. */
+/** A "switching servers" end queues no close: the user is moving between servers and may be back. Nor does a connect
+ *  from another device: that connection uses the deposit now. */
 export function settlesOnEnd(reason: string): boolean {
-  return !/switching servers/i.test(reason);
+  return !/switching servers/i.test(reason) && !connectedElsewhere(reason);
 }
 
 function toChain(c: Record<string, unknown>): ChainChannel {
@@ -419,8 +421,10 @@ export async function autoRefundIdle(nowMs = Date.now(), { owedOnly = false } = 
   if (!open.length) nothingLeft();
   if (!open.length) { if (all.length) log.info('idle deposits checked', { open: 0, statuses: all.map((x) => x.status) }); return; }
   const lastActive = new Map<string, number>();
+  const seen: Parameters<typeof takenElsewhere>[0] = [];
   try {
     for (const ses of await daemon().listSessions()) {
+      seen.push({ channel: ses.channel, error: ses.error, endedAt: ses.endedAt ? Number(ses.endedAt.seconds) : null });
       const t = ses.endedAt ? Number(ses.endedAt.seconds) : Math.floor(nowMs / 1000);
       if (t > (lastActive.get(ses.channel) ?? 0)) lastActive.set(ses.channel, t);
     }
@@ -428,8 +432,9 @@ export async function autoRefundIdle(nowMs = Date.now(), { owedOnly = false } = 
     log.warn('auto refund skipped: the VPN service did not list its sessions', { err: (err as Error).message });
     return;
   }
+  const away = takenElsewhere(seen, Math.floor(nowMs / 1000));
   const wished = owed === null ? [] : owedRefunds(open, lastActive, owed, MODE_STREAM);
-  const idle = owedOnly ? [] : dueForAutoRefund(open, lastActive, Math.floor(nowMs / 1000), MODE_STREAM).filter((c) => !soon.has(c));
+  const idle = owedOnly ? [] : dueForAutoRefund(open, lastActive, Math.floor(nowMs / 1000), MODE_STREAM).filter((c) => !soon.has(c) && !away.has(c));
   const due = [...new Set([...wished, ...idle])];
   log.info('idle deposits checked', { open: open.map((x) => ({ channel: x.channel.slice(0, 6), perHour: x.mode === MODE_STREAM })), due: due.map((c) => c.slice(0, 6)) });
   if (!wished.length) nothingLeft();

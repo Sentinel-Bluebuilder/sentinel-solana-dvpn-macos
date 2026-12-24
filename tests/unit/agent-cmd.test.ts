@@ -1529,3 +1529,30 @@ describe('agent status: the service did not answer in time', () => {
     expect(r.data[0].sessionUnknown).toBeUndefined();
   });
 });
+
+describe('agent status: this wallet connected from another device', () => {
+  const taken = (closeReason: string): void => {
+    hist.rows = [{ node: 'NodeA', channel: 'ChanO', endedAt: Date.now() - 60_000, closeReason }];
+    st.settlements = [{ channel: 'ChanO', node: 'NodeA', mode: 0, escrow: '2000', redeemed: '1', status: 'open', readyAt: null, refundable: '1412' }];
+  };
+  it('next never takes the connection back or closes the deposit', async () => {
+    taken('this wallet connected to this server again elsewhere');
+    const r = (await run('agent status')).data[0];
+    expect(r).toMatchObject({ connected: false, connectedElsewhere: { node: 'NodeA' }, next: 'devnet-dvpn agent status' });
+    expect(String(r.message)).toContain('nothing new was paid');
+    expect(String(r.alsoNext)).toContain('ends the other connection');
+    expect(r.code).toBeUndefined();
+    expect(lf.recorded).toEqual([]);
+  });
+  it('blocked: the way out of the block', async () => {
+    taken('this wallet connected to this server again elsewhere');
+    st.internet = false;
+    expect((await run('agent status')).data[0]).toMatchObject({ blocked: true, connectedElsewhere: { node: 'NodeA' }, next: 'devnet-dvpn daemon restore-network' });
+  });
+  it('control: another end: the normal answer', async () => {
+    taken('closed by client');
+    const r = (await run('agent status')).data[0];
+    expect(r.connectedElsewhere).toBeUndefined();
+    expect(r.next).toBe('devnet-dvpn agent down --yes');
+  });
+});

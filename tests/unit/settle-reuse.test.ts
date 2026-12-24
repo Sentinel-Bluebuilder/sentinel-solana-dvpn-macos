@@ -55,6 +55,7 @@ describe('claimForReuse', () => {
   it('a switching-servers end queues no close; other ends do', () => {
     expect(mod.settlesOnEnd('switching servers')).toBe(false);
     expect(mod.settlesOnEnd('Switching servers (node 6ZCH)')).toBe(false);
+    expect(mod.settlesOnEnd('this wallet connected to this server again elsewhere')).toBe(false); // the other connection uses it
     expect(mod.settlesOnEnd('stopped by user')).toBe(true);
     expect(mod.settlesOnEnd('closed by client')).toBe(true);
   });

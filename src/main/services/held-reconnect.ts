@@ -4,6 +4,7 @@
 // opened a session for it) or when the first data after a redial does not flow. Nothing reconnected after that: live,
 // 60 s without internet, blocked for the whole 300 s watched (run 51210836103 OpenVPN, 51191250994 WireGuard). The app's
 // own checks cannot pass the block, so the service is asked directly: same server, same deposit, never a new one.
+import { connectedElsewhere } from '../../core/session/elsewhere';
 import { log } from '../logger';
 
 /** Pauses between the tries; the last one repeats. */
@@ -12,7 +13,7 @@ export const HELD_MAX_MS = 2 * 60 * 60_000;
 
 /** The ends that a new try can mend. A used-up deposit, a price change or a server that closed it is not among them. */
 export function retriesAfter(reason: string): boolean {
-  return !refusedForGood(reason) && /\breplaced\b|stopped working|connection lost/i.test(reason);
+  return !refusedForGood(reason) && !connectedElsewhere(reason) && /\breplaced\b|stopped working|connection lost/i.test(reason);
 }
 
 /** A refusal that stays the same however often the same deposit is offered. */

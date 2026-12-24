@@ -46,6 +46,7 @@ Reads only. It never signs, never connects, never asks for `--yes`.
 | `service` | boolean | The VPN service answers. |
 | `connected` | boolean | A session is live. |
 | `blocked` | `true` | Only when no session is live and the internet does not answer (the kill switch still holds the block, or the network is down). |
+| `connectedElsewhere` | object | Only when this wallet connected to the same node from another device or app, which ended the connection here: `node` and `endedAt`. That connection uses the same deposit or plan. `next` is `agent status` (`daemon restore-network` when `blocked`); `alsoNext` names the two commands that would end the other connection. Nothing reconnects by itself. |
 | `session` | string | Only when connected: the session id. |
 | `node` | string | Only when connected: the server's address. |
 | `protocol` | string | Only when connected: the protocol in use. |

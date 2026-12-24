@@ -5,6 +5,7 @@
 // no deposit. These pure helpers decide "the traffic is NOT going through the server" and word the answer.
 import type { PendingSettlement } from '../shared/types';
 import { tdvpn } from '../core/chain/amounts';
+import { connectedElsewhere, ELSEWHERE_KEEP_S } from '../core/session/elsewhere';
 
 const CLI = 'devnet-dvpn';
 
@@ -35,6 +36,19 @@ export const END_MESSAGE: Readonly<Record<EndKind, string>> = {
 export const NOT_THROUGH_NODE = 'The VPN session is up, but your traffic is NOT going through the node.';
 export const SERVER_STOPPED_NEXT = `${CLI} agent up --yes`;
 export const SERVER_STOPPED_ALSO = `${CLI} agent down --yes`;
+
+/** The same wallet connected to the same node from another device or app. Both commands end that other connection, so
+ *  neither is ever `next`. */
+export const ELSEWHERE_MESSAGE = 'This wallet connected to the same node from another device or app, so the connection here ended; your traffic is NOT going through it. The other connection uses the same deposit or plan; nothing new was paid.';
+export const ELSEWHERE_ALSO = `${CLI} agent up --yes connects here again and ends the other connection; ${CLI} agent down --yes closes the deposit, which ends it too`;
+
+/** The last session, when it ended that way: while its deposit is open (a day at most), or for 30 min when it had none. */
+export function endedElsewhere(last: { node: string; channel: string; endedAt: number | null; closeReason: string | null } | undefined, rows: PendingSettlement[] | null, now = Date.now()): { node: string; endedAt: string } | null {
+  if (!last?.endedAt || !connectedElsewhere(last.closeReason)) return null;
+  const open = !!last.channel && (rows === null || rows.some((x) => x.channel === last.channel && (x.status === 'open' || x.status === 'ready' || x.status === 'in-use')));
+  if (last.channel && !open) return null; // closed or closing: the normal next step
+  return now - last.endedAt < (open ? ELSEWHERE_KEEP_S * 1000 : 30 * 60_000) ? { node: last.node, endedAt: new Date(last.endedAt).toISOString() } : null;
+}
 
 /** Deposit-safe sentence: what happens to the money, and when it is back. */
 export function depositSafe(rows: PendingSettlement[], now = Date.now()): string {

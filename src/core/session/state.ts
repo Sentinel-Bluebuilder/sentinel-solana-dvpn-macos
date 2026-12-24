@@ -101,9 +101,13 @@ export function restoreInPanel(conn: { phase: string; restoreNetwork?: boolean; 
 // dvpnd sets Session.warning when full-size traffic still fails after its MSS/MTU clamp (or the OS
 // has no clamp): the session stays up, and the screen says what to expect.
 export const KILL_SWITCH_GONE = 'kill-switch-gone';
+/** The kill switch is off and a route of the network takes some addresses past the tunnel. */
+export const ROUTE_OUTSIDE = 'route-outside';
 export const SESSION_WARNING_COPY = (): Readonly<Record<string, string>> => ({
   'large-packets': tr('This network drops large packets; some sites may not load. V2Ray or Xray usually works.'),
   [KILL_SWITCH_GONE]: tr('The kill switch is NOT blocking traffic right now. Disconnect or press Restore network, then connect again.'),
+  [ROUTE_OUTSIDE]: tr('Your network sends part of your traffic outside the VPN. Turn on the kill switch to stop this.'),
+  'names-silent': tr('You are connected, but this server is not answering website names right now, so sites may not load. Wait a moment or pick another server.'),
   unstable: tr('The connection is unstable right now. You are still connected.'), // set by this app (connection.ts toLive)
 });
 /** A warning this app does not know is shown too: a newer service may say something that matters. */
@@ -117,6 +121,8 @@ export interface Copy { message: string; action: string | null }
 
 const CLOSE_REASONS = (): Array<[RegExp, Copy]> => ([
   [/closed by client|stopped by user/i, { message: tr('Disconnected.'), action: null }],
+  // The deposit stays with the other connection (elsewhere.ts). Only the person connects here again.
+  [/connected to this server again elsewhere/i, { message: tr('This wallet connected to this server from another device or app, so this connection stopped. The other one uses the same deposit or plan; nothing new was paid.'), action: 'Connect again' }],
   // Service build 2. A cause follows each of these, so they come before the rules that could match the cause.
   [DEPOSIT_REFUSED_RE, { message: DEPOSIT_REFUSED_COPY(), action: 'Connect again' }],
   [/deposit cannot be used any more/i, { message: tr('The deposit for this session was closed.'), action: 'Connect with a new deposit' }],

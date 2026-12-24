@@ -34,3 +34,15 @@ describe('session warning', () => {
     expect(session).toMatch(/string warning = 13;/);
   });
 });
+
+describe('warnings of the next service build', () => {
+  it('each has its own sentence, not the general one', () => {
+    expect(sessionWarningCopy('route-outside')).toBe('Your network sends part of your traffic outside the VPN. Turn on the kill switch to stop this.');
+    expect(sessionWarningCopy('names-silent')).toBe('You are connected, but this server is not answering website names right now, so sites may not load. Wait a moment or pick another server.');
+    expect(sessionWarningCopy('route-outside-2')).toContain('route-outside-2'); // control: an unknown one
+  });
+  it('the route warning has a button to the kill switch page', () => {
+    const home = fs.readFileSync(path.join(__dirname, '../../src/renderer/src/screens/Home.tsx'), 'utf8');
+    expect(home).toMatch(/session\.warning === ROUTE_OUTSIDE \? <button[^>]*data-open-kill-switch onClick=\{\(\) => go\('killswitch'\)\}/);
+  });
+});
