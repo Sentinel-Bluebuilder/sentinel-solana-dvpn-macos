@@ -91,15 +91,28 @@ function fail(message: string, code: string, next: string, alsoNext?: string): n
 /** The servers a plan can use now. Live 51249178515: with the provider offline its list cannot be read, and a server whose
  *  access is still held on this computer was refused too. Such a server needs nothing from the provider. */
 export async function planServers(sub: { provider: string; plan: string; subscription: string }, node: string | undefined,
-  read: { roster: typeof roster; held: typeof heldTicketNodes } = { roster, held: heldTicketNodes }): Promise<string[]> {
+  read: { roster: typeof roster; held: typeof heldTicketNodes } = { roster, held: heldTicketNodes }, down: Set<string> = new Set()): Promise<string[]> {
   try {
-    return (await read.roster(sub.provider, sub.plan)).filter((r) => r.live).map((r) => r.node);
+    const rows = await read.roster(sub.provider, sub.plan);
+    for (const r of rows) if (!r.live) down.add(r.node);
+    return rows.filter((r) => r.live).map((r) => r.node);
   } catch (err) {
     const held = await read.held(sub.subscription).catch((e: unknown) => { log.warn('stored plan access unreadable while the provider is offline', { err: (e as Error).message }); return [] as string[]; });
     const usable = node ? held.filter((x) => x === node) : held;
     if (usable.length) { log.info('the plan provider does not answer; using servers with stored access', { count: usable.length }); return usable; }
     fail(`${(err as Error).message} Nothing was paid.`, 'provider-offline', `${CLI} agent up --yes again later with the same options, or without --plan`);
   }
+}
+
+/** Why the plan cannot give a server now, null when the plan is not the reason. `down` = the servers its provider lists as
+ *  not answering. Without this the refusal said "it does not match the filters" to a person who had set none. */
+export function planRefusal(node: string | undefined, sub: { plan: string; subscription: string }, only: string[], down: Set<string>): { message: string; next: string } | null {
+  const again = `${CLI} agent up${node ? ` --node ${node}` : ''} --plan ${sub.subscription} --yes again in a few minutes`;
+  if (!node) return !only.length && down.size ? { message: 'This plan\'s provider reports that none of its servers answers right now; trying again in a few minutes can help. Nothing was paid.', next: again } : null;
+  if (only.includes(node)) return null;
+  return down.has(node)
+    ? { message: `Node ${node} is not picked: this plan's provider reports that it does not answer right now; trying again in a few minutes can help. Nothing was paid.`, next: again }
+    : { message: `Node ${node} is not picked: it is not on this plan. Nothing was paid.`, next: `${CLI} plans roster ${sub.plan} --json` };
 }
 
 /** S5/E-71 (the agent tools rc.6): the engine's catch-all "Something went wrong. Retry." never reaches an agent as-is. The
@@ -518,12 +531,15 @@ const upOnce: Cmd = async (a, o) => {
   // The server this computer is on, asked for by name with another protocol: a switch on that same server.
   const sameServer = !!already && !dead && inp.node === already.node;
   let only: string[] | undefined;
+  let planOf: { plan: string; subscription: string } | undefined;
+  const down = new Set<string>();
   let subscription: { provider: string; subscription: string } | undefined;
   if (inp.plan) {
     const sub = (await refreshSubscriptions()).find((x) => x.address === inp.plan && x.active);
     if (!sub) fail(`You do not hold an active subscription ${inp.plan}.`, 'no-subscription', `${CLI} plans list, then ${CLI} plans subscribe <plan> --yes`);
     subscription = { provider: sub!.provider, subscription: sub!.address };
-    only = await planServers({ provider: sub!.provider, plan: sub!.plan, subscription: sub!.address }, inp.node);
+    planOf = { plan: sub!.plan, subscription: sub!.address };
+    only = await planServers({ provider: sub!.provider, ...planOf }, inp.node, undefined, down);
   }
   const [wallet] = await Promise.all([refreshWallet(), refreshNodes({ probe: true })]);
   // A switch never re-picks the live server (Q0559: re-picking the same server can fail late and lift the kill switch).
@@ -542,6 +558,8 @@ const upOnce: Cmd = async (a, o) => {
     // and no internet = the block: its own code, next = the one way out.
     const anyAnswered = filterNodes(nodeViews(), { ...inp, canChoose, maxPrice: undefined, only }).some((n) => n.probe?.ok === true);
     if (!anyAnswered && await noInternet()) fail('No server answered its check, and this computer has no internet: the kill switch is holding the block. Nothing was paid.', 'kill-switch-held', `${CLI} daemon restore-network`);
+    const noPlan = planOf && only ? planRefusal(inp.node, planOf, only, down) : null;
+    if (noPlan) fail(noPlan.message, 'no-nodes', noPlan.next);
     // R7 rule 5: a refusal names the number and the flag (FRICTION-LOG F4: --max-price 0.01 left nothing, unexplained).
     // A-NODES (the agent tools rc.8, T-C edge pass): the price named here and its next come from the SAME test as the pick
     // (pickQuickNode: answers its check AND is still listed). The old list also counted nodes that do not answer or

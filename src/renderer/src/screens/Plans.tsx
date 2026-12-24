@@ -140,7 +140,7 @@ export function Plans({ snap }: { snap: AppSnapshot }) {
                       {n && <Flag code={n.countryCode} />}
                       <span className="min-w-0 flex-1 truncate"><span className="mono">{short(r.node, 8)}</span> <span className="text-meta text-fg-muted">{n && <ProtocolList names={n.protocolNames} />}</span></span>
                       {roster.held.includes(r.node) && <span className="pill">{tr('Your access')}</span>}
-                      {!r.live && <span className="text-meta text-fg-muted" title={tr('The plan\'s provider is not answering right now, so new access to this server cannot be given.')}>{tr('provider offline')}</span>}
+                      {!r.live && <span className="text-meta text-fg-muted" title={roster.error ? tr('The plan\'s provider is not answering right now, so new access to this server cannot be given.') : tr('The plan\'s provider reports this server as not answering right now. Trying again in a few minutes can help.')}>{roster.error ? tr('provider offline') : tr('Not answering')}</span>}
                       <button data-plan-connect={r.node} className="btn-primary btn-sm" disabled={!n?.probe?.ok || r.listed === false || !snap.conn.canConnect || (!roster.held.includes(r.node) && roster.sub.maxConnections > 0 && new Set(roster.held).size >= roster.sub.maxConnections)} onClick={() => { if (n) { setSheet({ node: n, sub: roster.sub }); setRoster(null); } }}>{!n?.probe?.ok ? tr('Offline') : r.listed === false ? tr('Not listed now') : !roster.held.includes(r.node) && roster.sub.maxConnections > 0 && new Set(roster.held).size >= roster.sub.maxConnections ? tr('Limit reached') : tr('Connect')}</button>
                     </div>
                   );

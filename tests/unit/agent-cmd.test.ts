@@ -81,9 +81,10 @@ vi.mock('../../src/main/services/settlement', () => ({
   settleOwedRefund: async () => { st.owedSettled++; return true; },
   runSettlement: async (only?: string[]) => { if (st.chainSilent) return { ok: false, error: SILENT, code: 'settle-failed', data: [] }; if (st.settleBusy) return { ok: false, error: 'A refund is already running.', code: 'busy' }; st.calls.settle++; st.calls.settleOnly = only; st.settlements = st.settlements.map((s) => (s.device ? s : { ...s, status: 'closing', readyAt: 1_900_000_000 })); /* E-72: another device's open deposit is not started here */ return { ok: true, data: ['Sig1'] }; },
 }));
+const planRows = vi.hoisted(() => ({ rows: [{ node: 'NodeB', live: true }, { node: 'NodeC', live: false }] }));
 vi.mock('../../src/main/services/plans', () => ({
   refreshSubscriptions: async () => [{ address: 'Sub111', plan: 'Plan111', provider: 'Prov111', active: true }],
-  roster: async () => [{ node: 'NodeB', live: true }, { node: 'NodeC', live: false }],
+  roster: async () => planRows.rows,
 }));
 vi.mock('../../src/main/daemon/manager', () => ({
   daemonInfo: () => ({ reachable: st.reachable, device: st.device, features: st.features }),
@@ -338,6 +339,31 @@ describe('agent up', () => {
     const r = await run('agent up --plan Sub111 --yes');
     expect(st.calls.connect).toEqual([{ node: 'NodeB', basis: 'per_gb', units: 1, confirmed: true, subscription: { provider: 'Prov111', subscription: 'Sub111' } }]);
     expect(r.data[0].deposit).toEqual({ plan: 'Sub111', tdvpn: '0' });
+  });
+  it('a plan server its provider reports as not answering: said so, never "does not match the filters"', async () => {
+    st.nodes = [...st.nodes, node('NodeC')];
+    const r = await run('agent up --plan Sub111 --node NodeC --yes');
+    expect(r.error?.code).toBe('no-nodes');
+    expect(r.error?.message).toBe('Node NodeC is not picked: this plan\'s provider reports that it does not answer right now; trying again in a few minutes can help. Nothing was paid.');
+    expect(r.error?.action).toBe('devnet-dvpn agent up --node NodeC --plan Sub111 --yes again in a few minutes');
+    expect(st.calls.connect).toHaveLength(0);
+  });
+  it('a server that is not on the plan: said so, with the list of the plan; one that answers is still used', async () => {
+    const r = await run('agent up --plan Sub111 --node NodeA --yes');
+    expect(r.error?.message).toBe('Node NodeA is not picked: it is not on this plan. Nothing was paid.');
+    expect(r.error?.action).toBe('devnet-dvpn plans roster Plan111 --json');
+    expect(st.calls.connect).toHaveLength(0);
+    await run('agent up --plan Sub111 --node NodeB --yes');
+    expect(st.calls.connect).toHaveLength(1);
+  });
+  it('every server of the plan reported as not answering: said so without --node', async () => {
+    const before = planRows.rows;
+    planRows.rows = [{ node: 'NodeB', live: false }, { node: 'NodeC', live: false }];
+    try {
+      const r = await run('agent up --plan Sub111 --yes');
+      expect(r.error?.message).toBe('This plan\'s provider reports that none of its servers answers right now; trying again in a few minutes can help. Nothing was paid.');
+      expect(st.calls.connect).toHaveLength(0);
+    } finally { planRows.rows = before; }
   });
   it('nothing matches: no-nodes with the command that widens the search', async () => {
     const r = await run('agent up --country JP --yes');

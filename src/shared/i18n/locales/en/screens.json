@@ -803,6 +803,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "The plan's provider is not answering right now, so new access to this server cannot be given.",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.",
   "The provider lists no servers for this plan.": "The provider lists no servers for this plan.",
   "The proxy setting could not be changed. Try again.": "The proxy setting could not be changed. Try again.",
   "The rest": "The rest",
