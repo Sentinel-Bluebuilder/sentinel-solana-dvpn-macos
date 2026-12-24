@@ -15,7 +15,8 @@ import { deviceSetup, refreshWallet } from '../main/services/wallet';
 import { refreshNodes, nodeViews } from '../main/services/nodes';
 import { connect, adoptRunningSession, sessionStateUnknown, TEST_RUNNING_COPY } from '../main/services/connection';
 import { nodeTestElsewhere } from '../main/services/node-test-marker';
-import { readSettlements, runSettlement } from '../main/services/settlement';
+import { readSettlements, runSettlement, settleOwedRefund } from '../main/services/settlement';
+import { markRefundOwed, refundOwedAt } from '../main/services/refund-owed';
 import { refreshSubscriptions, roster } from '../main/services/plans';
 import { heldTicketNodes } from '../main/services/connect-checks';
 import { daemonInfo, initDevice, deviceRecord } from '../main/daemon/manager';
@@ -657,6 +658,45 @@ const upOnce: Cmd = async (a, o) => {
 };
 
 // ─── agent down ───
+/** The plan's own wait for the chain. A read that takes longer counts as no answer. */
+const DOWN_PLAN_MS = 30_000;
+
+/** What `agent down` would do (exit 2). Settling signs transactions with the agent's key, so nothing runs without --yes. */
+async function downPlan(a: Args, o: Parameters<Cmd>[1], live: LiveSession | null | undefined): Promise<void> {
+  const start = live ? `Disconnect from ${live.node}, then c` : 'C';
+  let rows: PendingSettlement[] | null = null;
+  try {
+    rows = (await within(readSettlements(), DOWN_PLAN_MS, 'reading deposits')) ?? null;
+  } catch (err) {
+    log.warn(`agent down: deposits not read for the plan: ${(err as Error).message}`);
+  }
+  if (!rows) {
+    confirm(a, o, `${start}lose the open deposits. How many there are is not known now: they could not be read (a per-hour deposit bills until closed). ${live ? 'With --yes the disconnect comes first and does not need them; the' : 'The'} refunds start once Solana answers and go to your wallet.`, { session: live?.id ?? null, perHour: null, perGb: null, depositsUnread: true });
+    return;
+  }
+  // A per-hour deposit is charged until its channel is closed (settlement.ts: refundable = streamLeft(now)), and the
+  // app's close-soon timer (settleChannelSoon) never fires in a CLI process that exits, so the plan names it apart.
+  // The live session's own deposit reads 'in-use' (settlement.ts inUse): the disconnect frees it and the settle run
+  // closes it, so the plan counts it (Linux walk c2 S6 said 0 while --yes closed it). Another session's stays out.
+  const due = rows.filter((x) => x.status === 'open' || x.status === 'ready'
+    || (x.status === 'in-use' && !!live?.channel && x.channel === live.channel));
+  const perHour = due.filter((x) => x.mode === MODE_STREAM).length;
+  confirm(a, o, `${start}lose ${perHour} per-hour deposit(s) (they bill until closed) and start closing ${due.length - perHour} per-GB deposit(s); refunds go to your wallet.`, { session: live?.id ?? null, perHour, perGb: due.length - perHour });
+}
+
+/** The chain did not answer (every RPC endpoint failed), from the error or from a settle run's own text. */
+const chainSilent = (err: unknown): boolean => rpcUnavailableCopy(typeof err === 'string' ? new Error(err) : err) !== null;
+
+/** Disconnected, but the deposits wait for Solana: kept for later (refund-owed.ts) and said, with the command to run. */
+function refundWaits(started: number): never {
+  const owner = ownerAddress();
+  const kept = !!owner && markRefundOwed(owner);
+  log.warn('agent down: disconnected; the deposits wait for the chain', { kept, started });
+  const what = started ? `${started} refund transaction(s) went out, but the rest could not be read or closed` : 'The deposits could not be read or closed';
+  fail(`Disconnected. ${what}, because Solana does not answer. A per-hour deposit goes on billing until it is closed.${kept ? ` The refund starts by itself once Solana answers: in the open app, or with the next "${CLI} agent status".` : ''}`,
+    'refund-waiting', `${CLI} settle run --yes`);
+}
+
 const down: Cmd = async (a, o) => {
   // With no wallet readSettlements() is [] and the plan would say "close 0 deposits" while some are open.
   // `disconnect` needs no wallet (it only stops the service's session), so an agent that must leave the VPN can.
@@ -669,15 +709,9 @@ const down: Cmd = async (a, o) => {
   await adoptRunningSession();
   const live = snapshot().session;
   const spent = live?.spent ?? null;
-  // Settling signs transactions with the agent's key: like every command that spends, nothing runs without --yes.
-  // A per-hour deposit is charged until its channel is closed (settlement.ts: refundable = streamLeft(now)), and the
-  // app's close-soon timer (settleChannelSoon) never fires in a CLI process that exits, so the plan names it apart.
-  // The live session's own deposit reads 'in-use' (settlement.ts inUse): the disconnect below frees it and the settle
-  // run closes it, so the plan counts it (Linux walk c2 S6 said 0 while --yes closed it). Another session's stays out.
-  const due = (await readSettlements()).filter((x) => x.status === 'open' || x.status === 'ready'
-    || (x.status === 'in-use' && !!live?.channel && x.channel === live.channel));
-  const perHour = due.filter((x) => x.mode === MODE_STREAM).length;
-  confirm(a, o, `${live ? `Disconnect from ${live.node}, then c` : 'C'}lose ${perHour} per-hour deposit(s) (they bill until closed) and start closing ${due.length - perHour} per-GB deposit(s); refunds go to your wallet.`, { session: live?.id ?? null, perHour, perGb: due.length - perHour });
+  // Leaving the VPN never waits for the chain: with --yes nothing is read before the disconnect. Only the plan reads,
+  // and with no answer it says so instead of failing.
+  if (!flag(a, 'yes')) await downPlan(a, o, live);
   let stopped: unknown = null;
   // `disconnect` as is (it also puts back a system proxy left with no session, and releases the kill switch unless persist).
   try {
@@ -702,9 +736,16 @@ const down: Cmd = async (a, o) => {
   const r = await runSettlement();
   // 'busy' (another run in THIS process, settlement.ts:148) is a failure too: answering ok would hide a per-hour deposit still billing.
   if (r.code === 'busy') fail('Disconnected, but another refund run was busy, so the deposits were not closed.', 'busy', `${CLI} settle run --yes`);
+  if (!r.ok && chainSilent(r.error)) refundWaits(r.data?.length ?? 0);
   if (!r.ok) fail(r.error ?? 'Settling failed.', r.code ?? 'settle-failed', `${CLI} settle list`);
   const signatures = r.data ?? [];
-  const left = await readSettlements();
+  let left: PendingSettlement[];
+  try {
+    left = await readSettlements();
+  } catch (err) {
+    if (!chainSilent(err)) throw err;
+    refundWaits(signatures.length);
+  }
   const refundable = left.reduce((t, x) => t + BigInt(x.refundable || '0'), 0n);
   // E-89 (blind T-C, rc.6): `spent` came from the session (chain redeemed) and `refundable` from the daemon's signed
   // vouchers, so the two did not add up to the deposit (0.000001 + 0.001883 of 0.002). Both now come from the same rows:
@@ -780,6 +821,16 @@ export function statusAlso(p: { owner: string | null; live: boolean; blocked?: b
   return p.owner ? BLOCKED_ALSO_OWNER : `then ${p.noWalletNext ?? nextFor('no-wallet')}`;
 }
 
+/** The refund kept by an `agent down` that could not reach Solana. True = started; false = it still waits. */
+async function owedRefundNow(): Promise<boolean> {
+  try {
+    return (await within(settleOwedRefund(), 45_000, 'the refund kept from agent down')) ?? false;
+  } catch (err) {
+    log.warn(`agent status: the kept refund still waits: ${(err as Error).message}`);
+    return false;
+  }
+}
+
 /** The deposits on chain, or null when they cannot be read in the status budget (a failed read is logged, never thrown). */
 async function readDeposits(): Promise<PendingSettlement[] | null> {
   try {
@@ -834,6 +885,8 @@ const status: Cmd = async (a, o) => {
     within(adoptRunningSession({ watch: false }), STATUS_NET_BUDGET_MS, 'reading the daemon session'),
     owner ? within(clockCheck(), STATUS_NET_BUDGET_MS, 'the chain clock') : Promise.resolve(null), // WIN-W7
   ]);
+  // An earlier `agent down` could not reach Solana: the refund it asked for starts now that the deposits can be read.
+  const refundDone = owner && deposits && refundOwedAt(owner) !== null ? await owedRefundNow() : null;
   const live = snapshot().session;
   const d = daemonInfo();
   const ip = live ? await exitIp(live.id) : null;
@@ -897,6 +950,7 @@ const status: Cmd = async (a, o) => {
     // A read that missed the budget (slow public RPC) looked like "no deposits": say it was not read.
     ...(owner && deposits === null ? { depositsUnread: true, depositsNote: `not read: the network did not answer in time, so open deposits may be missing here; ${CLI} settle list --json reads them` } : {}),
     ...(reconnecting && live ? { reconnecting: true, session: live.id, node: live.node, protocol: live.service, ...(direct ? { trafficDirect: true, message: RECONNECT_DIRECT, alsoNext: RECONNECT_DIRECT_ALSO } : { alsoNext: RECONNECT_BLOCKED_ALSO }) } : {}),
+    ...(refundDone !== null ? { refundStarted: refundDone } : {}),
     ...(blocked ? { blocked: true } : {}), next,
     // rc9-e H: on in an SSH / RDP session: a lost connection locks this computer out, a reboot included.
     ...ksRemoteRiskFields(ksSetting()),

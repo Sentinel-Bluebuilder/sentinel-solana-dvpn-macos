@@ -12,7 +12,8 @@ import { overLimitState } from '../../core/chain/rpc';
 import { approveDelegate, closeChannel, startCloseChannel, withdrawUserBalance } from '../../core/chain/builders';
 import { balanceGone, channelGone, daemonWentAway, planChannel, refundable, streamLeft, type ChainChannel, type StreamFields } from '../../core/settlement/settlement';
 import { MODE_STREAM } from '../../core/chain/idl';
-import { dueForAutoRefund, idleCandidate } from '../../core/settlement/auto-refund';
+import { dueForAutoRefund, idleCandidate, owedRefunds } from '../../core/settlement/auto-refund';
+import { clearRefundOwed, refundOwedAt } from './refund-owed';
 import { reuseRefused } from './connect-checks';
 import { signAndSend } from '../../core/app/signer';
 import { describeInstructionError } from '../../core/chain/errors';
@@ -330,6 +331,7 @@ export async function runSettlement(only?: string[], other?: string): Promise<Re
       }, due, { failed: failed.length, count: due, reason: failed[0] });
       return { ok: false, error, code: 'settle-failed', data: sigs };
     }
+    if (!only && !other) clearRefundOwed(owner);
     return { ok: true, data: sigs };
   } catch (err) {
     const msg = describeInstructionError(err) ?? (err as Error).message;
@@ -400,12 +402,18 @@ let lastAuto = 0;
  * settlements poll, at most every 10 min, from what the chain and dvpnd say, so an app restart loses
  * nothing (the old in-memory 10-min timer was lost on every restart).
  */
-export async function autoRefundIdle(nowMs = Date.now()): Promise<void> {
-  if (nowMs - lastAuto < AUTO_EVERY_MS) return;
+export async function autoRefundIdle(nowMs = Date.now(), { owedOnly = false } = {}): Promise<void> {
+  const owner = ownerAddress();
+  const owed = refundOwedAt(owner);
+  // Refunds asked for while Solana did not answer are looked at with every poll, not every 10 min.
+  if (owed === null && (owedOnly || nowMs - lastAuto < AUTO_EVERY_MS)) return;
   lastAuto = nowMs;
   // rc.3.1 F1: another device's deposit is never auto-refunded: this computer cannot see that device's sessions.
   const all = (snapshot().settlements ?? []).filter((x) => !x.device);
   const open = all.filter((x) => idleCandidate(x, MODE_STREAM));
+  // The wish ends when the list was read and nothing of it is left. A deposit still in use (the session is just closing) keeps it.
+  const nothingLeft = (): void => { if (owed !== null && owner && snapshot().settlements && !all.some((x) => x.status === 'in-use')) clearRefundOwed(owner); };
+  if (!open.length) nothingLeft();
   if (!open.length) { if (all.length) log.info('idle deposits checked', { open: 0, statuses: all.map((x) => x.status) }); return; }
   const lastActive = new Map<string, number>();
   try {
@@ -417,11 +425,24 @@ export async function autoRefundIdle(nowMs = Date.now()): Promise<void> {
     log.warn('auto refund skipped: the VPN service did not list its sessions', { err: (err as Error).message });
     return;
   }
-  const due = dueForAutoRefund(open, lastActive, Math.floor(nowMs / 1000), MODE_STREAM).filter((c) => !soon.has(c));
+  const wished = owed === null ? [] : owedRefunds(open, lastActive, owed, MODE_STREAM);
+  const idle = owedOnly ? [] : dueForAutoRefund(open, lastActive, Math.floor(nowMs / 1000), MODE_STREAM).filter((c) => !soon.has(c));
+  const due = [...new Set([...wished, ...idle])];
   log.info('idle deposits checked', { open: open.map((x) => ({ channel: x.channel.slice(0, 6), perHour: x.mode === MODE_STREAM })), due: due.map((c) => c.slice(0, 6)) });
+  if (!wished.length) nothingLeft();
   if (!due.length) return;
   for (const c of due) closing.set(c, Date.now());
   log.info('auto refund of idle deposits', { channels: due });
   const r = await runSettlement(due);
   if (!r.ok) log.warn('auto refund deferred', { err: r.error });
+  else if (owed !== null && owner) clearRefundOwed(owner);
+}
+
+/** The next command after an `agent down` that could not reach Solana: start the refund it asked for. True = done. */
+export async function settleOwedRefund(): Promise<boolean> {
+  const owner = ownerAddress();
+  if (!owner || refundOwedAt(owner) === null) return false;
+  await readSettlements();
+  await autoRefundIdle(Date.now(), { owedOnly: true });
+  return refundOwedAt(owner) === null;
 }

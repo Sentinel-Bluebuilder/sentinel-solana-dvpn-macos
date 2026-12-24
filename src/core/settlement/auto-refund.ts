@@ -48,3 +48,11 @@ export function dueForAutoRefund(deposits: IdleDeposit[], lastActive: Map<string
   }
   return out;
 }
+
+/**
+ * The person ended the VPN with `agent down --yes` while Solana did not answer (refund-owed.ts): every deposit not
+ * used since then goes back now, not after its keep time. One used or opened later follows the normal rule.
+ */
+export function owedRefunds(deposits: IdleDeposit[], lastActive: Map<string, number>, owedAtMs: number, streamMode: number): string[] {
+  return deposits.filter((d) => idleCandidate(d, streamMode) && (lastActive.get(d.channel) ?? d.openedAt ?? 0) * 1000 <= owedAtMs).map((d) => d.channel);
+}

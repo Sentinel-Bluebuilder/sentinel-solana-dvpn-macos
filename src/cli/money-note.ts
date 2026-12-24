@@ -57,7 +57,7 @@ const OPEN: readonly string[] = [
 
 const UNCLEAR: readonly string[] = ['unknown', 'connect-failed', 'payment-unknown', 'rpc-busy', 'rpc-timeout', 'rpc-network', 'rpc-unavailable', 'rpc-ws', 'tx-unknown']; // rpc-timeout, rpc-network: any call, also the one that sends the payment; tx-unknown: TX-LAND rc9-f2
 
-const REFUND: readonly string[] = ['settle-failed', 'daemon-gone']; // daemon-gone: the service stopped mid-refund (the testing team #3, rc.6)
+const REFUND: readonly string[] = ['settle-failed', 'refund-waiting', 'daemon-gone']; // daemon-gone: the service stopped mid-refund (the testing team #3, rc.6)
 
 /** The class of a failure code. A code nobody classified is 'unclear' (never "nothing was paid"). */
 export function moneyOf(code: string | null | undefined): Money {
