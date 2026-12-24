@@ -5,8 +5,7 @@
 // listing itself is re-judged against `now`, so a list loaded from disk cannot keep
 // a server that left the network yesterday.
 //
-// Method ported from sentinel-node-tester-solana (lib/discovery.js + audit/pipeline.js
-// scanNodesParallel): on the network = listed and listing TTL not lapsed; answering =
+// Method: on the network = listed and listing TTL not lapsed; answering =
 // the server returned its signed details; verified = those details check out against
 // the chain. `usable` adds the two app-only refusals (full, unsupported transport).
 import type { ProbeResult } from './discovery';

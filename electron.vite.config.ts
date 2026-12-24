@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 
-// ─── Build layout (ported from sentinel-node-manager-solana) ───
+// ─── Build layout ───
 // Main + preload emit CommonJS (.cjs): Electron loads CJS from asar reliably.
 // Main BUNDLES its runtime deps: electron-builder 25's packer re-nests deduplicated npm
 // packages (it shipped @solana/options without the @solana/codecs-core it requires), so the

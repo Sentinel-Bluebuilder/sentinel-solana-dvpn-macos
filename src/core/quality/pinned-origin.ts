@@ -1,6 +1,5 @@
 // ─── Our own speed origin, reached by pinned key (row 148) ───
-// Ported from sentinel-node-tester-solana lib/speed-method.js (`pinOk`, the /d/<seed>.bin request)
-// as our own code. The origin serves any number of bytes per request with no 25 MB limit, so a
+// The origin serves any number of bytes per request with no 25 MB limit, so a
 // fast server reaches a steady state instead of reading as a floor. It is identified by the
 // SHA-256 of its public key (the format curl --pinnedpubkey uses), not by a certificate
 // authority: a server on the path cannot answer in its place. Address and pin are public

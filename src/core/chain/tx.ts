@@ -1,5 +1,5 @@
 // ─── Transaction build / simulate / send / confirm ───
-// Ported from plans-solana lib/solana/tx.js. One write path:
+// One write path:
 //   const built = await buildTx(ixs, owner, { label })   // simulate first
 //   const signed = await signer.sign(built.tx)            // in-app key or browser wallet
 //   const res = await sendSigned(signed, built)           // idempotent resend + confirm

@@ -1,5 +1,5 @@
 // ─── CLI screen: every app function as a command, run inside the app ───
-// Pattern from sentinel-node-manager-solana's CLI screen: command reference on
+// Command reference on
 // the left (grouped, filterable, insert / copy / run), terminal on the right
 // (history with ↑/↓). Commands come from src/cli/catalogue.ts — the same list
 // as `devnet-dvpn help` and docs/CLI.md.

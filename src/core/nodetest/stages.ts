@@ -1,6 +1,5 @@
 // ─── Node test: stages and fixed result codes (rows 150, 151) ───
-// Ported from sentinel-node-tester-solana (lib/constants.js ERR + STAGES, audit/node-test.js):
-// a test walks fixed stages in order and stops at the first one that fails. Every outcome
+// A test walks fixed stages in order and stops at the first one that fails. Every outcome
 // is one code from this table, with one plain sentence, who is at fault, and whether any
 // money had been put on deposit by then. No free text decides a verdict.
 import type { Basis } from '../pricing/cost';

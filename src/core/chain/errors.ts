@@ -1,5 +1,5 @@
 // ─── Program error decoding ───
-// Ported from plans-solana lib/solana/errors.js. Since the 2026-10-21 12:37 UTC redeploy the
+// Since the 2026-10-21 12:37 UTC redeploy the
 // devnet program (upstream cb33092e since 11-02) numbers its errors exactly as the bundled
 // IDL does (the old 6022–6038 shift is gone). Branch on NUMBERS, translate here.
 import { loadIdl } from './idl';

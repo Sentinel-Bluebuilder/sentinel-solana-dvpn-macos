@@ -1,6 +1,5 @@
 // ─── File logger with redaction (F19.5, F24) ───
-// Shape ported from sentinel-node-manager-solana services/logger.ts (secret-key
-// regex, RPC query redaction) without winston: a 5 MB × 3 rolling file.
+// Secret-key regex, RPC query redaction, no logging library: a 5 MB × 3 rolling file.
 import fs from 'node:fs';
 import path from 'node:path';
 

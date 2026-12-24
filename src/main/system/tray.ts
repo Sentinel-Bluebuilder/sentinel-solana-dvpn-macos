@@ -1,4 +1,4 @@
-// ─── Tray (F21) — status + connect/disconnect, pattern from node-manager tray.ts ───
+// ─── Tray (F21) — status + connect/disconnect ───
 import { Tray, Menu, nativeImage, app, type BrowserWindow } from 'electron';
 import { snapshot } from '../app-state';
 import { disconnect } from '../services/connection';

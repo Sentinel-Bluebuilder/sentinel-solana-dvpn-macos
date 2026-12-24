@@ -1,6 +1,5 @@
 // ─── Node test: one job through the nine stages (rows 150–152) ───
-// Ported from sentinel-node-tester-solana audit/node-test.js (the order of checks and the
-// rule that a deposit is closed right after its session). Everything that touches the
+// A deposit is closed right after its session. Everything that touches the
 // chain, the VPN service or the network is injected, so the whole walk is unit-tested:
 // found → reachable → verified → paid → connected → exit address → DNS → speed → closed.
 // It stops at the first failing stage, always disconnects what it connected and always

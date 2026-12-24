@@ -5,8 +5,6 @@ import { Keypair, PublicKey } from '@solana/web3.js';
 import { b58decode } from '../chain/b58';
 import { ShownError } from '../../shared/i18n/shown-error';
 
-// Ported from sentinel-node-manager-solana src/main/services/keys.ts (+ base58 import
-// from plans-solana lib/session.js keypairFromInput).
 /**
  * Pure key helpers (no Electron) so they are unit-testable.
  *

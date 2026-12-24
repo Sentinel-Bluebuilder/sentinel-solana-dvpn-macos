@@ -1,5 +1,5 @@
 // ─── Anchor program + PDAs + config cache ───
-// Ported from plans-solana lib/solana/program.js. Every PDA that depends on an
+// Every PDA that depends on an
 // on-chain account is passed EXPLICITLY so building an instruction never triggers
 // a hidden RPC fetch.
 import { AnchorProvider, Program, BN } from '@coral-xyz/anchor';

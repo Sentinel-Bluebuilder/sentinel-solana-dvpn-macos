@@ -1,6 +1,5 @@
 // ─── Steady speed method: the arithmetic (row 148) ───
-// Ported from sentinel-node-tester-solana audit/speed-lab.js `steadyState` and
-// lib/speed-method.js `perStreamCap` / `measureSteadyBaseline` (figures only; the
+// Figures only (the
 // downloading lives in main/services/node-test.ts). Method: several parallel,
 // time-bounded streams; cumulative bytes sampled ~10 times a second; rates taken over
 // whole 1 s windows; the ramp ends at the first window that reaches 80 % of the median

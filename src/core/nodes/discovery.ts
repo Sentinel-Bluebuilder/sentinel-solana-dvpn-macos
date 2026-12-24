@@ -1,5 +1,5 @@
 // ─── Node discovery + probe (F6) ───
-// Ported from sentinel-node-tester-solana lib/discovery.js. Discovery is on-chain
+// Discovery is on-chain
 // only. "Listed" outlives a dead daemon by up to the listing TTL, so a listing is
 // split into `listed` (status) and `listingFresh` (TTL not lapsed); the probe then
 // asks the node itself — signed /v1/metadata, signer = on-chain owner, claims

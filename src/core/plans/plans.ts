@@ -1,5 +1,5 @@
 // ─── Plans, providers, subscriptions (F10) ───
-// Ported from sentinel-node-tester-solana lib/plans.js. A plan belongs to a
+// A plan belongs to a
 // provider; which nodes it covers is the provider's ROSTER, served over its
 // public API (GET /v1/plans/{plan}/nodes). The provider's metadata signature,
 // owner and TLS pin are checked before the roster is trusted.

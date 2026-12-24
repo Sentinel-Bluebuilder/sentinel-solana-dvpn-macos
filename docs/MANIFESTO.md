@@ -56,8 +56,8 @@ VPN works.
 
 ## Built from our own work
 
-This app is assembled from what we have already built and proven on Solana: the Plan Manager's
-chain and transaction layer, the Node Tester's discovery and verification, the Node Manager's
+This app is assembled from what we have already built and proven on Solana: the
+chain and transaction layer, server discovery and verification, the
 Electron shell and wallet, and the standards learned from every dVPN app before it. Other projects
 inspired ideas; none of their code is used.
 

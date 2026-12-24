@@ -1,5 +1,5 @@
 // ─── App settings (F18) — allow-listed keys, clamped values ───
-// Pattern from sentinel-node-manager-solana services/settings.ts: unknown keys
+// Unknown keys
 // are dropped, every value is validated, nulls fall back to defaults.
 import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/types';
 import { isValidRpcUrl, setRpcUrls } from '../../core/chain/rpc';

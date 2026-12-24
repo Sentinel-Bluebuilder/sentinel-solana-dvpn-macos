@@ -1,4 +1,4 @@
-// ─── Amount helpers (pure; ported from plans-solana lib/solana/accounts.js) ───
+// ─── Amount helpers (pure) ───
 // tDVPN has 6 decimals. All on-chain amounts are base-unit strings so u64 values
 // never pass through a float. No Node imports: the renderer uses this file too.
 // TOKEN_DECIMALS must equal idl.TOKEN_DECIMALS (asserted in tests/unit/core-pure.test.ts).

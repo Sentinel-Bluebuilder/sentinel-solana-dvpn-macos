@@ -1,6 +1,5 @@
 // ─── Instruction builders (owner-signed writes, decision D2) ───
-// open/close subscription + withdraw are ported from plans-solana
-// lib/solana/program.js. Every builder follows the
+// Every builder follows the
 // upstream IDL's account list exactly (src/core/chain/idl/dvpn.devnet.json = cb33092e / 26de5240
 // sentinel-programs/idl/dvpn.json)
 // and is proven on devnet by tests/devnet before the app uses it. cb33 added rent-recipient ARGS
@@ -169,7 +168,7 @@ export async function fundChannels({ owner, channels }: {
   }).remainingAccounts(sorted.map((c) => ({ pubkey: c.pk, isSigner: false, isWritable: true }))).instruction();
 }
 
-// ─── Subscriptions + refunds (ported, proven by plans-solana) ───
+// ─── Subscriptions + refunds ───
 
 export interface PlanTerms {
   price: string;

@@ -1,5 +1,5 @@
 // ─── Account readers ───
-// Ported from plans-solana lib/solana/accounts.js. Chain is the database. Every
+// Chain is the database. Every
 // reader is getProgramAccounts with an explicit DEPLOYED dataSize + discriminator
 // memcmp (+ caller memcmps), decoded under the devnet IDL, normalised to plain
 // JSON: pubkeys base58, u64 base-unit strings, ids hex, byte strings utf8.

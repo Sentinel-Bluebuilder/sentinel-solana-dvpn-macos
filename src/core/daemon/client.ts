@@ -1,6 +1,5 @@
 // ─── dvpnd gRPC client (client role) ───
-// Shape ported from plans-solana lib/daemon.js (grpc-js + proto-loader options,
-// deadlines, gRPC status mapping). Targets:
+// grpc-js + proto-loader options, deadlines, gRPC status mapping. Targets:
 //   Windows  unix:\\.\pipe\ProtectedPrefix\Administrators\sentinel-dvpn\c0   (named pipe; group sentinel-dvpn)
 //   Linux    unix:///<home>/daemon.sock
 //   dev rig  127.0.0.1:<port>   (a bridge to a WSL daemon socket)

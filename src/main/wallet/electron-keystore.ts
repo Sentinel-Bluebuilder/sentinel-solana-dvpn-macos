@@ -1,5 +1,5 @@
 // ─── safeStorage KeyStore (desktop app) — macOS ───
-// Ported from sentinel-node-manager-solana services/wallet.ts: refuse to store the key when the
+// Refuse to store the key when the
 // OS cannot encrypt it. On macOS, safeStorage encrypts with a per-app key kept in the user's login
 // Keychain ("Devnet dVPN Safe Storage"), so isEncryptionAvailable() is the whole test. The Linux
 // 'basic_text' fallback (a fixed, public key) does not exist here; it is still refused if seen.

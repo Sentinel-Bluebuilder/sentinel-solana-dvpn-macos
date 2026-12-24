@@ -55,8 +55,8 @@ export function ProtocolMark({ protocol, size = 24, className = '', title = true
   );
 }
 
-/** A server's protocols: one shows its mark and name; several show their marks in one row, name on hover
-    (same rule as Node Manager). `compact` forces marks only (true) or marks with names (false). */
+/** A server's protocols: one shows its mark and name; several show their marks in one row, name on hover.
+    `compact` forces marks only (true) or marks with names (false). */
 export function ProtocolList({ names, compact = names.length > 1, size = 20 }: { names: string[]; compact?: boolean; size?: number }) {
   if (!names.length) return <span>—</span>;
   return (

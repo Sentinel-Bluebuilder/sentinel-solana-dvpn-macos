@@ -1,5 +1,5 @@
 // ─── RPC pool with self-healing failover ───
-// Ported from plans-solana lib/solana/rpc.js. Every chain read goes through
+// Every chain read goes through
 // rpcCall(); nothing holds a Connection across calls, so a dead or rate-limited
 // endpoint is benched and the next call lands elsewhere with no restart.
 //

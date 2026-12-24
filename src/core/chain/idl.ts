@@ -1,5 +1,5 @@
 // ─── IDL + network identity ───
-// Ported from plans-solana lib/solana/idl.js. The one place that knows which
+// The one place that knows which
 // network the app talks to, which IDL describes it, and the ACCOUNT SIZES THE
 // CHAIN ACTUALLY HOLDS.
 //

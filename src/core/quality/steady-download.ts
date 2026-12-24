@@ -1,6 +1,5 @@
 // ─── Steady speed download (row 148) ───
-// The measuring half of the steady method (arithmetic: core/nodetest/steady.ts). Ported from
-// sentinel-node-tester-solana lib/speed-method.js `measureSteadyBaseline`: several parallel
+// The measuring half of the steady method (arithmetic: core/nodetest/steady.ts): several parallel
 // streams for a fixed time, the running total sampled ten times a second, the figure taken
 // from whole 1 s windows after the ramp. The same code measures the speed without VPN and
 // the speed through a server, so the two are comparable.

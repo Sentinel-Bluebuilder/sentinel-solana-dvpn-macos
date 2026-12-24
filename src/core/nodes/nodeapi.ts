@@ -1,6 +1,5 @@
 // ─── HTTPS to node / provider daemons + signed-message checks ───
-// Ported from sentinel-node-tester-solana lib/nodeapi.js (mirrors
-// sentinel-go-sdk/auth byte for byte). The app only READS from daemons: signed
+// Mirrors sentinel-go-sdk/auth byte for byte. The app only READS from daemons: signed
 // metadata (signature over domain32 ‖ sha256(payload bytes)), plan rosters. Session
 // credentials (vouchers, ticket requests) are the client daemon's job.
 //

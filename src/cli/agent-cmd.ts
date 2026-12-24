@@ -1,4 +1,4 @@
-// ─── `agent up | down | status`: the three commands an AI agent needs (the agent tools Agentic Privacy) ───
+// ─── `agent up | down | status`: the three commands an AI agent needs ───
 // Thin on purpose: no new service code. `up` filters the probed node list (refreshNodes/nodeViews,
 // as `nodes list` does), picks with pickQuickNode (as connect-on-launch does) and calls connect()
 // exactly as `connect` does; `down` is `disconnect` + `settle run`; `status` reads what `status`
