@@ -33,6 +33,7 @@ import { loadHomeIp } from '../main/home-ip';
 import { writeAgentMarker } from '../main/services/agent-marker';
 import { ownerAddress, noWallet } from '../main/wallet/vault';
 import { payerNote } from './payer';
+import { payerWithin } from '../main/services/payer-read';
 import { recentFailed, recordFailed, clearFailed, serverFailed, withoutFailed, skippedNote } from './last-failed';
 import { exitIsDirect, stoppedReason, depositSafe, depositRows, depositNext, endKind, END_MESSAGE, NOT_THROUGH_NODE, SERVER_STOPPED_NEXT, SERVER_STOPPED_ALSO } from './server-stopped';
 import { listHistory } from '../main/services/history';
@@ -691,7 +692,8 @@ const upOnce: Cmd = async (a, o) => {
     if (open && r.code !== 'cancelled') recordFailed(node!.address, generic ? 'node-refused' : r.code!);
     fail(generic ? namedFailure(r.error, !!open) : withProtocolHint(r.error ?? 'Connect failed.', r.code), open && generic ? 'node-refused' : r.code ?? 'connect-failed', nextFor(isLimitShort(r.error ?? '', r.code) ? 'spending-limit' : r.code, process.platform, { action: (r as { action?: string }).action, error: r.error, open }));
   }
-  const ans = upAnswer(r.data!, node!.countryCode, deposit, await exitIp(r.data!.id), homeIp(), sessionWholeDevice(r.data!));
+  const exit = await exitIp(r.data!.id); // the payer is read meanwhile
+  const ans = upAnswer({ ...r.data!, payer: r.data!.payer ?? await payerWithin(r.data!.id) }, node!.countryCode, deposit, exit, homeIp(), sessionWholeDevice(r.data!));
   if (blockedBefore) ans.blockedBefore = true;
   if (defaults) ans.defaults = defaults;
   if (dead) { ans.replaced = { node: already!.node, code: 'no-answer' }; ans.replacedNote = `The VPN session with ${already!.node} did not carry your traffic. Switched to ${r.data!.node}.`; }

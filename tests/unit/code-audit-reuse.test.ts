@@ -19,6 +19,7 @@ const st = vi.hoisted(() => ({
   refused: [] as string[],
   tickets: [] as Array<Record<string, string>>,
   firstData: 0,
+  payerRead: (async () => null) as () => Promise<unknown>,
   state: { session: null as unknown, conn: { phase: 'idle' } as Record<string, unknown>, lastConnectError: null as unknown },
 }));
 vi.mock('../../src/main/app-state', () => ({
@@ -47,6 +48,7 @@ vi.mock('../../src/main/services/connect-checks', () => ({
   planLimitReached: async () => null, heldTicket: async () => 'TicketHash', nodeHasRoom: async () => true,
   markReuseRefused: (c: string) => { st.refused.push(c); },
 }));
+vi.mock('../../src/core/chain/accounts', async (orig) => ({ ...(await orig<object>()), fetchOne: () => st.payerRead() }));
 vi.mock('../../src/main/home-ip', () => ({ ensureHomeIp: async () => undefined }));
 vi.mock('../../src/core/nodes/discovery', () => ({ discoverNode: async () => ({ pricePerGb: '1000', pricePerHour: '1000', country: 'US' }) }));
 vi.mock('../../src/main/logger', () => ({ log: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
@@ -134,6 +136,21 @@ describe('E4: a refreshed plan ticket runs the same Cancel checks and first-data
     expect(st.starts).toHaveLength(2);
     expect(st.firstData).toBe(1);
     expect(st.refused).toEqual([]); // the server said nothing about the ticket itself
+  });
+});
+
+describe('who paid is read beside the connect', () => {
+  it('that read hangs: the session is shown as connected at once', async () => {
+    let asked = 0;
+    st.payerRead = () => { asked += 1; return new Promise(() => undefined); };
+    st.startImpl = async () => ({ id: 'S3', node: 'NodeA', channel: 'ChOld', status: 'active' });
+    const t = Date.now();
+    void connect(req).catch(() => undefined);
+    await vi.waitFor(() => expect(st.state.conn.phase).toBe('connected'));
+    expect(Date.now() - t).toBeLessThan(1000);
+    expect((st.state.session as { id: string }).id).toBe('S3');
+    expect(asked).toBe(1); // control: it was really asked, and it never answered
+    st.payerRead = async () => null;
   });
 });
 

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 const warn = vi.hoisted(() => vi.fn());
 vi.mock('../../src/main/logger', () => ({ log: { warn, info: vi.fn(), error: vi.fn() } }));
 const { payerOf } = await import('../../src/main/services/connection');
+const { keepPayerRead, payerWithin } = await import('../../src/main/services/payer-read');
 
 const W1 = 'W1111zqJ5VnSxW4wZGkdcwF5ydW3z7jRMNTgZyU2LvcF';
 const W2 = 'W2222zqJ5VnSxW4wZGkdcwF5ydW3z7jRMNTgZyU2LvcF';
@@ -27,8 +28,26 @@ describe('payerOf', () => {
     expect(await payerOf('Chan', W1, async () => null)).toBeNull();
     expect(await payerOf('', W1, async () => ({ owner: W1 }))).toBeNull();
   });
-  it('connect() puts it on the session it answers with', () => {
+  it('connect() starts the read and does not wait for it', () => {
     const src = readFileSync('src/main/services/connection.ts', 'utf8');
-    expect(src).toContain("const live: LiveSession = { ...toLive(s), payer: await payerOf(s.channel, ownerAddress() ?? '') };");
+    expect(src).toContain("keepPayerRead(s.id, payerOf(s.channel, ownerAddress() ?? ''));");
+    expect(src).not.toContain('await payerOf(');
+  });
+});
+
+describe('payerWithin: the answers of connect and agent up', () => {
+  it('names the payer as soon as it is read', async () => {
+    keepPayerRead('S1', Promise.resolve(W1));
+    expect(await payerWithin('S1')).toBe(W1);
+  });
+  it('a read that hangs: null when its time is over, counted from its start', async () => {
+    keepPayerRead('S1', new Promise(() => undefined));
+    const t = Date.now();
+    expect(await payerWithin('S1', 60)).toBeNull();
+    expect(Date.now() - t).toBeLessThan(1000);
+  });
+  it('another session, or none: null at once', async () => {
+    keepPayerRead('S1', Promise.resolve(W1));
+    expect(await payerWithin('S2')).toBeNull();
   });
 });

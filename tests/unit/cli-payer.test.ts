@@ -30,7 +30,7 @@ describe('E-27: the payer', () => {
     expect(upAnswer(live, 'DE', null, null, null)).toMatchObject({ payer: null, payerIsLoaded: null, payerNote: null });
   });
   it('connect prints it too (source check)', () => {
-    expect(fs.readFileSync('src/cli/commands.ts', 'utf8')).toContain('const paid = payerNote(r.data!.payer, ownerAddress());');
+    expect(fs.readFileSync('src/cli/commands.ts', 'utf8')).toMatch(/const payer = r\.data!\.payer \?\? await payerWithin\(r\.data!\.id\);\n\s+const paid = payerNote\(payer, ownerAddress\(\)\);/);
   });
   it('negative control: a short address is left whole', () => {
     expect(shortAddr('abc')).toBe('abc');

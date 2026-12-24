@@ -50,6 +50,7 @@ import { splitAndroidCmd } from './android/split-android-cmd';
 import { isAndroid } from '../shared/is-android';
 import { cliActionHint } from './action-hint';
 import { payerNote } from './payer';
+import { payerWithin } from '../main/services/payer-read';
 import { sendCheck, badRecipient, allowanceCheck, BASE_FEE_LAMPORTS } from './send-check';
 const SPLIT_HELP = 'status | apps [--search TEXT] (desktop: change it with daemon set --split-*) | show | set all|include|exclude [package…] | routes all|include|exclude [address…] (Android)';
 import { historyCmd, qualityCmd, rpcCmd, settingsCmd, proxyCmd } from './info-cmd';
@@ -453,8 +454,9 @@ const connectCmd: Cmd = async (a, o) => {
     const r = await connect({ node, basis, units, confirmed: true, subscription, protocol, switch: flag(a, 'switch'), ...(shownEscrow ? { shownEscrow } : {}) });
     need(r);
     // E-27: name the wallet that paid (from the deposit account); say so when it is not the loaded one.
-    const paid = payerNote(r.data!.payer, ownerAddress());
-    o.print(`Connected. Session ${r.data!.id}  ${r.data!.service}${r.data!.proxyEndpoint && !isAndroid() ? `  SOCKS ${r.data!.proxyEndpoint}` : ''}${paid ? `\n${paid}` : ''}`, { ...r.data, payerNote: paid }); // Android: internal to the VPN
+    const payer = r.data!.payer ?? await payerWithin(r.data!.id);
+    const paid = payerNote(payer, ownerAddress());
+    o.print(`Connected. Session ${r.data!.id}  ${r.data!.service}${r.data!.proxyEndpoint && !isAndroid() ? `  SOCKS ${r.data!.proxyEndpoint}` : ''}${paid ? `\n${paid}` : ''}`, { ...r.data, payer, payerNote: paid }); // Android: internal to the VPN
     if (flag(a, 'follow')) await follow(o);
   } catch (err) {
     // With another VPN on, a failed connect is usually caused by that VPN (rival-d9: the network

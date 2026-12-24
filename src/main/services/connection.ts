@@ -28,6 +28,7 @@ import { RELOGIN_COPY } from '../../core/daemon/link-copy';
 import { applyMarkerFresh, beginServiceTransition, onTransitionBegan, onTransitionSettled, RESTARTING_COPY, serviceInTransition } from './service-transition';
 import { patch, setRedialFollow, setSplitInEffect, setWholeDeviceInEffect, snapshot, toast } from '../app-state';
 import { countryOf, recordStart, recordEnd, closeEndedHistory } from './history';
+import { keepPayerRead } from './payer-read';
 import { noteMiscounted } from './miscounted';
 import { heldReconnectOn, heldRunWanted, keepReconnecting, retriesAfter, stopHeldReconnect } from './held-reconnect';
 import { claimForReuse, readSettlements, settleChannelSoon, settlesOnEnd } from './settlement';
@@ -879,7 +880,8 @@ async function sessionStarted(s: DaemonSession, country: string): Promise<Result
   serviceDownShown = false;
   transitionHeldId = null;
   flushDnsCache(); // answers cached on the direct path (or failures from the first second) are stale now
-  const live: LiveSession = { ...toLive(s), payer: await payerOf(s.channel, ownerAddress() ?? '') };
+  keepPayerRead(s.id, payerOf(s.channel, ownerAddress() ?? '')); // not waited for: the session is up and is shown now
+  const live: LiveSession = { ...toLive(s), payer: null };
   // V2Ray/Xray are a SOCKS proxy: without the system proxy the browser keeps the user's own IP
   // while the app said "Connected" (owner 2026-10-21). Default: send apps through it now.
   // Set BEFORE the session is published, so no screen shows "proxy-only" for a moment.
