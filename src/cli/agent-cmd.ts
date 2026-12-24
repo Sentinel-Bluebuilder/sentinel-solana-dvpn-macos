@@ -119,7 +119,7 @@ export const LIMIT_NEXT = `${CLI} device setup --allowance <N> --yes (N = grant.
 export function nextFor(code: string | undefined, platform: string = process.platform, refusal?: { action?: string | null; error?: string | null; open?: PendingSettlement | null }): string {
   // E-22 (a): a deposit open with this server beats every code's mapping (clock skew answered "unauthorized" after it opened).
   // A refused deposit is being closed already: the step is a new one, with its price shown first.
-  if (refusal?.open && code !== 'deposit-refused') return openDepositNext(refusal.open);
+  if (refusal?.open && code !== 'deposit-refused') return openDepositNext(refusal.open, CUT_CODES.has(code ?? ''));
   // E-6: a 'preflight' refusal carries the app's button (Open settings / Open diagnostics / Repair drivers): its command.
   if (code === 'preflight' && refusal) {
     const hint = cliActionHint(refusal.action, refusal.error ?? '');
@@ -177,10 +177,20 @@ const SET_RPC = `${CLI} daemon set --rpc <https url> --yes (the VPN service's So
 const LOOK_FIRST = `${CLI} agent status --json (it lists your open deposits), then `;
 const SETUP = `${CLI} device setup --yes, then ${CLI} agent up --yes`;
 /** E-22 (a): what an open deposit means for the next step. Per-hour bills until closed, so it is named first. */
-export function openDepositNext(d: PendingSettlement): string {
+/** The tunnel did not carry traffic: often a network that recognises the protocol and cuts it. */
+const CUT_CODES: ReadonlySet<string> = new Set(['tunnel-failed', 'tunnel-dead', 'tunnel-mtu']);
+/** The same suggestion for every protocol: some of the messages named another one, others did not. */
+export function withProtocolHint(message: string, code: string | undefined): string {
+  if (!CUT_CODES.has(code ?? '') || /another protocol|with V2Ray or Xray/i.test(message)) return message;
+  return `${message.trimEnd()} Another protocol may work in this network.`;
+}
+export function openDepositNext(d: PendingSettlement, cut = false): string {
   const perHour = d.mode === MODE_STREAM;
   const refund = d.status === 'closing' && d.readyAt ? `refunds the unused part after ${new Date(d.readyAt * 1000).toISOString()}` : perHour ? 'refunds the unused part at once (per hour: it bills until closed)' : 'refunds the unused part 2 h after it starts the close (per GB)';
-  return `a deposit of ${tdvpn(d.escrow)} tDVPN is open with this node (${d.channel}): ${CLI} agent up --yes picks another node (this node is skipped), or ${CLI} agent down --yes closes it and ${refund}`;
+  const pick = cut
+    ? `${CLI} agent up --protocol <another protocol> --yes tries one this network may let through (${CLI} daemon drivers lists the ready ones)`
+    : `${CLI} agent up --yes picks another node (this node is skipped)`;
+  return `a deposit of ${tdvpn(d.escrow)} tDVPN is open with this node (${d.channel}): ${pick}, or ${CLI} agent down --yes closes it and ${refund}`;
 }
 /** E-22 (a): after a failed start, the deposit (if any) open with that server. Never throws: on a failed read, null. */
 async function openDepositOn(node: string, code: string | undefined): Promise<PendingSettlement | null> {
@@ -660,7 +670,7 @@ const upOnce: Cmd = async (a, o) => {
     // Every code, not only the generic one: the answer below says "this node is skipped", but after "unauthorized" (a server
     // whose own clock was 60 s off) the same server was picked and paid again, seven times in a row.
     if (open && r.code !== 'cancelled') recordFailed(node!.address, generic ? 'node-refused' : r.code!);
-    fail(generic ? namedFailure(r.error, !!open) : r.error ?? 'Connect failed.', open && generic ? 'node-refused' : r.code ?? 'connect-failed', nextFor(isLimitShort(r.error ?? '', r.code) ? 'spending-limit' : r.code, process.platform, { action: (r as { action?: string }).action, error: r.error, open }));
+    fail(generic ? namedFailure(r.error, !!open) : withProtocolHint(r.error ?? 'Connect failed.', r.code), open && generic ? 'node-refused' : r.code ?? 'connect-failed', nextFor(isLimitShort(r.error ?? '', r.code) ? 'spending-limit' : r.code, process.platform, { action: (r as { action?: string }).action, error: r.error, open }));
   }
   const ans = upAnswer(r.data!, node!.countryCode, deposit, await exitIp(r.data!.id), homeIp(), sessionWholeDevice(r.data!));
   if (blockedBefore) ans.blockedBefore = true;

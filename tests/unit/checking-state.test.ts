@@ -80,3 +80,49 @@ describe('withCheckingWatch', () => {
     expect(onChecking).not.toHaveBeenCalled();
   });
 });
+
+describe('withCheckingWatch: a new deposit', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const watch = (o: { paid: () => Promise<boolean>; status: () => string }) => {
+    const views: string[] = ['paying'];
+    let finish!: () => void;
+    const start = new Promise<void>((r) => { finish = r; });
+    const run = withCheckingWatch(start, {
+      listSessions: async () => [{ status: o.status() }],
+      onChecking: () => views.push('checking'),
+      isPaid: o.paid,
+      onPaid: () => views.push('connecting'),
+      everyMs: 1000,
+    }).then(() => views.push('protected'));
+    return { views, finish, run };
+  };
+
+  it('deposit, connecting, checking, protected: each once, in this order', async () => {
+    vi.useFakeTimers();
+    let paid = false;
+    let status = 'pending';
+    const w = watch({ paid: async () => paid, status: () => status });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(w.views).toEqual(['paying']); // not before the deposit is open
+    paid = true;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(w.views).toEqual(['paying', 'connecting']);
+    status = 'checking';
+    await vi.advanceTimersByTimeAsync(3000);
+    w.finish();
+    await w.run;
+    expect(w.views).toEqual(['paying', 'connecting', 'checking', 'protected']);
+  });
+
+  it('never goes back from checking to connecting, and a deposit list that cannot be read changes nothing', async () => {
+    vi.useFakeTimers();
+    const late = watch({ paid: async () => true, status: () => 'checking' });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(late.views).toEqual(['paying', 'checking']);
+    const unread = watch({ paid: async () => { throw new Error('busy'); }, status: () => 'pending' });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(unread.views).toEqual(['paying']);
+    late.finish(); unread.finish();
+    await Promise.all([late.run, unread.run]);
+  });
+});

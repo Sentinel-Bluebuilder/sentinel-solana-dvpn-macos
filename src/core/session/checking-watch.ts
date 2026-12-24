@@ -7,6 +7,10 @@
 export interface CheckingWatchDeps {
   listSessions: () => Promise<Array<{ status: string }>>;
   onChecking: () => void;
+  /** A new deposit only: true once the service lists it as open. Then the payment is over and the server is being reached. */
+  isPaid?: () => Promise<boolean>;
+  /** Called once, never after onChecking. */
+  onPaid?: () => void;
   everyMs?: number;
 }
 
@@ -14,6 +18,7 @@ export interface CheckingWatchDeps {
 export async function withCheckingWatch<T>(start: Promise<T>, deps: CheckingWatchDeps): Promise<T> {
   let done = false;
   let shown = false;
+  let paid = !deps.isPaid;
   const tick = async (): Promise<void> => {
     if (done || shown) return;
     let list: Array<{ status: string }>;
@@ -28,7 +33,19 @@ export async function withCheckingWatch<T>(start: Promise<T>, deps: CheckingWatc
     if (list.some((s) => s.status === 'checking')) {
       shown = true;
       deps.onChecking();
+      return;
     }
+    if (paid || !deps.isPaid) return;
+    let now: boolean;
+    try {
+      now = await deps.isPaid();
+    } catch (err) {
+      console.warn('checking watch: listing deposits failed', (err as Error).message);
+      return;
+    }
+    if (!now || done || shown || paid) return;
+    paid = true;
+    deps.onPaid?.();
   };
   const timer = setInterval(() => { void tick(); }, deps.everyMs ?? 1000);
   try {

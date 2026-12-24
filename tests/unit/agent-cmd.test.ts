@@ -98,7 +98,7 @@ vi.mock('../../src/main/system/tunnels', () => ({ rivalVpns: async () => { elsew
 vi.mock('../../src/main/system/settings', () => ({ getSettings: () => ({ defaultBasis: 'per_gb', defaultGb: 1, defaultHours: 1, ...(st.allowanceTdvpn ? { allowanceTdvpn: st.allowanceTdvpn } : {}) }) }));
 vi.mock('../../src/main/wallet/vault', () => ({ ownerAddress: () => st.owner, noWallet: () => ({ error: 'Set up a wallet first.', code: 'no-wallet' }) }));
 
-const { agentCmd, agentInputs, filterNodes, statusNext, statusAlso, nextFor, AGENT_SOL_MIN } = await import('../../src/cli/agent-cmd');
+const { agentCmd, agentInputs, filterNodes, statusNext, statusAlso, nextFor, withProtocolHint, AGENT_SOL_MIN } = await import('../../src/cli/agent-cmd');
 
 const node = (address: string, o: Record<string, unknown> = {}): Record<string, unknown> => ({
   address, countryCode: 'DE', protocolNames: ['v2ray'], pricePerGb: '1000000', pricePerHour: '0', probe: { ok: true, latencyMs: 50 }, favourite: false, ...o,
@@ -1463,5 +1463,25 @@ describe('agent down: a connect running elsewhere is stopped first', () => {
     expect(r.error).toMatchObject({ code: 'cancelled' });
     expect(r.error?.message).toMatch(/Nothing was paid/);
     expect(st.calls.connect).toHaveLength(0);
+  });
+});
+
+// A network that recognises a protocol and cuts it: the suggestion depended on the protocol that was cut.
+describe('agent up: the tunnel carried nothing', () => {
+  it.each(['tunnel-failed', 'tunnel-dead', 'tunnel-mtu'])('%s: another protocol is named in the message and in next, with a deposit open or not', async (code) => {
+    st.connectResult = { ok: false, error: 'The tunnel did not come up.', code };
+    st.settlements = [];
+    const none = await run('agent up --node NodeB --yes');
+    expect(none.error?.message).toMatch(/another protocol/i);
+    expect(none.error?.action).toMatch(/--protocol </);
+    st.settlements = [{ channel: 'ChanCut', node: 'NodeB', mode: 0, escrow: '2000000', status: 'open', refundable: '2000000', readyAt: null }];
+    const open = await run('agent up --node NodeB --yes');
+    expect(open.error?.action).toMatch(/^a deposit of 2 tDVPN is open with this (node|server) \(ChanCut\): .*--protocol <another protocol> --yes/);
+    expect(open.error?.action).toMatch(/agent down --yes closes it/);
+  });
+  it('a message that names another protocol already is not repeated; other failures get no such hint', () => {
+    const named = 'This network drops large packets. A server with V2Ray or Xray usually works.';
+    expect(withProtocolHint(named, 'tunnel-mtu')).toBe(named);
+    expect(withProtocolHint('The server is full.', 'node-full')).toBe('The server is full.');
   });
 });

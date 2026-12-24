@@ -353,6 +353,11 @@ async function startWithRetry(node: string, firstCred: Credential, isTicket: boo
       return await withCheckingWatch(daemon().startSession(node, cred, isTicket ? undefined : basis, opts.service), {
         listSessions: () => daemon().listSessions(),
         onChecking: () => { if (!opts.quiet && !isCancelled()) patch({ conn: viewFor('checking') }); },
+        // A new deposit: the screen stayed at "Paying deposit…" until the check. Once the deposit is open, it is connecting.
+        ...('newChannel' in cred && !opts.quiet ? {
+          isPaid: async () => (await daemon().listChannels()).some((c) => c.node === node && !!before && !before.has(c.address) && /^open$/i.test(c.status)),
+          onPaid: () => { if (!isCancelled()) patch({ conn: viewFor('connecting') }); },
+        } : {}),
       });
     } catch (err) {
       last = err;
