@@ -805,6 +805,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "Ang pinakamalaking maaaring ibayad ng phone na ito sa mga server mula sa iyong wallet nang hindi ka na muling tinatanong. Maaari mo itong baguhin o tanggalin anumang oras.",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "Ang pinakamalaking maaaring gastusin ng phone na ito mula sa iyong wallet nang hindi na muling nagtatanong. Ginagamit kapag nag-set up o nag-update ka ng device.",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "Hindi sumasagot ngayon ang provider ng plan, kaya hindi maibibigay ang bagong access sa server na ito.",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "Iniulat ng provider ng plan na hindi sumasagot ngayon ang server na ito. Maaaring makatulong ang pagsubok ulit pagkalipas ng ilang minuto.",
   "The provider lists no servers for this plan.": "Walang nakalistang server ang provider para sa plan na ito.",
   "The proxy setting could not be changed. Try again.": "Hindi mabago ang setting ng proxy. Subukang muli.",
   "The rest": "Ang iba pa",

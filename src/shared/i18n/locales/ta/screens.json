@@ -805,6 +805,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "மீண்டும் உங்களிடம் கேட்காமல் இந்த ஃபோன் உங்கள் வாலட்டிலிருந்து சேவையகங்களுக்குச் செலுத்தக்கூடிய அதிகபட்சத் தொகை. இதை எப்போது வேண்டுமானாலும் மாற்றலாம் அல்லது அகற்றலாம்.",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "மீண்டும் கேட்காமல் இந்த ஃபோன் உங்கள் வாலட்டிலிருந்து செலவிடக்கூடிய அதிகபட்சத் தொகை. சாதனத்தை அமைக்கும்போது அல்லது புதுப்பிக்கும்போது பயன்படும்.",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "திட்டத்தின் வழங்குநர் இப்போது பதிலளிக்கவில்லை, எனவே இந்தச் சேவையகத்துக்குப் புதிய அணுகலைத் தர முடியாது.",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "இந்தச் சேவையகம் இப்போது பதிலளிக்கவில்லை என்று திட்டத்தின் வழங்குநர் தெரிவிக்கிறார். சில நிமிடங்களில் மீண்டும் முயல்வது உதவக்கூடும்.",
   "The provider lists no servers for this plan.": "இந்தத் திட்டத்துக்கு வழங்குநர் எந்தச் சேவையகத்தையும் பட்டியலிடவில்லை.",
   "The proxy setting could not be changed. Try again.": "ப்ராக்ஸி அமைப்பை மாற்ற முடியவில்லை. மீண்டும் முயலவும்.",
   "The rest": "மற்றவை",

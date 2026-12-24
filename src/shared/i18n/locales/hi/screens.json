@@ -805,6 +805,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "यह फ़ोन आपसे दोबारा पूछे बिना आपके वॉलेट से सर्वर को ज़्यादा से ज़्यादा इतना भुगतान कर सकता है। आप इसे कभी भी बदल या हटा सकते हैं।",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "यह फ़ोन दोबारा पूछे बिना आपके वॉलेट से ज़्यादा से ज़्यादा इतना खर्च कर सकता है। डिवाइस सेट अप या अपडेट करते समय इस्तेमाल होता है।",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "प्लान का प्रोवाइडर अभी जवाब नहीं दे रहा, इसलिए इस सर्वर का नया ऐक्सेस नहीं दिया जा सकता।",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "प्लान के प्रोवाइडर ने बताया है कि यह सर्वर अभी जवाब नहीं दे रहा। कुछ मिनट बाद फिर कोशिश करने से मदद मिल सकती है।",
   "The provider lists no servers for this plan.": "प्रोवाइडर ने इस प्लान के लिए कोई सर्वर नहीं बताया।",
   "The proxy setting could not be changed. Try again.": "प्रॉक्सी की सेटिंग बदली नहीं जा सकी। फिर से कोशिश करें।",
   "The rest": "बाकी",

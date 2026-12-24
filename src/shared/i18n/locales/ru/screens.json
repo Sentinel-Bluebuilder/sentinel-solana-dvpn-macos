@@ -813,6 +813,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "Максимум, который этот телефон может платить серверам из вашего кошелька без повторного запроса. Его можно изменить или удалить в любой момент.",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "Максимум, который этот телефон может тратить из вашего кошелька без повторного запроса. Используется при настройке или обновлении устройства.",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "Поставщик тарифа сейчас не отвечает, поэтому новый доступ к этому серверу выдать нельзя.",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "Поставщик тарифа сообщает, что этот сервер сейчас не отвечает. Попробуйте еще раз через несколько минут, это может помочь.",
   "The provider lists no servers for this plan.": "Поставщик не указал серверов для этого тарифа.",
   "The proxy setting could not be changed. Try again.": "Не удалось изменить настройку прокси. Попробуйте еще раз.",
   "The rest": "Остальное",

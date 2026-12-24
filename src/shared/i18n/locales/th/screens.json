@@ -801,6 +801,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "จำนวนสูงสุดที่โทรศัพท์เครื่องนี้ชำระให้เซิร์ฟเวอร์จากกระเป๋าเงินได้โดยไม่ต้องถามอีก เปลี่ยนหรือลบได้ทุกเมื่อ",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "จำนวนสูงสุดที่โทรศัพท์เครื่องนี้ใช้จ่ายจากกระเป๋าเงินได้โดยไม่ต้องถามอีก ใช้เมื่อตั้งค่าหรืออัปเดตอุปกรณ์",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "ผู้ให้บริการแพ็กเกจไม่ตอบกลับในขณะนี้ จึงให้สิทธิ์ใหม่สำหรับเซิร์ฟเวอร์นี้ไม่ได้",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "ผู้ให้บริการแพ็กเกจรายงานว่าเซิร์ฟเวอร์นี้ไม่ตอบกลับในขณะนี้ การลองอีกครั้งในอีกไม่กี่นาทีอาจช่วยได้",
   "The provider lists no servers for this plan.": "ผู้ให้บริการไม่ได้ระบุเซิร์ฟเวอร์สำหรับแพ็กเกจนี้",
   "The proxy setting could not be changed. Try again.": "เปลี่ยนการตั้งค่าพร็อกซีไม่ได้ ลองอีกครั้ง",
   "The rest": "ส่วนที่เหลือ",

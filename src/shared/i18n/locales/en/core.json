@@ -159,7 +159,7 @@
   "Not protected": "Not protected",
   "Nothing is blocked while you are not connected. It turns on with your next session.": "Nothing is blocked while you are not connected. It turns on with your next session.",
   "Nothing was paid.": "Nothing was paid.",
-  "Nothing was paid. This server refused the deposit; the unused part is coming back.": "Nothing was paid. This server refused the deposit; the unused part is coming back.",
+  "Nothing was paid. This server refused the deposit; the unused part will be refunded.": "Nothing was paid. This server refused the deposit; the unused part will be refunded.",
   "On and watching": "On and watching",
   "On while the kill switch is on, so a blocked internet after a restart is explained.": "On while the kill switch is on, so a blocked internet after a restart is explained.",
   "One moment.": "One moment.",

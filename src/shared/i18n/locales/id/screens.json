@@ -801,6 +801,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "Jumlah paling banyak yang boleh dibayarkan ponsel ini ke server dari dompet Anda tanpa bertanya lagi kepada Anda. Anda dapat mengubah atau menghapusnya kapan saja.",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "Jumlah paling banyak yang boleh dibelanjakan ponsel ini dari dompet Anda tanpa bertanya lagi. Dipakai saat Anda menyiapkan atau memperbarui perangkat.",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "Penyedia paket sedang tidak menjawab, jadi akses baru ke server ini tidak dapat diberikan.",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "Penyedia paket melaporkan bahwa server ini sedang tidak menjawab. Mencoba lagi dalam beberapa menit bisa membantu.",
   "The provider lists no servers for this plan.": "Penyedia tidak mencantumkan server untuk paket ini.",
   "The proxy setting could not be changed. Try again.": "Pengaturan proxy tidak dapat diubah. Coba lagi.",
   "The rest": "Sisanya",

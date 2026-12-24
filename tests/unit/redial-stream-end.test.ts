@@ -78,3 +78,26 @@ describe('a stream end during a redial (Q0366 pass 3)', () => {
     expect(st.session).toBeNull();
   });
 });
+
+describe('the warning of the service is on the shown session', () => {
+  beforeEach(() => { st.session = null; st.phase = 'idle'; st.watchers = []; });
+  const shown = () => (st.session as { warning?: string } | null)?.warning;
+
+  it('its code as it is, also when the connection is unstable at the same time', async () => {
+    st.list = [{ ...row('active'), warning: 'large-packets' }];
+    await adoptRunningSession();
+    expect(shown()).toBe('large-packets');
+    st.watchers.at(-1)!({ ...row('active', 'no answer from the server for a moment'), warning: 'large-packets' });
+    expect(shown()).toBe('large-packets');
+  });
+  it('a moment without an answer is "unstable", still connected, and goes away again', async () => {
+    st.list = [row('active')];
+    await adoptRunningSession();
+    expect(shown()).toBe('');
+    st.watchers.at(-1)!(row('active', 'no answer from the server for a moment'));
+    expect(shown()).toBe('unstable');
+    expect(st.phase).toBe('connected');
+    st.watchers.at(-1)!(row('active'));
+    expect(shown()).toBe('');
+  });
+});

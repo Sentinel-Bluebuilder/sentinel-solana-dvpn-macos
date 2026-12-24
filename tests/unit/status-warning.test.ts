@@ -15,8 +15,8 @@ describe('status shows the live session warning', () => {
     expect(sessionWarningCopy('large-packets')).toMatch(/drops large packets/);
   });
 
-  it('the JSON session carries the warning code', () => {
-    expect(read('src/main/services/connection.ts')).toMatch(/warning: s\.warning \?\? ''/);
+  // That the service's code is on that session: redial-stream-end.test.ts.
+  it('the JSON answer carries the whole session, its warning code included', () => {
     expect(read('src/cli/status-cmd.ts')).toMatch(/session: s\.session,/);
   });
 });

@@ -805,6 +805,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "Lo máximo que este teléfono puede pagar a los servidores desde tu billetera sin volver a preguntarte. Puedes cambiarlo o quitarlo cuando quieras.",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "Lo máximo que este teléfono puede gastar de tu billetera sin volver a preguntar. Se usa al configurar o actualizar el dispositivo.",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "El proveedor del plan no responde ahora mismo, así que no se puede dar acceso nuevo a este servidor.",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "El proveedor del plan informa de que este servidor no responde ahora mismo. Intentarlo de nuevo en unos minutos puede ayudar.",
   "The provider lists no servers for this plan.": "El proveedor no indica servidores para este plan.",
   "The proxy setting could not be changed. Try again.": "No se pudo cambiar la configuración del proxy. Inténtalo de nuevo.",
   "The rest": "El resto",

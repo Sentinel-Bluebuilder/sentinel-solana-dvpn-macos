@@ -801,6 +801,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "這支手機無需再次詢問你即可從你的錢包向伺服器支付的最高金額。你可以隨時更改或移除。",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "這支手機無需再次詢問即可從你的錢包花費的最高金額。在設定或更新裝置時使用。",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "方案的供應商目前沒有回應，因此無法授予此伺服器新的使用權限。",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "方案的供應商回報此伺服器目前沒有回應。過幾分鐘再試可能會有幫助。",
   "The provider lists no servers for this plan.": "供應商沒有為此方案列出任何伺服器。",
   "The proxy setting could not be changed. Try again.": "無法更改代理設定。請重試。",
   "The rest": "其餘部分",

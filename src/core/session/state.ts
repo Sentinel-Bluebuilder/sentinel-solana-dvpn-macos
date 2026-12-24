@@ -15,7 +15,7 @@ export const DEPOSIT_REFUSED_RE = /this server refused the deposit/i;
 export const UNSTABLE_RE = /^no answer from the server for a moment/i;
 /** The error of a live session that means "the service is connecting again". */
 export const redialing = (error: string | null | undefined): boolean => !!error && !UNSTABLE_RE.test(error);
-const DEPOSIT_REFUSED_COPY = (): string => tr('Nothing was paid. This server refused the deposit; the unused part is coming back.');
+const DEPOSIT_REFUSED_COPY = (): string => tr('Nothing was paid. This server refused the deposit; the unused part will be refunded.');
 // CODE-AUDIT U-20: a bare 429 also matched an address or port in the text (dial tcp 203.0.113.42:4290).
 export const RATE_LIMITED_RE = /\b429 Too Many|status(?: code)?:? 429\b|\b429\b(?![.:\d])(?<![.:]\d*429)|Too Many Requests|rate limit/i;
 

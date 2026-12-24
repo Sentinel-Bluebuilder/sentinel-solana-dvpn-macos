@@ -18,7 +18,7 @@ describe('a deposit the server refused', () => {
     for (const cause of CAUSES) {
       const c = connectErrorCopy(`StartSession: failed precondition: ${REFUSED}: ${cause}`);
       expect(c, cause).toMatchObject({ code: 'deposit-refused', action: 'Connect again', retry: false });
-      expect(c.message, cause).toBe('Nothing was paid. This server refused the deposit; the unused part is coming back.');
+      expect(c.message, cause).toBe('Nothing was paid. This server refused the deposit; the unused part will be refunded.');
       expect(closeReasonCopy(`${REFUSED}: ${cause}`), cause).toEqual({ message: c.message, action: 'Connect again' });
     }
     expect(connectActionButton('Connect again')?.target).toBe('same-node'); // the dialog, with the price

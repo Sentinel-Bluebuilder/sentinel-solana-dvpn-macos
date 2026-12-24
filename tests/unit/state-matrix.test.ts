@@ -55,6 +55,7 @@ vi.mock('../../src/cli/last-failed', async (orig) => ({
 vi.mock('../../src/main/services/connection', () => ({
   adoptRunningSession: async () => undefined,
   sessionStateUnknown: () => false,
+  stopOtherConnect: async () => ({ stopped: false, ended: true }), // no other connect on its way
   connect: async (req: unknown) => { st.calls.connect.push(req); return st.connectResult; },
 }));
 vi.mock('../../src/main/services/settlement', () => ({

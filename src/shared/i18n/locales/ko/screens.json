@@ -801,6 +801,7 @@
   "The most this phone may pay to servers from your wallet without asking you again. You can change or remove it at any time.": "이 휴대전화가 다시 묻지 않고 지갑에서 서버에 결제할 수 있는 최대 금액이에요. 언제든지 바꾸거나 삭제할 수 있어요.",
   "The most this phone may spend from your wallet without asking again. Used when you set up or update the device.": "이 휴대전화가 다시 묻지 않고 지갑에서 지출할 수 있는 최대 금액이에요. 기기를 설정하거나 업데이트할 때 사용돼요.",
   "The plan's provider is not answering right now, so new access to this server cannot be given.": "요금제 제공자가 지금 응답하지 않아 이 서버에 새 이용 권한을 줄 수 없어요.",
+  "The plan's provider reports this server as not answering right now. Trying again in a few minutes can help.": "요금제 제공자가 이 서버가 지금 응답하지 않는다고 알렸어요. 몇 분 뒤에 다시 시도하면 될 수 있어요.",
   "The provider lists no servers for this plan.": "제공자가 이 요금제에 등록한 서버가 없어요.",
   "The proxy setting could not be changed. Try again.": "프록시 설정을 바꿀 수 없었어요. 다시 시도하세요.",
   "The rest": "나머지",
