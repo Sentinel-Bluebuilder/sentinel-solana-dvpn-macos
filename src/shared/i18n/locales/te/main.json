@@ -29,7 +29,6 @@
   "Connecting stopped": "కనెక్ట్ చేయడం ఆగింది",
   "Could not prepare the terminal: {message}": "టెర్మినల్‌ను సిద్ధం చేయలేకపోయాం: {message}",
   "Could not read the device key.": "పరికరం కీని చదవలేకపోయాం.",
-  "Could not read this plan's server list: {split}": "ఈ ప్లాన్ సర్వర్ జాబితాను చదవలేకపోయాం: {split}",
   "Disconnect first: a test uses the VPN service, which runs one session at a time.": "ముందు డిస్‌కనెక్ట్ చేయండి: టెస్ట్ VPN సర్వీస్‌ను వాడుతుంది, అది ఒకసారి ఒక సెషన్ మాత్రమే నడుపుతుంది.",
   "Disconnect the current session first.": "ముందు ప్రస్తుత సెషన్‌ను డిస్‌కనెక్ట్ చేయండి.",
   "Drivers are installed by the Windows app only.": "డ్రైవర్‌లను Windows యాప్ మాత్రమే ఇన్‌స్టాల్ చేస్తుంది.",

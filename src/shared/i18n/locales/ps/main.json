@@ -40,7 +40,6 @@
   "Could not read the device key.": "د وسیلې کیلي ونه لوستل شوه.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "د خدمت د وسیلې کیلي ونه لوستل شوه (نه لوستونکې پایله: {message}). پر ځای یې د هغې پته ولیکئ.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "د خدمت د وسیلې کیلي ونه لوستل شوه ({slice}). پر ځای یې د هغې پته ولیکئ.",
-  "Could not read this plan's server list: {split}": "د دې پلان د سرورونو لیست ونه لوستل شو: {split}",
   "Could not set up payments for this computer: {lastAutoError}": "د دې کمپیوټر لپاره تادیې برابرې نه شوې: {lastAutoError}",
   "Could not set up the VPN service. Try again, or send the log from Diagnostics (unreadable output: {message}).": "د VPN خدمت برابر نه شو. بیا هڅه وکړئ، یا له \"تشخیص\" څخه لاګ ولېږئ (نه لوستل کېدونکې پایله: {message}).",
   "Could not set up the VPN service. Try again, or send the log from Diagnostics ({slice}).": "د VPN خدمت برابر نه شو. بیا هڅه وکړئ، یا له \"تشخیص\" څخه لاګ ولېږئ ({slice}).",

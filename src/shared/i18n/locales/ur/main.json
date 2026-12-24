@@ -40,7 +40,6 @@
   "Could not read the device key.": "ڈیوائس کی کلید پڑھی نہیں جا سکی۔",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "سروس کی ڈیوائس کلید پڑھی نہیں جا سکی (ناقابلِ فہم آؤٹ پٹ: {message})۔ اس کے بجائے اس کا پتہ درج کریں۔",
   "Could not read the service's device key ({slice}). Enter its address instead.": "سروس کی ڈیوائس کلید پڑھی نہیں جا سکی ({slice})۔ اس کے بجائے اس کا پتہ درج کریں۔",
-  "Could not read this plan's server list: {split}": "اس پلان کے سرورز کی فہرست پڑھی نہیں جا سکی: {split}",
   "Could not set up payments for this computer: {lastAutoError}": "اس کمپیوٹر کے لیے ادائیگیاں سیٹ اپ نہیں ہو سکیں: {lastAutoError}",
   "Could not set up the VPN service. Try again, or send the log from Diagnostics (unreadable output: {message}).": "VPN سروس سیٹ اپ نہیں ہو سکی۔ دوبارہ کوشش کریں، یا تشخیص سے لاگز بھیجیں (ناقابلِ فہم آؤٹ پٹ: {message})۔",
   "Could not set up the VPN service. Try again, or send the log from Diagnostics ({slice}).": "VPN سروس سیٹ اپ نہیں ہو سکی۔ دوبارہ کوشش کریں، یا تشخیص سے لاگز بھیجیں ({slice})۔",

@@ -40,7 +40,16 @@ describe('rosterErrorText (W2)', () => {
     expect(t).toContain('provider is not answering');
     expect(t).not.toContain('18719');
   });
-  it('keeps other errors readable', () => {
-    expect(rosterErrorText('Provider roster unavailable (HTTP 500)\nstack')).toBe("Could not read this plan's server list: Provider roster unavailable (HTTP 500)");
+  it('any other error: a plain sentence without the raw text', () => {
+    for (const raw of ['Provider roster unavailable (HTTP 500)\nstack', 'x: y:', '']) {
+      expect(rosterErrorText(raw)).toBe("Could not read this plan's server list. Try again later or pick another plan.");
+    }
+  });
+  it('a Solana network that does not answer is named, not the provider, also when its lines speak of a timeout', () => {
+    for (const lines of ['', '\n  https://rpc.example: fetch failed', '\n  https://rpc.example: provider:8urNfz timed out after 12000 ms', '\n  https://rpc.example: 429 Too Many Requests']) {
+      const t = rosterErrorText(`provider:8urNfz: all RPC endpoints failed:${lines}`);
+      expect(t).toMatch(/^The Solana network/);
+      expect(t).not.toMatch(/provider|8urNfz|https?:|RPC endpoints failed|:$/);
+    }
   });
 });

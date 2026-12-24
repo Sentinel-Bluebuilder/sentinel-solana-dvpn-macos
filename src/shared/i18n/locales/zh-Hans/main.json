@@ -54,7 +54,7 @@
   "Could not read the device key.": "无法读取设备密钥。",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "无法读取服务的设备密钥（无法读取的输出：{message}）。请改为输入它的地址。",
   "Could not read the service's device key ({slice}). Enter its address instead.": "无法读取服务的设备密钥（{slice}）。请改为输入它的地址。",
-  "Could not read this plan's server list: {split}": "无法读取此套餐的服务器列表：{split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "无法读取此套餐的服务器列表。请稍后再试或选择其他套餐。",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "无法读取此钱包的余额，因此没有更改或支付任何内容（{errText}）。",
   "Could not set up payments for this computer: {lastAutoError}": "无法为此电脑设置付款：{lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "无法为此钱包设置付款：{errText}",

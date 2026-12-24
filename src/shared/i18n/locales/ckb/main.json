@@ -40,7 +40,6 @@
   "Could not read the device key.": "کلیلی ئامێر نەخوێندرایەوە.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "کلیلی ئامێری خزمەتگوزارییەکە نەخوێندرایەوە (دەرچووی نەخوێندراو: {message}). لە جیاتی ئەوە ناونیشانەکەی بنووسە.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "کلیلی ئامێری خزمەتگوزارییەکە نەخوێندرایەوە ({slice}). لە جیاتی ئەوە ناونیشانەکەی بنووسە.",
-  "Could not read this plan's server list: {split}": "لیستی ڕاژەکارەکانی ئەم پلانە نەخوێندرایەوە: {split}",
   "Could not set up payments for this computer: {lastAutoError}": "پارەدان بۆ ئەم کۆمپیوتەرە ڕێکنەخرا: {lastAutoError}",
   "Could not set up the VPN service. Try again, or send the log from Diagnostics (unreadable output: {message}).": "خزمەتگوزاری VPN ڕێکنەخرا. دووبارە هەوڵ بدەرەوە، یان تۆمارەکە لە «دەستنیشانکردن» بنێرە (دەرچووی نەخوێندراو: {message}).",
   "Could not set up the VPN service. Try again, or send the log from Diagnostics ({slice}).": "خزمەتگوزاری VPN ڕێکنەخرا. دووبارە هەوڵ بدەرەوە، یان تۆمارەکە لە «دەستنیشانکردن» بنێرە ({slice}).",

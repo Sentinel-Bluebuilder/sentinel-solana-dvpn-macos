@@ -49,7 +49,7 @@
   "Could not read the device key.": "無法讀取裝置金鑰。",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "無法讀取服務的裝置金鑰（無法讀取的輸出：{message}）。請改為輸入它的地址。",
   "Could not read the service's device key ({slice}). Enter its address instead.": "無法讀取服務的裝置金鑰（{slice}）。請改為輸入它的地址。",
-  "Could not read this plan's server list: {split}": "無法讀取此方案的伺服器列表：{split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "無法讀取此方案的伺服器列表。請稍後再試或選擇其他方案。",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "無法讀取這個錢包的餘額，因此沒有變更或支付任何內容（{errText}）。",
   "Could not set up payments for this computer: {lastAutoError}": "無法為這台電腦設定付款：{lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "無法為這個錢包設定付款：{errText}",

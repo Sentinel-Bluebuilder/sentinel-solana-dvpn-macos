@@ -29,7 +29,6 @@
   "Connecting stopped": "توقف الاتصال",
   "Could not prepare the terminal: {message}": "تعذّر تجهيز الطرفية: {message}",
   "Could not read the device key.": "تعذّرت قراءة مفتاح الجهاز.",
-  "Could not read this plan's server list: {split}": "تعذّرت قراءة قائمة خوادم هذه الباقة: {split}",
   "Disconnect first: a test uses the VPN service, which runs one session at a time.": "اقطع الاتصال أولًا: يستخدم الاختبار خدمة VPN التي تشغّل جلسة واحدة في كل مرة.",
   "Disconnect the current session first.": "اقطع الاتصال بالجلسة الحالية أولًا.",
   "Drivers are installed by the Windows app only.": "التطبيق الخاص بـ Windows وحده يثبّت برامج التشغيل.",

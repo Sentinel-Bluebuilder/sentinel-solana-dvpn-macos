@@ -49,7 +49,7 @@
   "Could not read the device key.": "อ่านคีย์อุปกรณ์ไม่ได้",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "อ่านคีย์อุปกรณ์ของบริการไม่ได้ (ผลลัพธ์ที่อ่านไม่ได้: {message}) ป้อนที่อยู่ของคีย์แทน",
   "Could not read the service's device key ({slice}). Enter its address instead.": "อ่านคีย์อุปกรณ์ของบริการไม่ได้ ({slice}) ป้อนที่อยู่ของคีย์แทน",
-  "Could not read this plan's server list: {split}": "อ่านรายการเซิร์ฟเวอร์ของแพ็กเกจนี้ไม่ได้: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "อ่านรายการเซิร์ฟเวอร์ของแพ็กเกจนี้ไม่ได้ ลองอีกครั้งภายหลังหรือเลือกแพ็กเกจอื่น",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "อ่านยอดเงินของกระเป๋าเงินนี้ไม่ได้ จึงไม่มีการเปลี่ยนแปลงหรือชำระเงินใดๆ ({errText})",
   "Could not set up payments for this computer: {lastAutoError}": "ตั้งค่าการชำระเงินสำหรับคอมพิวเตอร์เครื่องนี้ไม่ได้: {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "ตั้งค่าการชำระเงินสำหรับกระเป๋าเงินนี้ไม่ได้: {errText}",

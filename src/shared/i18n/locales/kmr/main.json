@@ -40,7 +40,7 @@
   "Could not read the device key.": "Mifteya amûrê nehat xwendin.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "Mifteya amûrê ya xizmetê nehat xwendin (derketina nexwendbar: {message}). Li şûna wê navnîşana wê binivîse.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "Mifteya amûrê ya xizmetê nehat xwendin ({slice}). Li şûna wê navnîşana wê binivîse.",
-  "Could not read this plan's server list: {split}": "Lîsteya serverên vê planê nehat xwendin: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "Lîsteya serverên vê planê nehat xwendin. Paşê dîsa biceribîne an planeke din hilbijêre.",
   "Could not set up payments for this computer: {lastAutoError}": "Dayîn ji bo vê komputerê nehatin sazkirin: {lastAutoError}",
   "Could not set up the VPN service. Try again, or send the log from Diagnostics (unreadable output: {message}).": "Xizmeta VPN nehat sazkirin. Dîsa biceribîne, an tomarê ji \"Teşhîs\" bişîne (derketina nexwendbar: {message}).",
   "Could not set up the VPN service. Try again, or send the log from Diagnostics ({slice}).": "Xizmeta VPN nehat sazkirin. Dîsa biceribîne, an tomarê ji \"Teşhîs\" bişîne ({slice}).",

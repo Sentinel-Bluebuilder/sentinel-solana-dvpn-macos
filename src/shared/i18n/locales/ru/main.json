@@ -54,7 +54,7 @@
   "Could not read the device key.": "Не удалось прочитать ключ устройства.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "Не удалось прочитать ключ устройства службы (нечитаемый вывод: {message}). Введите вместо этого его адрес.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "Не удалось прочитать ключ устройства службы ({slice}). Введите вместо этого его адрес.",
-  "Could not read this plan's server list: {split}": "Не удалось прочитать список серверов этого тарифа: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "Не удалось прочитать список серверов этого тарифа. Попробуйте позже или выберите другой тариф.",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "Не удалось прочитать баланс этого кошелька, поэтому ничего не изменено и не оплачено ({errText}).",
   "Could not set up payments for this computer: {lastAutoError}": "Не удалось настроить оплату для этого компьютера: {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "Не удалось настроить платежи для этого кошелька: {errText}",

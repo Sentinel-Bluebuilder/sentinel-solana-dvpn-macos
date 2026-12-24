@@ -54,7 +54,7 @@
   "Could not read the device key.": "डिवाइस की चाबी पढ़ी नहीं जा सकी।",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "सेवा की डिवाइस चाबी पढ़ी नहीं जा सकी (न पढ़ा जा सकने वाला आउटपुट: {message})। इसकी जगह उसका एड्रेस डालें।",
   "Could not read the service's device key ({slice}). Enter its address instead.": "सेवा की डिवाइस चाबी पढ़ी नहीं जा सकी ({slice})। इसकी जगह उसका एड्रेस डालें।",
-  "Could not read this plan's server list: {split}": "इस प्लान की सर्वर लिस्ट पढ़ी नहीं जा सकी: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "इस प्लान की सर्वर लिस्ट पढ़ी नहीं जा सकी। बाद में कोशिश करें या कोई दूसरा प्लान चुनें।",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "इस वॉलेट का बैलेंस पढ़ा नहीं जा सका, इसलिए न कुछ बदला गया और न कोई भुगतान हुआ ({errText})।",
   "Could not set up payments for this computer: {lastAutoError}": "इस कंप्यूटर के लिए भुगतान सेट अप नहीं हो सका: {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "इस वॉलेट के लिए भुगतान सेट अप नहीं हो सका: {errText}",

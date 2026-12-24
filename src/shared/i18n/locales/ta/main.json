@@ -49,7 +49,7 @@
   "Could not read the device key.": "சாதன விசையைப் படிக்க முடியவில்லை.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "சேவையின் சாதன விசையைப் படிக்க முடியவில்லை (படிக்க முடியாத வெளியீடு: {message}). அதற்குப் பதிலாக அதன் முகவரியை உள்ளிடவும்.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "சேவையின் சாதன விசையைப் படிக்க முடியவில்லை ({slice}). அதற்குப் பதிலாக அதன் முகவரியை உள்ளிடவும்.",
-  "Could not read this plan's server list: {split}": "இந்தத் திட்டத்தின் சேவையகப் பட்டியலைப் படிக்க முடியவில்லை: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "இந்தத் திட்டத்தின் சேவையகப் பட்டியலைப் படிக்க முடியவில்லை. பிறகு மீண்டும் முயலவும் அல்லது வேறு திட்டத்தைத் தேர்ந்தெடுக்கவும்.",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "இந்த வாலட்டின் இருப்புகளைப் படிக்க முடியவில்லை, எனவே எதுவும் மாற்றப்படவோ செலுத்தப்படவோ இல்லை ({errText}).",
   "Could not set up payments for this computer: {lastAutoError}": "இந்தக் கணினிக்குக் கட்டணங்களை அமைக்க முடியவில்லை: {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "இந்த வாலட்டுக்குக் கட்டணங்களை அமைக்க முடியவில்லை: {errText}",

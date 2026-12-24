@@ -49,7 +49,7 @@
   "Could not read the device key.": "Impossible de lire la clé de l'appareil.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "Impossible de lire la clé d'appareil du service (sortie illisible : {message}). Saisissez plutôt son adresse.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "Impossible de lire la clé d'appareil du service ({slice}). Saisissez plutôt son adresse.",
-  "Could not read this plan's server list: {split}": "Impossible de lire la liste des serveurs de ce forfait : {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "Impossible de lire la liste des serveurs de ce forfait. Réessayez plus tard ou choisissez un autre forfait.",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "Impossible de lire les soldes de ce portefeuille, donc rien n'a été modifié ni payé ({errText}).",
   "Could not set up payments for this computer: {lastAutoError}": "Impossible de configurer les paiements pour cet ordinateur : {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "Impossible de configurer les paiements pour ce portefeuille : {errText}",

@@ -49,7 +49,7 @@
   "Could not read the device key.": "Hindi mabasa ang device key.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "Hindi mabasa ang device key ng serbisyo (hindi mabasang output: {message}). Ilagay na lang ang address nito.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "Hindi mabasa ang device key ng serbisyo ({slice}). Ilagay na lang ang address nito.",
-  "Could not read this plan's server list: {split}": "Hindi mabasa ang listahan ng server ng plan na ito: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "Hindi mabasa ang listahan ng server ng plan na ito. Subukan ulit mamaya o pumili ng ibang plan.",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "Hindi mabasa ang mga balanse ng wallet na ito, kaya walang binago o binayaran ({errText}).",
   "Could not set up payments for this computer: {lastAutoError}": "Hindi ma-set up ang pagbabayad para sa computer na ito: {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "Hindi ma-set up ang pagbabayad para sa wallet na ito: {errText}",

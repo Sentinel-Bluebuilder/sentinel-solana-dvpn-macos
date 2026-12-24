@@ -29,7 +29,6 @@
   "Connecting stopped": "কানেক্ট করা থেমে গেছে",
   "Could not prepare the terminal: {message}": "টার্মিনাল প্রস্তুত করা যায়নি: {message}",
   "Could not read the device key.": "ডিভাইসের চাবি পড়া যায়নি।",
-  "Could not read this plan's server list: {split}": "এই প্ল্যানের সার্ভারের তালিকা পড়া যায়নি: {split}",
   "Disconnect first: a test uses the VPN service, which runs one session at a time.": "আগে ডিসকানেক্ট করুন: টেস্ট VPN পরিষেবা ব্যবহার করে, যা একবারে একটি সেশন চালায়।",
   "Disconnect the current session first.": "আগে বর্তমান সেশন ডিসকানেক্ট করুন।",
   "Drivers are installed by the Windows app only.": "ড্রাইভার শুধু Windows অ্যাপ ইনস্টল করে।",

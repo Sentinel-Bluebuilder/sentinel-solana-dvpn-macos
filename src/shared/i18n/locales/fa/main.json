@@ -29,7 +29,6 @@
   "Connecting stopped": "اتصال متوقف شد",
   "Could not prepare the terminal: {message}": "ترمینال آماده نشد: {message}",
   "Could not read the device key.": "کلید دستگاه خوانده نشد.",
-  "Could not read this plan's server list: {split}": "فهرست سرورهای این طرح خوانده نشد: {split}",
   "Disconnect first: a test uses the VPN service, which runs one session at a time.": "ابتدا اتصال را قطع کنید: آزمایش از سرویس VPN استفاده می‌کند که در هر زمان یک نشست اجرا می‌کند.",
   "Disconnect the current session first.": "ابتدا اتصال نشست فعلی را قطع کنید.",
   "Drivers are installed by the Windows app only.": "فقط برنامهٔ Windows درایورها را نصب می‌کند.",

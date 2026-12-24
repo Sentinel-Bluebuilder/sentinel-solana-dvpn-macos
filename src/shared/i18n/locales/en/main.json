@@ -41,7 +41,7 @@
   "Could not leave the current server.": "Could not leave the current server.",
   "Could not prepare the terminal: {message}": "Could not prepare the terminal: {message}",
   "Could not read the device key.": "Could not read the device key.",
-  "Could not read this plan's server list: {split}": "Could not read this plan's server list: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "Could not read this plan's server list. Try again later or pick another plan.",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "Could not read this wallet's balances, so nothing was changed or paid ({errText}).",
   "Could not set up payments for this computer: {lastAutoError}": "Could not set up payments for this computer: {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "Could not set up payments for this wallet: {errText}",

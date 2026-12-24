@@ -49,7 +49,7 @@
   "Could not read the device key.": "Tidak dapat membaca kunci peranti.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "Kunci peranti perkhidmatan tidak dapat dibaca (output tidak dapat dibaca: {message}). Masukkan alamatnya sebagai ganti.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "Kunci peranti perkhidmatan tidak dapat dibaca ({slice}). Masukkan alamatnya sebagai ganti.",
-  "Could not read this plan's server list: {split}": "Tidak dapat membaca senarai pelayan pelan ini: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "Tidak dapat membaca senarai pelayan pelan ini. Cuba lagi kemudian atau pilih pelan lain.",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "Baki dompet ini tidak dapat dibaca, jadi tiada apa-apa diubah atau dibayar ({errText}).",
   "Could not set up payments for this computer: {lastAutoError}": "Pembayaran untuk komputer ini tidak dapat disediakan: {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "Pembayaran untuk dompet ini tidak dapat disediakan: {errText}",

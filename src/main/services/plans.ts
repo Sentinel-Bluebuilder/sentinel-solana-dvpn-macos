@@ -8,6 +8,7 @@ import { openSubscription, closeSubscription } from '../../core/chain/builders';
 import { pda } from '../../core/chain/program';
 import { signAndSend } from '../../core/app/signer';
 import { describeInstructionError } from '../../core/chain/errors';
+import { rpcUnavailableCopy } from '../../core/chain/rpc';
 import { ownerAddress, ownerSigner } from '../wallet/vault';
 import { patch } from '../app-state';
 import { findNode } from './nodes';
@@ -76,12 +77,15 @@ export async function refreshSubscriptions(): Promise<SubscriptionRecord[]> {
   }
 }
 
-/** W2: an unreachable provider and a TIMEOUT read the same to the user (exported for tests). */
+/** W2: an unreachable provider and a TIMEOUT read the same to the user (exported for tests). The Solana network is asked
+ *  first (its text quotes timeouts too, which are not the provider's); the raw text goes to the log only. */
 export function rosterErrorText(msg: string): string {
+  const rpc = rpcUnavailableCopy(new Error(msg));
+  if (rpc) return rpc.message;
   if (/ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|ETIMEDOUT|timeout|timed out|fetch failed|socket hang up/i.test(msg)) {
     return tr('This plan\'s provider is not answering right now, so its server list can\'t be shown. Try again later or pick another plan.');
   }
-  return tr('Could not read this plan\'s server list: {split}', { split: msg.split('\n')[0] });
+  return tr('Could not read this plan\'s server list. Try again later or pick another plan.');
 }
 
 /** The provider's own API lists the plan's servers; an offline provider is a normal state, not a crash. */
@@ -100,7 +104,8 @@ export async function roster(provider: string, plan: string): Promise<RosterEntr
   } catch (err) {
     const msg = (err as Error).message;
     log.warn('plan roster failed', { plan, err: msg });
-    throw new Error(rosterErrorText(msg));
+    const rpc = rpcUnavailableCopy(err);
+    throw Object.assign(new Error(rosterErrorText(msg)), rpc ? { code: 'rpc-unavailable', action: rpc.action } : {});
   }
 }
 

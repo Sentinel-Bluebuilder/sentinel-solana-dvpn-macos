@@ -49,7 +49,7 @@
   "Could not read the device key.": "기기 키를 읽을 수 없었어요.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "서비스의 기기 키를 읽지 못했어요(읽을 수 없는 출력: {message}). 대신 주소를 입력하세요.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "서비스의 기기 키를 읽지 못했어요({slice}). 대신 주소를 입력하세요.",
-  "Could not read this plan's server list: {split}": "이 요금제의 서버 목록을 읽을 수 없었어요: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "이 요금제의 서버 목록을 읽을 수 없었어요. 나중에 다시 시도하거나 다른 요금제를 고르세요.",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "이 지갑의 잔액을 읽지 못해서 아무것도 바꾸거나 결제하지 않았어요({errText}).",
   "Could not set up payments for this computer: {lastAutoError}": "이 컴퓨터의 결제를 설정하지 못했어요: {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "이 지갑의 결제를 설정하지 못했어요: {errText}",

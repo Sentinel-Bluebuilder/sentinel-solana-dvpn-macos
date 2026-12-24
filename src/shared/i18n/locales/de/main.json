@@ -54,7 +54,7 @@
   "Could not read the device key.": "Der Geräteschlüssel konnte nicht gelesen werden.",
   "Could not read the service's device key (unreadable output: {message}). Enter its address instead.": "Der Geräteschlüssel des Dienstes konnte nicht gelesen werden (unlesbare Ausgabe: {message}). Geben Sie stattdessen seine Adresse ein.",
   "Could not read the service's device key ({slice}). Enter its address instead.": "Der Geräteschlüssel des Dienstes konnte nicht gelesen werden ({slice}). Geben Sie stattdessen seine Adresse ein.",
-  "Could not read this plan's server list: {split}": "Die Serverliste dieses Tarifs konnte nicht gelesen werden: {split}",
+  "Could not read this plan's server list. Try again later or pick another plan.": "Die Serverliste dieses Tarifs konnte nicht gelesen werden. Versuchen Sie es später erneut oder wählen Sie einen anderen Tarif.",
   "Could not read this wallet's balances, so nothing was changed or paid ({errText}).": "Das Guthaben dieser Wallet konnte nicht gelesen werden, daher wurde nichts geändert oder bezahlt ({errText}).",
   "Could not set up payments for this computer: {lastAutoError}": "Zahlungen für diesen Computer konnten nicht eingerichtet werden: {lastAutoError}",
   "Could not set up payments for this wallet: {errText}": "Zahlungen konnten für diese Wallet nicht eingerichtet werden: {errText}",
