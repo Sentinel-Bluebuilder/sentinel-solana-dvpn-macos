@@ -773,6 +773,8 @@ async function connectTo(req: ConnectRequest): Promise<Result<LiveSession>> {
           try {
             again = await startWithRetry(req.node, cred, true, undefined, { service: run.service });
           } catch (err2) {
+            // No free place: a new ticket does not make one, and its own refusal would hide this reason.
+            if (/peer_limit_reached/.test(refused.message)) throw refused;
             if (!TICKET_REFUSED_RE.test((err2 as Error).message)) throw err2;
             refused = err2 as Error;
           }

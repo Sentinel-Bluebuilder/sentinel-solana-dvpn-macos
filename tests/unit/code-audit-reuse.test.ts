@@ -166,6 +166,13 @@ describe('a stored ticket: a new one is asked for only when the server refused t
     expect(st.starts).toEqual([held, held]);
     expect(r.code).toBe('tunnel-failed');
   });
+  it('no free place: no new ticket, and that first reason is told, whatever the second offer says', async () => {
+    answers('failed precondition: peer_limit_reached: peer limit reached', 'credit_exhausted', null);
+    const r = await connect(sub);
+    expect(st.starts).toEqual([held, held]);
+    expect(r.code).toBe('peer_limit_reached');
+    expect(st.refused).toEqual([]);
+  });
   it('refused at the second offer: then a new one', async () => {
     answers('handshake did not complete', 'credit_exhausted', null);
     await connect(sub).catch(() => undefined);
