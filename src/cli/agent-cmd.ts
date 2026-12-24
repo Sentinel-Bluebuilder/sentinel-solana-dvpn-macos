@@ -14,7 +14,7 @@ import { snapshot } from '../main/app-state';
 import { runJobNow } from '../main/scheduler';
 import { deviceSetup, refreshWallet } from '../main/services/wallet';
 import { refreshNodes, nodeViews } from '../main/services/nodes';
-import { connect, adoptRunningSession, sessionStateUnknown, stopOtherConnect, connectRunningElsewhere, TEST_RUNNING_COPY } from '../main/services/connection';
+import { connect, adoptRunningSession, sessionStateUnknown, stopOtherConnect, connectRunningElsewhere, TEST_RUNNING_COPY, payerOf } from '../main/services/connection';
 import { cancelRequested, clearConnecting, markConnecting, otherConnect } from '../main/services/connect-marker';
 import { nodeTestElsewhere } from '../main/services/node-test-marker';
 import { readSettlements, runSettlement, settleOwedRefund } from '../main/services/settlement';
@@ -33,7 +33,7 @@ import { loadHomeIp } from '../main/home-ip';
 import { writeAgentMarker } from '../main/services/agent-marker';
 import { ownerAddress, noWallet } from '../main/wallet/vault';
 import { payerNote } from './payer';
-import { payerWithin } from '../main/services/payer-read';
+import { keepPayerRead, payerWithin } from '../main/services/payer-read';
 import { recentFailed, recordFailed, clearFailed, serverFailed, withoutFailed, skippedNote } from './last-failed';
 import { exitIsDirect, stoppedReason, depositSafe, depositRows, depositNext, endKind, END_MESSAGE, endedElsewhere, ELSEWHERE_ALSO, ELSEWHERE_MESSAGE, NOT_THROUGH_NODE, SERVER_STOPPED_NEXT, SERVER_STOPPED_ALSO } from './server-stopped';
 import { listHistory } from '../main/services/history';
@@ -502,6 +502,8 @@ const upOnce: Cmd = async (a, o) => {
   // rc9-d: set up for another wallet (and nothing live to answer): the switch, never the service gates' loop.
   const otherW = already ? null : readOtherWallet(owner);
   if (otherW) throw switchNeeded(otherW, owner);
+  // This process did not open the session, so nobody has read who paid for it: read beside the exit check.
+  if (already?.channel && !already.payer) keepPayerRead(already.id, payerOf(already.channel, ownerAddress() ?? ''));
   // E-35: a session the server stopped serving still reads "live" for a while, with the direct address as its exit.
   // It is never reused: that server is skipped and the connect below switches away from it.
   const liveIp = already ? await exitIp(already.id) : null;
@@ -511,7 +513,7 @@ const upOnce: Cmd = async (a, o) => {
     if (inp.country && !countryOf()) await refreshNodes({ probe: false });
     const liveCountry = countryOf();
     if ((inp.node === already.node && (!inp.protocol || already.service === inp.protocol)) || ((!inp.node) && (!inp.protocol || already.service === inp.protocol) && (!inp.country || liveCountry === inp.country))) {
-      const r = { ...upAnswer(already, liveCountry, null, liveIp, homeIp(), sessionWholeDevice(already)), reused: true };
+      const r = { ...upAnswer({ ...already, payer: already.payer ?? await payerWithin(already.id) }, liveCountry, null, liveIp, homeIp(), sessionWholeDevice(already)), reused: true };
       // The desktop app shows 'Agentic connection is on' while this marker names the live session (agent-marker.ts).
       writeAgentMarker({ session: already.id, node: already.node, protocol: already.service });
       o.print(human(r), r);

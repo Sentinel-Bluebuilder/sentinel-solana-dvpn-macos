@@ -69,6 +69,7 @@ vi.mock('../../src/cli/last-failed', async (orig) => ({
 }));
 const elsewhere = vi.hoisted(() => ({ unknown: false, running: false, ends: true, leaves: null as Record<string, unknown> | null, onRivals: null as null | (() => void) })); // a connect of another process
 vi.mock('../../src/main/services/connection', () => ({
+  payerOf: async (channel: string) => (channel === 'ChPaid' ? 'PayerWallet111111' : null),
   adoptRunningSession: async () => undefined,
   sessionStateUnknown: () => elsewhere.unknown,
   connectRunningElsewhere: () => elsewhere.running,
@@ -248,6 +249,18 @@ describe('agent up', () => {
     const r = await run('agent up --yes');
     expect(st.calls.connect).toEqual([]);
     expect(r.data[0]).toMatchObject({ reused: true, session: 'S1', deposit: null });
+  });
+  it('already connected: the answer names who paid, read from the deposit; not known stays not known', async () => {
+    st.session = { ...live, id: 'S-paid', channel: 'ChPaid' };
+    const r = await run('agent up --yes');
+    expect(r.data[0]).toMatchObject({ reused: true, payer: 'PayerWallet111111' });
+    expect(r.data[0].payerNote).toMatch(/^Paid (by|from) Paye\.\.\.1111/);
+    for (const channel of ['ChOther', '']) { // unreadable, and a plan session without a deposit
+      st.session = { ...live, id: `S-${channel}`, channel };
+      const n = await run('agent up --yes');
+      expect(n.data[0]).toMatchObject({ reused: true, payer: null, payerNote: null });
+    }
+    expect(st.calls.connect).toEqual([]);
   });
   it('already connected to the asked node: reused, no switch', async () => {
     st.session = { ...live };
