@@ -67,7 +67,7 @@ Open the `.dmg` and drag the app to Applications. Its first run sets up the devi
 From a terminal, with no clicks (for scripts and AI agents; needs an administrator account, and with passwordless `sudo` nothing asks at all):
 
 ```bash
-M=$(hdiutil attach -nobrowse -readonly Devnet-dVPN-<version>-x64.dmg | tail -1 | cut -f3-)
+M=$(hdiutil attach -nobrowse -readonly Devnet-dVPN-<version>-arm64.dmg | tail -1 | cut -f3-)
 sudo -n ditto "$M/Devnet dVPN.app" "/Applications/Devnet dVPN.app"; hdiutil detach -quiet "$M"
 CLI="/Applications/Devnet dVPN.app/Contents/Resources/bin/devnet-dvpn"   # until the service is installed
 "$CLI" wallet create --keyfile ~/dvpn-key.json --yes; export DVPN_KEYFILE=~/dvpn-key.json
