@@ -9,10 +9,10 @@ const st = vi.hoisted(() => ({ connect: [] as Record<string, unknown>[], send: 0
 vi.mock('../../src/main/services/connection', async (orig) => ({
   ...(await orig<object>()),
   adoptRunningSession: async () => undefined,
-  connect: async (req: Record<string, unknown>) => { st.connect.push(req); st.order.push('connect'); return { ok: true, data: { id: 'S1', node: 'NodeA', service: 'wireguard', proxyEndpoint: '', channel: 'Ch1', spent: '0', rxBytes: 0, txBytes: 0 } }; },
+  connect: async (req: Record<string, unknown>) => { st.connect.push(req); st.order.push('connect'); return { ok: true, data: { id: 'S1', node: 'So11111111111111111111111111111111111111112', service: 'wireguard', proxyEndpoint: '', channel: 'SysvarC1ock11111111111111111111111111111111', spent: '0', rxBytes: 0, txBytes: 0 } }; },
 }));
 vi.mock('../../src/main/system/tunnels', async (orig) => ({ ...(await orig<object>()), rivalVpns: async () => [] }));
-vi.mock('../../src/core/nodes/discovery', async (orig) => ({ ...(await orig<object>()), discoverNode: async () => ({ address: 'NodeA' }) }));
+vi.mock('../../src/core/nodes/discovery', async (orig) => ({ ...(await orig<object>()), discoverNode: async () => ({ address: 'So11111111111111111111111111111111111111112' }) }));
 vi.mock('../../src/core/pricing/cost', async (orig) => ({ ...(await orig<object>()), costPreview: () => ({ escrow: '2000000', escrowText: '2 tDVPN' }) }));
 vi.mock('../../src/main/services/wallet', async (orig) => ({ ...(await orig<object>()), send: async () => { st.send++; return { ok: true, data: 'Sig' }; }, refreshWallet: async () => { st.order.push('wallet'); return null; } }));
 vi.mock('../../src/main/services/activity', async (orig) => ({ ...(await orig<object>()), fundChannel: async () => { st.fund++; return { ok: true, data: 'Sig' }; } }));
@@ -21,7 +21,7 @@ vi.mock('../../src/main/services/agent-marker', () => ({ writeAgentMarker: () =>
 // E-27: connect names the wallet that paid against the loaded one.
 vi.mock('../../src/main/wallet/vault', async (orig) => ({ ...(await orig<object>()), ownerAddress: () => 'Own1' }));
 
-const { COMMANDS } = await import('../../src/cli/commands');
+const { COMMANDS, NeedsConfirm } = await import('../../src/cli/commands');
 const { parseArgs, UsageError } = await import('../../src/cli/args');
 
 const run = async (line: string): Promise<unknown> => {
@@ -38,7 +38,7 @@ beforeEach(() => { st.connect = []; st.send = 0; st.fund = 0; st.sub = []; st.or
 
 describe('E-1: connect reads the wallet before connect()', () => {
   it('a fresh CLI process (snapshot wallet null): refreshWallet runs first, so the limit raise is decided on real balances', async () => {
-    expect(await run('connect NodeA --yes')).toBeNull();
+    expect(await run('connect So11111111111111111111111111111111111111112 --yes')).toBeNull();
     expect(st.order).toEqual(['wallet', 'connect']);
   });
   it('the shortfall refusal names a command, not "Wallet → Device"', async () => {
@@ -52,7 +52,7 @@ describe('E-1: connect reads the wallet before connect()', () => {
 
 describe('U-23: connect passes the deposit it showed', () => {
   it('connect <node> --yes: the request carries shownEscrow = the preview', async () => {
-    expect(await run('connect NodeA --yes')).toBeNull();
+    expect(await run('connect So11111111111111111111111111111111111111112 --yes')).toBeNull();
     expect(st.connect).toHaveLength(1);
     expect(st.connect[0].shownEscrow).toBe('2000000');
   });
@@ -67,7 +67,7 @@ describe('U-24/U-25: amounts refused before --yes', () => {
       expect(st.send).toBe(0);
     });
     it(`channels fund --tdvpn ${bad}: usage error, nothing paid`, async () => {
-      const e = await run(`channels fund Ch1 --tdvpn ${bad}`);
+      const e = await run(`channels fund SysvarC1ock11111111111111111111111111111111 --tdvpn ${bad}`);
       expect(e).toBeInstanceOf(UsageError);
       expect(st.fund).toBe(0);
     });
@@ -76,8 +76,8 @@ describe('U-24/U-25: amounts refused before --yes', () => {
     expect(await run('wallet send --to 11111111111111111111111111111111 --sol 1e3')).toBeInstanceOf(UsageError);
   });
   it('negative control: a plain amount still reaches the --yes prompt (not a usage error)', async () => {
-    const e = await run('channels fund Ch1 --tdvpn 2.5');
-    expect(e).not.toBeInstanceOf(UsageError);
+    const e = await run('channels fund SysvarC1ock11111111111111111111111111111111 --tdvpn 2.5');
+    expect(e).toBeInstanceOf(NeedsConfirm);
     expect(st.fund).toBe(0); // no --yes: asked, not paid
   });
 });
@@ -90,7 +90,7 @@ describe('E11 (CLI half): plans subscribe passes the price it printed', () => {
 });
 
 describe('E-21 (money): connect with an empty --plan', () => {
-  for (const line of ['connect NodeA --plan --yes', 'connect NodeA --plan= --yes', 'connect NodeA --yes --plan']) {
+  for (const line of ['connect So11111111111111111111111111111111111111112 --plan --yes', 'connect So11111111111111111111111111111111111111112 --plan= --yes', 'connect So11111111111111111111111111111111111111112 --yes --plan']) {
     it(`${line}: usage error, nothing paid`, async () => {
       const e = await run(line);
       expect(e).toBeInstanceOf(UsageError);
@@ -99,7 +99,7 @@ describe('E-21 (money): connect with an empty --plan', () => {
     });
   }
   it('negative control: no --plan at all still connects with a deposit', async () => {
-    expect(await run('connect NodeA --yes')).toBeNull();
+    expect(await run('connect So11111111111111111111111111111111111111112 --yes')).toBeNull();
     expect(st.connect).toHaveLength(1);
   });
 });
